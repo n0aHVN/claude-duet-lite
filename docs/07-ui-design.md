@@ -28,11 +28,25 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Conversation | One request, one result; no follow-up memory |
 | Progress | Polls the run about once a second; streaming only if time allows |
 | Source tags | Open the excerpt |
-| Approval card | Inline: draft or event preview, expiry, **Approve** / **Deny** |
-| Run details | Recommended and selected pattern, reason, tool calls, stop reason |
+| Approval card | Inline: draft or event preview, expiry, **Approve** / **Deny**. An event prepared from an email shows its source and marks a default end time |
+| Run details | Recommended and selected pattern, reason, tool calls, stop reason, cost |
+| Memory page | Remembered senders with source and date; edit and delete (CDL-37) |
+| Cost and feedback | Cost per run and per day; rate a result (CDL-35) |
+| Documents page | Upload `.md` or `.txt`, list, delete (CDL-39, first to drop) |
+
+## Event from an email (CDL-29)
+```text
+┌───────────────────────────────────────┐
+│ Create this event?                    │
+│ Project Alpha meeting                 │
+│ 16/01/2027, 10:00–11:00 (default 1 h) │
+│ Source: email from Lan [E1]           │
+│               [ Approve ]   [ Deny ]  │
+└───────────────────────────────────────┘
+```
 
 ## States
 Empty, running, `COMPLETED`, `PARTIAL` (names the missing source), `WAITING_APPROVAL`, `FAILED`, `LIMIT_REACHED`.
 
 ## Out of scope
-File uploads, model picker, settings page, charts.
+Files other than `.md` and `.txt`, model picker, settings page, charts.

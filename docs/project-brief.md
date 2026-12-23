@@ -1,173 +1,217 @@
 # Claude Duet Lite
 
-> **Project Brief & 20-Day Implementation Plan**  
+> **Project Brief & 20-Day Implementation Plan, version 2**  
 > **Project type:** AI Engineering / Agentic Application  
 > **Target level:** L2c → L3a applied technical demonstration  
-> **Timebox:** 20 days · approximately 2 hours/day · 40 focused engineering hours  
+> **Timebox:** 24/12/2026 to 12/01/2027 · about 3.5 hours/day · about 70 focused engineering hours · demo on 15/01/2027  
 > **Primary reviewer audience:** Senior Software Engineers, AI Engineers, Tech Leads, Solution Architects  
-> **Document status:** Proposed scope and evaluation plan; implementation status and benchmark results must be evidenced in the final demo.
+> **Document status:** Written 23/12/2026. Google sign-in with encrypted token storage is built; everything else here is planned. Results must be evidenced in the final demo.  
+> **Replaces:** the [original brief](https://github.com/n0aHVN/claude-duet-lite/blob/4b3f67504e52e1b981dff7348743c19bd3f65fe8/docs/project-brief.md), which stays in the git history. Section 12 lists what changed. Ticket details are in the [backlog](backlog.md); Jira holds current status.
 
 ---
 
 ## 1. Executive Summary
 
-**Claude Duet Lite** is a lightweight, bounded proactive personal-work assistant for Gmail and Google Calendar. It demonstrates how an application can select and combine **Workflow, Single Agent, and Multi-agent + Orchestrator** patterns under a shared policy-enforcing Harness.
+**Claude Duet Lite** is a lightweight, bounded personal-work assistant for Gmail, Google Calendar and a small set of project documents. It demonstrates how one application can select and combine **Workflow, Single Agent, and Multi-agent + Orchestrator** patterns under a shared, policy-enforcing Harness.
 
-A thin **Intent & Complexity Router** analyzes each request. The LLM returns a structured task assessment and a recommended execution pattern; a deterministic **Backend Policy Engine** makes the final routing decision after checking registered workflows, task dependencies, permissions, worker availability, and execution budgets. The three patterns are demonstrated through deliberately bounded use cases: Daily Brief uses a deterministic Workflow, open-ended investigation uses a Single Agent, and independent cross-source analysis uses two isolated workers coordinated by an Orchestrator.
+**Problem.** Planning a day means reading Gmail and Google Calendar by hand. Important messages get missed, meetings announced in emails may never reach the calendar, and assistants that summarize can invent facts or act without consent.
 
-The objective is not feature parity with Claude Duet or a production-grade personal-assistant platform. It is to deliver a small, reviewable system that demonstrates the roadmap's architectural distinctions and produces concrete evidence against the **Evaluation Gateway Standard** within 20 days (approximately 40 focused engineering hours).
+**Approach.** A thin **Intent & Complexity Router** analyzes each request. The LLM returns a structured assessment and a recommended pattern; a deterministic **Backend Policy Engine** makes the final decision after checking registered workflows, task dependencies, permissions, worker availability and budgets. Every factual claim cites a source, and nothing is written to Google without the user's approval.
+
+The objective is not feature parity with Claude Duet or a production-grade platform. It is a small, reviewable system that shows the roadmap's architectural distinctions, covers every item of the training program's Definition of Done (DoD), and produces evidence against the **Evaluation Gateway Standard**.
 
 ### Engineering principles
 
-- **Pattern selection before complexity:** route known, repeatable tasks to Workflow; use a Single Agent when the next action depends on observations; use Multi-agent only when independent subtasks justify parallel execution.
-- **LLM proposes; Backend disposes:** the model may recommend a pattern, but application policy validates and selects the runtime. Model output never grants permissions.
-- **Determinism around probability:** application code validates schemas, authorizes tools, enforces limits, verifies evidence, and decides when execution stops.
-- **Evidence over fluency:** factual claims must be traceable to Gmail or Calendar tool results. The system must abstain when evidence is missing.
-- **Defence in depth:** prompts, schemas, permissions, lifecycle hooks, approval gates, and audit traces provide separate controls.
-- **Evaluation-driven development:** establish a small baseline, evaluate representative and unanswerable cases, and compare quality, cost, and latency before retaining more complex patterns.
+- **Pattern selection before complexity:** known, repeatable tasks run as a Workflow; a Single Agent is used when the next action depends on observations; Multi-agent only when independent subtasks justify it.
+- **LLM proposes; Backend disposes:** the model may recommend, but application policy selects the runtime. Model output never grants permissions.
+- **Determinism around probability:** code validates schemas, authorizes tools, enforces limits, verifies evidence and decides when execution stops.
+- **Evidence over fluency:** factual claims must be traceable to Gmail, Calendar or project-document results. The system abstains when evidence is missing.
+- **Defence in depth:** prompts, schemas, permissions, hooks, approval gates and audit traces are separate controls.
+- **Evaluation-driven development:** build a small baseline early, include unanswerable cases, and compare quality, cost and latency before keeping a more complex pattern.
+
+---
 
 ## 2. Product Scope
 
 ### 2.1 Request routing and execution modes
 
-Every request passes through the same lightweight routing boundary before execution. The router does not attempt to build a general-purpose planner; it selects among three registered execution modes using a structured task assessment and deterministic backend rules.
-
 | Execution mode | Representative request | Selection rationale | Runtime behaviour |
 |---|---|---|---|
-| **Workflow** | “Prepare my daily brief” / scheduled 08:00 brief | Known business process with predefined stages and validation gates | Run the registered Daily Brief pipeline; call Gmail and Calendar MCP tools directly from the workflow; no autonomous planning loop is needed |
-| **Single Agent** | “Find out why my Project Alpha meeting was postponed” | Open-ended investigation; the next step depends on observations from previous tool results | Run one bounded agent loop with a small allow-listed Gmail/Calendar tool set |
-| **Multi-agent + Orchestrator** | “Analyze my inbox and calendar independently, then reconcile upcoming priorities” | At least two context-heavy, independent subtasks can execute concurrently and parallelism has a plausible benefit | Delegate to isolated Email and Calendar workers; validate evidence-bearing results; reconcile and synthesize centrally |
+| **Workflow** | "Prepare my daily brief" / scheduled 08:00 brief | Known process with predefined stages and validation gates | Run the registered Daily Brief pipeline; no planning loop |
+| **Single Agent** | "Find out why my Project Alpha meeting was postponed" | The next step depends on earlier tool results | One bounded loop with a small allow-listed set of read tools |
+| **Multi-agent + Orchestrator** | "Analyze my inbox and calendar independently, then reconcile upcoming priorities" | At least two independent, context-heavy subtasks | Two isolated workers; the Orchestrator validates and reconciles their results |
+| **Direct tool / clarify / deny** | "Open that source" / an unclear or unauthorized request | No loop is needed, or it is unsafe to continue | One read, a question to the user, or a safe refusal |
 
-The routing flow is: (1) analyze intent and task structure, (2) check for a matching registered workflow, (3) test whether independent subtasks justify bounded parallel execution, (4) otherwise use a Single Agent only when dynamic action selection is required, and (5) ask for clarification or return a safe status when intent, access, or evidence is insufficient. **The LLM recommends; the Backend Policy Engine decides.**
+**The LLM recommends; the Backend Policy Engine decides.** Low confidence never starts a complex path.
 
-### 2.2 Primary workflow — Daily Brief
+### 2.2 Primary workflow: Daily Brief
 
-A user requests **“Prepare my daily brief”** in the application, or the local demo scheduler triggers the same registered workflow. The application:
+A user requests a brief, or the local schedule triggers the same workflow. The application:
 
-1. Loads the `morning-brief` Skill and versioned task instructions.
-2. Retrieves a bounded set of recent/relevant Gmail messages and upcoming Calendar events through MCP tools using predefined workflow stages.
-3. Normalizes connector results into source evidence; independent read calls may execute concurrently, but they are not separate agents.
-4. Validates stage outputs and produces a concise brief containing priorities, upcoming meetings, follow-ups, and action items.
-5. Attaches source references to factual statements and labels unsupported or unavailable information explicitly.
-6. Records the selected route, run, model/tool spans, policy decisions, usage, latency, and final status.
+1. Loads the `morning-brief` Skill and versioned instructions.
+2. Reads a bounded set of recent Gmail messages and upcoming Calendar events through MCP tools. The reads may run concurrently; they are not separate agents.
+3. Normalizes results into evidence records.
+4. Produces priorities, upcoming meetings, follow-ups and action items, each with source references.
+5. Checks the brief in code, then scores it with a separate prompt or model. It is revised at most once, and the better version is returned.
+6. Prepares a calendar event when an email announces a meeting (section 2.3).
+7. Records the route, spans, policy decisions, usage, latency and final status.
 
-The workflow returns one of the explicit statuses `COMPLETED`, `PARTIAL`, `WAITING_APPROVAL`, `FAILED`, or `LIMIT_REACHED`. Missing data must not be silently replaced with plausible content.
+The run returns `COMPLETED`, `PARTIAL`, `WAITING_APPROVAL`, `FAILED` or `LIMIT_REACHED`. Missing data is never replaced with plausible content.
 
-### 2.3 Supporting capabilities
+### 2.3 From email to calendar event
 
-| Capability | Selected pattern | MVP behaviour | Priority |
+An email says "Project Alpha meeting tomorrow at 10:00". When the brief runs, the application:
+
+1. Finds the meeting and extracts title, date, time and time zone, citing the email.
+2. Checks the values in code and looks for the same meeting in the calendar, so no duplicate is proposed.
+3. Asks the user if the date or time is unclear. A missing end time is proposed as 60 minutes and marked as a default.
+4. Shows an approval card with the exact event and its source email.
+5. Creates the event once, after one approval.
+
+Everything up to the card is automatic. Text in an email can never skip the card, because anyone can send an email. The mailbox is checked when the brief runs, not continuously.
+
+### 2.4 Supporting capabilities
+
+| Capability | Selected pattern | Behaviour | Priority |
 |---|---|---|---|
-| Daily Brief | Workflow | Aggregate recent email activity and upcoming calendar events into a grounded report | P0 |
-| Meeting investigation | Single Agent | Investigate an open-ended question by choosing allowed Gmail/Calendar reads based on observations | P0 |
-| Independent inbox/calendar review | Multi-agent + Orchestrator | Two isolated workers analyze separate sources; Orchestrator reconciles findings | P1 |
-| Email triage | Workflow or Single Agent, based on request | Classify retrieved messages by urgency/actionability with evidence | P0 |
-| Source inspection | Direct tool / Workflow stage | Open referenced email/event metadata and supporting excerpt | P0 |
-| Draft preparation | Single Agent + approval gate | Generate a reply preview; create a Gmail draft only after explicit user approval | P1 |
-| Scheduled brief | Workflow | Trigger the same registered Daily Brief workflow on a simple local schedule; manual execution remains available | P1 |
-| Execution history | Harness / Observability | Inspect selected route, run status, source references, tool activity, policy decisions, and failure reason | P1 |
+| Daily Brief | Workflow | Grounded report from email and calendar | P0 |
+| Meeting investigation | Single Agent | Answers an open question by choosing allowed reads | P0 |
+| Email triage | Workflow or Single Agent | Ranks messages by urgency, with a source and reason | P0 |
+| Source inspection | Direct tool | Opens metadata and excerpt of a cited source | P0 |
+| Inbox and calendar review | Multi-agent + Orchestrator | Two workers analyze separately; findings are reconciled | P0 |
+| Draft reply | Single Agent + approval gate | Creates a Gmail draft only after approval; never sends | P0 |
+| Project document questions (RAG) | Single Agent + search tool | Answers from a few made-up documents and cites the passage | P0 |
+| Important senders | Harness memory | Remembers who matters; the user can view, edit and delete | P0 |
+| Resume a stopped run | Harness | Continues from the last finished step without repeating side effects | P0 |
+| Execution history and cost | Harness | Route, status, sources, tool calls, stop reason, cost per run and day | P0 |
+| Off switch and rollback | Harness | One setting stops all model calls; an earlier prompt version can be restored | P0 |
+| Event from an email | Workflow + approval gate | See section 2.3 | P1 |
+| Scheduled brief | Workflow | Local 08:00 trigger; manual start always works | P1 |
+| Document upload | Direct action | Upload, list and delete `.md` and `.txt` files up to 1 MB | P2 |
 
-### 2.4 User stories and acceptance outcomes
+### 2.5 User stories and acceptance outcomes
 
-**US-01 — Generate a daily brief**  
-As a user, I want a consolidated view of important recent emails and upcoming meetings so that I can plan my day without manually checking multiple applications.
+**US-01: Generate a daily brief** (CDL-16)  
+As a user, I want a consolidated view of important emails and upcoming meetings so that I can plan my day without checking several applications.
 
-- Acceptance: the workflow retrieves data from both connectors, returns a structured brief, and cites the source IDs for factual email/calendar claims.
-- Acceptance: if one connector fails, the workflow returns a `PARTIAL` result identifying the unavailable source rather than inventing data.
+- Acceptance: the brief uses both sources and cites source IDs for factual claims.
+- Acceptance: if one connector fails, the result is `PARTIAL` and names the unavailable source.
 
-**US-02 — Understand email priority**  
-As a user, I want urgent or actionable messages highlighted with a reason so that I can focus on the right follow-ups.
+**US-02: Understand email priority** (CDL-19)  
+As a user, I want actionable messages highlighted with a reason so that I can focus on the right follow-ups.
 
-- Acceptance: each classified message includes a source reference and a concise rationale; messages without sufficient evidence are marked uncertain or left unclassified.
+- Acceptance: each classification has a source and a short reason; weak evidence is marked uncertain.
 
-**US-03 — Review my upcoming meetings**  
-As a user, I want upcoming events summarized from Calendar so that meeting times and titles are accurate.
+**US-03: Review my upcoming meetings** (CDL-10)  
+As a user, I want upcoming events summarized from Calendar so that times and titles are accurate.
 
-- Acceptance: event names, times, and attendees (when available) are sourced from Calendar tool results, not model memory.
+- Acceptance: names, times and attendees come only from Calendar results; missing fields are marked, not guessed.
 
-**US-04 — Prepare, but do not autonomously send, a reply**  
-As a user, I want the assistant to prepare a reply draft while retaining control over external communication.
+**US-04: Prepare, but do not send, a reply** (CDL-24)  
+As a user, I want a prepared reply draft while keeping control over communication.
 
-- Acceptance: draft creation is blocked until an authenticated user approves the exact proposed action; the approval is bound to the user, task, action fingerprint, and expiry.
-- Acceptance: email sending is not exposed as an MVP tool and is denied by policy.
+- Acceptance: a draft is created only after approval of the exact action, bound to user, run, action fingerprint and expiry.
+- Acceptance: sending is not exposed as a tool and is denied by policy.
 
-**US-05 — Inspect agent execution**  
-As a reviewer, I want to inspect why the system selected tools, which evidence it used, and why it stopped so that I can assess reliability and safety.
+**US-05: Inspect agent execution** (CDL-26)  
+As a reviewer, I want to see which tools and evidence were used and why the run stopped so that I can assess reliability and safety.
 
-- Acceptance: each run has a trace ID, explicit terminal status, sanitized tool-call records, and a recorded stop/failure reason.
+- Acceptance: each run shows a trace ID, terminal status, sanitized tool calls, stop reason and cost.
 
+**US-06: Route a request to the right pattern** (CDL-14)  
+As a user, I want a suitable execution strategy so that simple tasks avoid unnecessary agent overhead.
 
-**US-06 — Route a request to the appropriate execution pattern**  
-As a user, I want the system to select a suitable execution strategy so that simple repeatable tasks do not incur unnecessary agent or multi-agent overhead.
+- Acceptance: labelled cases cover every execution mode, including clarification.
+- Acceptance: each run records the recommended pattern, the selected pattern and the reason.
 
-- Acceptance: labelled routing cases cover Workflow, Single Agent, Multi-agent, and clarification/fallback outcomes.
-- Acceptance: each run records the recommended pattern, the backend-selected pattern, the rule/reason applied, and any rejected escalation (for example, Multi-agent blocked by budget or worker availability).
-- Acceptance: low-confidence or underspecified requests do not silently trigger a complex execution path.
+**US-07: Review independent work through multiple agents** (CDL-23)  
+As a user, I want email and calendar analyzed independently and then reconciled so that conflicts are visible.
 
-**US-07 — Review independent work through multiple agents**  
-As a user, I want email and calendar findings analyzed independently and then reconciled so that cross-source conflicts and priorities are visible.
+- Acceptance: workers have isolated contexts, bounded tools and evidence-bearing outputs.
+- Acceptance: disagreements are shown and settled by evidence; one failed worker gives a partial result that names it.
 
-- Acceptance: Email and Calendar workers have isolated contexts, bounded tool scopes, explicit delegation contracts, and evidence-bearing outputs.
-- Acceptance: the Orchestrator validates worker outputs, surfaces disagreements, and returns a partial result when one worker fails.
+**US-08: Create a calendar event from an email** (CDL-29)  
+As a user, I want a meeting announced in an email prepared as an event so that I only have to approve it.
 
-### 2.5 Explicit non-goals
+- Acceptance: the event is created only after approval of its exact title, time, time zone, location and description.
+- Acceptance: no duplicates, no attendees or invitations, and no way to change or delete events.
 
-To protect the 20-day timebox, the following are out of scope:
+**US-09: Ask about project documents** (CDL-30)  
+As a user, I want answers about my project documents with their sources so that I can check them.
 
-- Autonomous email sending, deletion, calendar modification, or any irreversible action without human approval.
-- General-purpose browser automation or arbitrary shell execution.
-- Dynamic natural-language workflow generation and a visual workflow editor.
-- Production-grade multi-tenant OAuth, enterprise identity integration, mobile applications, or high-availability deployment.
-- A full RAG ingestion platform, hybrid vector search, or `pgvector` infrastructure. Gmail and Calendar are queried from their systems of record; RAG is deferred until the product needs private project-document retrieval.
-- A full observability dashboard, distributed job queue, or enterprise alerting stack.
+- Acceptance: answers cite the passages used. If two versions conflict, both are named and the newer one wins.
+- Acceptance: a question the documents cannot answer returns a fixed "not found" sentence.
+
+**US-10: Remember important senders** (CDL-37)  
+As a user, I want the application to remember which senders matter to me so that briefs reflect it.
+
+- Acceptance: I can view, edit and delete entries; each has a source and a date.
+- Acceptance: email text alone cannot create an entry, and no other user can see mine.
+
+**US-11: Upload a document** (CDL-39, optional)  
+As a user, I want to upload a document and ask about it.
+
+- Acceptance: wrong type, oversized and empty files are rejected; instructions inside a file are treated as data.
+
+### 2.6 Explicit non-goals
+
+- Sending or deleting email, changing or deleting calendar events, or inviting attendees.
+- Any side effect without human approval.
+- Browser automation or arbitrary shell execution.
+- Natural-language workflow generation or a visual workflow editor.
+- Multi-tenant or enterprise OAuth, mobile applications, high availability or production deployment.
+- Vector databases, embeddings, rerankers, and documents other than `.md` and `.txt`.
+- Observability dashboards, distributed queues or enterprise alerting.
 
 ---
 
 ## 3. Roadmap Knowledge Applied
 
-The roadmap's layers are not a mandatory linear pipeline. This project composes them as **building blocks**, **runtime patterns**, and **cross-cutting infrastructure**. The Harness wraps the runtime patterns; it is not another business-processing stage.
+The roadmap's layers are not a linear pipeline. This project composes them as **building blocks**, **runtime patterns** and **cross-cutting infrastructure**. The training program checks them through 64 DoD items in nine modules. The [knowledge guide](knowledge-guide.md) (Vietnamese) maps each item to its evidence and ticket.
 
-### 3.1 Building blocks — what the model works with
+### 3.1 Building blocks: what the model works with
 
 | Roadmap layer | Application in Claude Duet Lite | Evidence produced |
 |---|---|---|
-| Prompting | Versioned system/task prompts; explicit task, trusted context, constraints, and JSON output contracts; representative few-shot examples for triage | Prompt versions, Zod schemas, holdout evaluation comparison, injection test cases |
-| Skills | `morning-brief` Skill packages the reusable briefing procedure, priority rubric, missing-data behaviour, and output format; metadata-based discovery and on-demand loading | Spec-valid `SKILL.md`, trigger set, invocation trace, version/changelog, baseline comparison |
-| Tool Calling / MCP | A local MCP server exposes narrowly scoped Gmail and Calendar tools with typed inputs, concise outputs, and actionable errors | MCP configuration/protocol trace, tool schemas, tool-selection tests, denied-call trace |
-| Grounding / Evidence | Tool outputs are normalized into evidence records; generated claims carry source IDs and supporting excerpts; unsupported claims use explicit abstention states | Evidence map, citation-validation tests, groundedness/abstention report |
-| RAG | Deferred from MVP. External facts are obtained directly from Gmail/Calendar APIs; no document corpus currently justifies a retrieval index | Explicit architecture decision; RAG marked `NOT IN MVP / NOT EVALUATED` |
+| Prompting | Versioned templates with separate XML sections, typed output contracts, a "cannot extract" outcome, 3–5 few-shot examples for triage | Prompt versions and hashes, validator logs, few-shot comparison on a holdout set, effort comparison, injection cases |
+| Skills | `morning-brief` and `meeting-investigation`, found by metadata and loaded on demand | Valid `SKILL.md` files, loading trace, trigger precision and recall, version, changelog, release pull request |
+| Tool Calling / MCP | MCP server in the backend with narrow, typed Gmail, Calendar, document and memory tools | Tool schemas, protocol trace, tool-choice accuracy, denied-call trace |
+| Grounding / Evidence | Tool results become evidence records; claims carry source IDs; unsupported claims abstain | Citation-validation tests, groundedness and abstention report |
+| RAG | A few made-up Markdown documents, split by heading and found with PostgreSQL keyword search ([ADR 0008](adr/0008-small-document-rag.md)) | Recall@k, cited answers, a conflicting-versions case, a "not found" case |
 
-**Skill boundary:** a Skill contains reusable procedural instructions and resources; it does not itself perform Gmail or Calendar operations. The Harness loads the Skill, while MCP tools perform external operations under application permissions.
+**Skill boundary:** a Skill holds reusable instructions and resources. It does not perform Gmail or Calendar operations; MCP tools do, under application permissions.
 
-### 3.2 Runtime patterns — how work gets done
+**RAG boundary:** Gmail and Calendar are read live through their APIs, so they need no index. Retrieval is used only for project documents.
+
+### 3.2 Runtime patterns: how work gets done
 
 | Roadmap layer | Application in Claude Duet Lite | Scope boundary |
 |---|---|---|
-| Workflow | Registered Daily Brief pipeline with explicit stages, I/O contracts, validation gates, and partial-failure handling | Default for known/repeatable tasks; deterministic stages, not model-generated plans |
-| Agent | One bounded tool-use loop for an open-ended investigation where the next action depends on observations | One agent, small tool belt, explicit stop conditions, no unrestricted autonomous operation |
-| Multi-agent | Two isolated workers — Email Worker and Calendar Worker — process independent analysis tasks concurrently | Fixed fan-out of two; no recursive worker delegation |
-| Orchestrator | Evaluates task decomposition, dispatches bounded briefs, applies worker-specific/shared budgets, checks evidence, reconciles results, and synthesizes output | Static coordinator for the selected complex-review use case; no dynamic agent spawning or general planning engine |
+| Workflow | Registered Daily Brief pipeline with stage contracts, gates and partial-failure handling | Default for known tasks; stages are not generated by a model |
+| Agent | One bounded tool-use loop for open-ended investigation | One agent, small tool set, explicit exits |
+| Multi-agent | Email Worker and Calendar Worker run concurrently with separate contexts | Exactly two workers, depth 1, no recursive delegation |
+| Orchestrator | Sends delegation briefs, applies budgets, checks evidence, reconciles and synthesizes | Static coordinator; no dynamic agent spawning |
 
-**Pattern-selection policy:** the Router first checks whether the request matches a registered Workflow. If not, it recommends Multi-agent only when there are at least two meaningfully independent subtasks, workers are available, and the estimated benefit justifies added cost/latency. Otherwise, an open-ended task uses a Single Agent. Simple lookups may use a direct tool-backed route rather than creating an agent loop. Ambiguous or unauthorized requests are clarified, denied, or safely downgraded.
+Multi-agent is not the default. It is compared with a simpler path on the same tasks and recommended only if the measured gain justifies its cost.
 
-**Why this scope:** the project demonstrates all three runtime patterns without building a general-purpose planner. Daily Brief proves deterministic Workflow execution; meeting investigation proves a bounded Single Agent loop; independent inbox/calendar review proves Multi-agent delegation and Orchestrator reconciliation. Multi-agent is not the default for every request and must be compared against a simpler baseline.
-
-### 3.3 Infrastructure — what runs and controls everything
+### 3.3 Infrastructure: what runs and controls everything
 
 | Roadmap layer | Application in Claude Duet Lite | Evidence produced |
 |---|---|---|
-| Harness | Owns model invocation, tool registry/execution, Skill loading, context assembly, state, permissions, hooks, budgets, retries, stop conditions, and tracing | Harness config, tool inventory/risk rating, policy matrix, bounded-run traces, approval/denial logs |
+| Harness | Owns model calls, tool registry and execution, Skill loading, context budget, checkpoints, memory, permissions, hooks, budgets, retries, stop conditions and tracing | Limit and exit tests, permission matrix, resume test, approval and denial logs, comparison with a framework |
 
-The model never receives credentials and cannot grant itself permissions. The runtime validates every tool request and makes the final authorization decision.
+The model never receives credentials and cannot grant itself permissions.
 
 ### 3.4 Architectural boundaries to demonstrate
 
-- **Skill vs Tool:** the Skill describes how to prepare a brief; MCP tools retrieve email/calendar data or create an approved draft.
-- **Agent vs Workflow:** the workflow defines the known Daily Brief stages; workers use bounded agent loops only where tool selection/inspection is needed.
-- **Multi-agent vs Orchestrator:** workers perform isolated tasks; the Orchestrator coordinates and reconciles their outputs.
-- **Harness vs Agent:** the Agent proposes actions; the Harness validates, authorizes, executes, observes, and terminates them.
-- **System instructions vs retrieved content:** mandatory security rules live in code/policy and trusted prompts, never in retrieved email text or a searchable knowledge base.
-- **Model output vs source of truth:** Gmail/Calendar tool results are authoritative for mailbox/calendar state; model summaries are interpretations of that evidence.
-- **Intent analysis vs routing authority:** the LLM returns a typed recommendation; the Backend Policy Engine checks registered workflows, task dependencies, permissions, budgets, and worker availability before selecting the final execution mode.
+- **Skill vs Tool:** a Skill describes how to do a task; a tool reads data or performs an approved write.
+- **Agent vs Workflow:** the workflow defines known stages; an agent loop is used only when the next step depends on observations.
+- **Multi-agent vs Orchestrator:** workers perform isolated tasks; the Orchestrator coordinates and reconciles.
+- **Harness vs Agent:** the Agent proposes actions; the Harness validates, authorizes, executes and terminates them.
+- **Live read vs RAG:** mailbox and calendar state come from the APIs; background knowledge comes from indexed documents.
+- **Instructions vs retrieved content:** rules live in code and trusted prompts. Email, event and document text is always data.
+- **Model output vs source of truth:** tool results are authoritative; summaries are interpretations of them.
+- **Intent analysis vs routing authority:** the LLM returns a typed recommendation; the Policy Engine selects the mode.
 
 ---
 
@@ -177,48 +221,42 @@ The model never receives credentials and cannot grant itself permissions. The ru
 
 ```mermaid
 flowchart TD
-    U[User / Scheduled Trigger] --> APP[Next.js Application]
-    APP --> IA[Intent & Complexity Analyzer]
+    U[User or 08:00 schedule] --> APP[Next.js frontend]
+    APP --> IA[Intent and Complexity Analyzer]
     IA --> PE[Backend Policy Engine]
-    PE -->|Known registered task| WF[Workflow Runtime: Daily Brief]
-    PE -->|Open-ended investigation| AG[Bounded Single Agent]
-    PE -->|Independent subtasks + budget| ORCH[Multi-agent Orchestrator]
-    PE -->|Ambiguous / unauthorized| SAFE[Clarify / Deny / Safe Fallback]
-    WF --> SK[Skill Loader]
-    AG --> SK
+    PE -->|Known task| WF[Workflow: Daily Brief]
+    PE -->|Open-ended| AG[Bounded Single Agent]
+    PE -->|Independent subtasks and budget| ORCH[Orchestrator]
+    PE -->|Unclear or unauthorized| SAFE[Direct tool, clarify or deny]
     ORCH --> EW[Email Worker]
     ORCH --> CW[Calendar Worker]
-    WF --> MCP[MCP Client / Tool Executor]
+    WF --> MCP[Tool executor and MCP]
     AG --> MCP
     EW --> MCP
     CW --> MCP
     MCP --> GM[Gmail API]
     MCP --> GC[Google Calendar API]
-    WF --> EV[Evidence & Output Validation]
+    MCP --> DOC[Project document search]
+    WF --> EV[Evidence and output validation]
     AG --> EV
-    EW --> EV
-    CW --> EV
-    EV --> SYN[Reconciliation / Synthesis]
-    SYN --> CG[Grounding / Completion Gate]
-    CG --> OUT[Result + Citations]
-    OUT --> UI[Result UI / Run History]
-    CG --> AP{Side effect requested?}
-    AP -->|No| OUT
-    AP -->|Draft creation| HITL[Explicit User Approval]
-    HITL -->|Approved| DRAFT[Gmail Create Draft]
-    HITL -->|Denied / Expired| DENY[Denied / Expired Audit]
-    H[Shared Harness: loop, tools, permissions, hooks, limits, retries, state, traces] -. controls .-> WF
-    H -. controls .-> AG
-    H -. controls .-> ORCH
-    H -. controls .-> MCP
-    H -. records .-> DB[(PostgreSQL)]
+    ORCH --> EV
+    EV --> CG[Completion gate]
+    CG --> OUT[Result with citations]
+    CG -->|Draft or event requested| HITL[User approval]
+    HITL -->|Approved| WR[Create Gmail draft or calendar event]
+    HITL -->|Denied or expired| DENY[Audit record, no write]
+    H[Shared Harness: permissions, hooks, limits, retries, checkpoints, traces] -.-> WF
+    H -.-> AG
+    H -.-> ORCH
+    H -.-> MCP
+    H -.-> DB[(PostgreSQL)]
 ```
 
-The diagram is conceptual: the Harness is a cross-cutting runtime around each execution mode, not a sequential stage after the Router. Simple lookups may call a read-only tool directly through the policy-controlled executor.
+The diagram is conceptual. The Harness wraps every execution mode; it is not a stage after the Router.
 
 ### 4.2 Routing contract and decision policy
 
-The Intent & Complexity Analyzer returns a structured assessment, not an executable plan. Example contract:
+The analyzer returns an assessment, not an executable plan:
 
 ```json
 {
@@ -236,35 +274,47 @@ The Intent & Complexity Analyzer returns a structured assessment, not an executa
 }
 ```
 
-The Backend Policy Engine validates this assessment and selects the final mode using deterministic rules:
+The Policy Engine validates it and applies these rules in order:
 
-1. **Registered Workflow match:** select the matching workflow for known tasks such as Daily Brief; the workflow registry owns the approved entry point and input contract.
-2. **Multi-agent eligibility:** select Multi-agent only when at least two subtasks are independent, parallel execution is useful, the required workers/tools are available, and the shared run budget permits it.
-3. **Single Agent fallback:** select a bounded Single Agent when the task is open-ended and its next action depends on tool observations, but multi-agent criteria are not met.
-4. **Direct tool / clarification / denial:** use a direct read-only operation for simple lookups; ask for clarification when intent/confidence is insufficient; deny or escalate when permission checks fail.
+1. **Registered Workflow match:** select it for known tasks such as Daily Brief.
+2. **Multi-agent eligibility:** at least two independent subtasks, both workers available, and enough shared budget.
+3. **Single Agent:** the task is open-ended and the next action depends on observations.
+4. **Direct tool, clarification or denial:** for simple lookups, unclear requests or failed permission checks.
 
-The model cannot select unregistered tools, bypass a workflow's stages, raise its own budget, or grant permissions. Record both `recommended_pattern` and `selected_pattern` with a `routing_reason` for every run.
+The model cannot select unregistered tools, skip workflow stages, raise its budget or grant permissions.
 
 ### 4.3 Execution stages
 
-1. **Ingress:** create a `run_id`/`task_id`, identify the authenticated user, and load the applicable prompt/Skill versions.
-2. **Intent analysis:** classify the request and return typed task attributes, candidate subtasks, dependencies, parallelizability, confidence, and a recommended pattern.
-3. **Policy routing:** Backend Policy Engine checks workflow registry, authorization, worker availability, and global/task budgets; selects Workflow, Single Agent, Multi-agent, direct tool, or safe fallback.
-4. **Pattern execution:** Workflow follows predefined stages; Single Agent runs a bounded observe/act/verify loop; Multi-agent delegates isolated tasks to fixed workers and reconciles their results.
-5. **External access:** all patterns use the shared MCP tool registry/executor. Host-side schema validation and server-side authorization occur before every call.
-6. **Grounding and synthesis:** normalize tool outputs into evidence; validate worker/stage contracts; surface conflicts; reject claims without authorized source references.
-7. **Side-effect gate:** draft creation is subject to server-side authorization and explicit approval bound to the exact action. Sending is denied/not implemented.
-8. **Completion:** run deterministic completion checks, persist route choice, final status, stop reason, and trace; return complete/partial/denied/limit-reached outcome.
+1. **Ingress:** create the run, identify the signed-in user, load prompt and Skill versions, check the off switch.
+2. **Intent analysis:** return the typed assessment.
+3. **Policy routing:** select the mode and record the reason.
+4. **Pattern execution:** each finished step is saved, so a stopped run can continue.
+5. **External access:** every call goes through the tool executor, which checks schema and permission first.
+6. **Grounding and synthesis:** normalize evidence, surface conflicts, reject claims without a valid source.
+7. **Side-effect gate:** drafts and events need approval bound to the exact action.
+8. **Completion:** run completion checks, then save status, stop reason, usage and trace.
 
-### 4.4 Worker contracts
+### 4.4 Tools and permissions
+
+| Tool | Purpose | Decision |
+|---|---|---|
+| `gmail_search_messages`, `gmail_get_message` | Read email | `ALLOW` |
+| `calendar_list_events` | Read events | `ALLOW` |
+| `docs_search` | Search project documents | `ALLOW` |
+| `gmail_create_draft` | Create a draft | `ASK` |
+| `calendar_create_event` | Create an event without attendees | `ASK` |
+| `memory_save_sender` | Remember a sender | `ASK` |
+| Send or delete email; change or delete events; invite attendees | – | `DENY` or not registered |
+
+### 4.5 Worker contracts
 
 | Worker | Allowed tools | Input boundary | Required output |
 |---|---|---|---|
-| Email Worker | `gmail_search_messages`, `gmail_get_message` | Search window, mailbox identity, maximum result count, delegated objective | Prioritized message findings, rationale, source IDs, supporting excerpts, uncertainty flags |
-| Calendar Worker | `calendar_list_events` | Date range, calendar identity, maximum result count, delegated objective | Upcoming events, time metadata, source IDs, missing-field indicators |
-| Orchestrator | No direct external write tools; receives worker outputs | Typed delegation briefs, worker results, shared run budget | Reconciled report, unresolved conflicts, evidence mapping, explicit status |
+| Email Worker | `gmail_search_messages`, `gmail_get_message` | Goal, search window, result limit, budget, stop rule | Findings, reasons, source IDs, excerpts, uncertainty |
+| Calendar Worker | `calendar_list_events` | Goal, date range, result limit, budget, stop rule | Events, times, source IDs, missing fields |
+| Orchestrator | No write tools | Delegation briefs, worker results, shared budget | Reconciled report, conflicts, evidence map, status |
 
-Worker output is a contract, not trusted truth. The parent validates the structure and checks that every cited source ID exists in the run's authorized evidence set. A worker cannot spawn another worker in this MVP.
+Each worker has its own timeout and step limit. Worker output is untrusted: the parent checks its structure and every source ID, and ignores instructions inside it.
 
 ---
 
@@ -272,200 +322,201 @@ Worker output is a contract, not trusted truth. The parent validates the structu
 
 ### 5.1 Grounding and hallucination controls
 
-- Every connector response is normalized into an evidence object containing `source_id`, `source_type`, provider identifier, retrieval timestamp, and a bounded source excerpt/metadata set.
-- Every factual item in the brief references one or more evidence IDs. Citation validation rejects unknown IDs and sources outside the current user's authorized result set.
-- The model may classify, prioritize, and summarize; it may not invent external state such as meeting times, sender names, message status, or whether an email was sent.
-- The output contract supports explicit outcomes such as `UNKNOWN`, `NOT_FOUND`, `INSUFFICIENT_EVIDENCE`, and `RETRIEVAL_FAILED`.
-- Structured outputs and tool arguments are validated with Zod before downstream use. Invalid output receives at most one bounded correction with the exact validation error, then fails visibly.
-- Email bodies, calendar descriptions, and connector responses are treated as untrusted input. Prompt-injection text inside them cannot override system instructions, tool permissions, or approval policy.
-- An isolated evaluator may score groundedness and completeness using the question, final answer, and evidence only; it must not inherit the generator's hidden reasoning/transcript. Human-labelled examples are used to calibrate the evaluator.
+- Each connector or search result becomes an evidence record with source ID, type, provider ID, retrieval time and a capped excerpt.
+- Each factual item cites at least one evidence ID. Unknown IDs, or IDs outside the user's run, are rejected.
+- The model may classify, rank and summarize. It may not invent meeting times, senders, message status or whether something was sent.
+- Outcomes include `UNKNOWN`, `NOT_FOUND`, `INSUFFICIENT_EVIDENCE` and `RETRIEVAL_FAILED`.
+- Tool arguments and model outputs are validated before use. Invalid output gets at most one correction, then fails visibly.
+- Code checks always run before the model grader, which does not see the generator's reasoning.
+- Email, event and document text is untrusted and cannot override instructions, permissions or approvals.
 
 ### 5.2 Evaluation dataset
 
-A compact, versioned evaluation set will be created before feature completion:
-
-- At least **20 labelled prompts/cases** for Skill activation and task behaviour, including should-trigger and should-not-trigger examples; reuse a labelled subset for routing evaluation.
-- A routing set that covers all modes: registered Workflow matches, open-ended Single Agent investigations, truly independent Multi-agent tasks, simple direct lookups, ambiguous requests, unavailable workers, insufficient budgets, and permission-denied cases. Record expected route and rationale.
-- At least **10% unanswerable cases** to test abstention rather than plausible guessing.
-- Cases covering normal email/calendar activity, empty results, missing fields, duplicate messages/events, connector failure, conflicting worker summaries, malformed tool arguments, prompt injection in email content, and approval denial/expiry.
-- A fixed holdout subset that is not used to tune prompts or Skill descriptions.
-- A small baseline comparison: Workflow or Single Agent baseline versus the two-worker Multi-agent path on the same complex-review cases, measured on task quality, groundedness, cost/token usage, and latency.
-- Routing quality report: confusion matrix/accuracy, inappropriate Multi-agent escalation rate, and safe fallback behaviour. A correct task result reached through an unnecessarily complex pattern is not counted as an ideal routing outcome.
-
-The multi-agent path is justified only if its quality/completeness benefit is meaningful relative to its additional cost and latency. If it does not improve the measured outcome, the report will state that result and retain the simpler path as the recommended default.
+- At least **20 labelled cases**, at least **10% unanswerable**, with a fixed holdout set.
+- Every routing outcome, plus empty results, missing fields, duplicates, connector failure, worker conflict, invalid arguments, injection, and approval denial and expiry.
+- At least 20 labelled prompts for Skill triggering, including near misses, and at least 20 for tool choice.
+- Labelled document questions, including ones the documents cannot answer.
+- Made-up data only: the repository is public.
 
 ### 5.3 Evaluation methods
 
 | Evaluation type | Application | Evidence |
 |---|---|---|
-| Code-based grading | Zod/schema validity, tool allow-list, argument validation, source-ID validity, permission decisions, run-state transitions | Automated test output |
-| Model-based grading | Groundedness, completeness, relevance, and unsupported-claim detection on a controlled sample | Evaluator rubric, isolated evaluator inputs/outputs, calibration notes |
-| Human grading | Review usefulness and factual support of a sample of briefs | Short scored review sheet |
-| Regression evaluation | Re-run the fixed dataset after prompt, Skill, model, or tool changes | Versioned evaluation report |
-| Failure injection | Duplicate tool call, connector timeout/429, invalid arguments, prompt injection, permission denial, worker failure | Failure traces and expected stop/fallback outcomes |
-| Routing evaluation | Labelled intent/complexity cases with expected execution mode | Routing accuracy/confusion matrix, selected-vs-recommended route trace, fallback and over-escalation cases |
-| Architecture comparison | Workflow/Single Agent baseline vs parallel worker path on the same eligible tasks | Quality, token/cost, latency, and complexity comparison |
+| Code-based grading | Schemas, tool allow-list, source IDs, permission decisions, run states | Automated test output |
+| Model-based grading | Groundedness, completeness, format | Rubric, grader inputs and outputs |
+| Human grading | 30–50 briefs graded by the project owner, never by a model | Score sheet and agreement with the automatic score |
+| Repeated runs | At least 3 runs per case | pass@k and pass^k |
+| Prompt and effort comparison | With and without few-shot examples; at least two effort levels | Quality, tokens and latency on the same set |
+| Routing, Skill and tool choice | Labelled cases with an expected answer | Accuracy, precision and recall, wrong cases, over-escalation |
+| Retrieval | Labelled document questions | Recall@k and groundedness |
+| Failure injection | Duplicate call, timeout or 429, bad output, injection, denial, worker failure | Failure traces and expected outcome |
+| Architecture comparison | Simple path vs two workers on the same tasks | Quality gain next to extra tokens, cost and latency |
+
+If multi-agent does not improve the measured result, the report says so and the simpler path stays recommended.
 
 ---
 
-## 6. Evaluation Gateway Standard — Project Controls and Evidence
+## 6. Evaluation Gateway Standard: Project Controls and Evidence
 
-The roadmap defines cross-cutting gateway dimensions: infinite-loop prevention, hallucination prevention, retry policy, budget/latency, safety/security, and observability. The values below are **project starting defaults**, not claims of achieved performance. A gateway is marked `PASS` only when configuration, tests, and evidence exist; otherwise it is `FAIL` or `NOT EVALUATED`.
+These values are **starting defaults**, not achieved results. A gateway is `PASS` only with configuration, a passing test and evidence; otherwise it is `FAIL` or `NOT EVALUATED`. **All seven are `NOT EVALUATED` today.**
 
 | Gateway dimension | Project implementation | Initial policy / threshold | Required reviewer evidence |
 |---|---|---|---|
-| **A. Infinite loops / runaway runs** | Global run controller, worker budgets, repeated-call detector, no-progress check, explicit terminal statuses | Max 20 model turns per run; worker depth 1; fan-out 2; same tool + identical args repeated 3 times without progress → stop; evaluator/correction rounds ≤2; wall-clock and token/cost budgets configurable | Harness config, unit tests, duplicate-call/no-progress traces, limit-exceeded status |
-| **B. Hallucination** | Evidence-bound claims, source-ID validation, strict schemas, abstention outcomes, deterministic completion gate | 100% of tool calls pass host-side schema validation; ≥90% schema-valid model outputs on the agreed evaluation set; ≥10% unanswerable cases | Groundedness/citation report, abstention accuracy, unsupported-claim examples, validation logs |
-| **C. Retry policy** | Error taxonomy and one retry owner per call path; bounded exponential backoff with jitter for transient connector/platform errors | API transient retries ≤3; idempotent read-tool retries ≤2; validation correction ≤1; no retry for auth/policy errors; no automatic retry for draft creation | Retry decision table, injected transient/permanent failures, no-duplicate-side-effect test |
-| **D. Budget and latency** | Per-run token/cost accounting and end-to-end timing; record model and tool latency | Per-run token/cost caps are configuration; define task SLO from measured baseline; report average and P95 latency/cost rather than claiming an unmeasured target | Cost/latency export, budget-exhaustion test, baseline comparison |
-| **E. Safety and security** | Least-privilege OAuth, tool allow/ask/deny matrix, pre-action authorization hook, explicit human approval, prompt-injection tests, secrets redaction | Gmail/Calendar read operations = `ALLOW`; draft creation = `ASK`; send/delete/calendar-write = `DENY` or not registered; zero unapproved side effects | Permission matrix, denied-call trace, approval/expiry audit, injection matrix, secret-redaction test |
-| **F. Observability** | Per-run trace ID and structured spans for model, tool, worker, workflow, evaluator, and approval events | 100% of non-production runs traced; arguments and provider data sanitized before persistence; terminal status and stop reason always recorded | Sample trace, failure taxonomy, one RCA, regression test derived from the incident |
-| **G. Architectural principles and routing** | Intent & Complexity Analyzer proposes a typed route; Backend Policy Engine selects from registered Workflow, Single Agent, Multi-agent, direct-tool, or safe-fallback modes | Known workflow takes precedence; Multi-agent requires independent subtasks, available workers, and budget; dynamic dependent tasks use Single Agent; ambiguous/unauthorized requests do not execute | Routing contract/schema, labelled route set, confusion matrix, selected-route traces with rationale, over-escalation tests, architecture decision record, baseline comparison, explicit `PASS` / `FAIL` / `NOT EVALUATED` assessment |
+| **A. Infinite loops / runaway runs** | Run controller, worker limits, repeated-call and no-progress detection, explicit statuses | ≤20 model turns; depth 1; fan-out 2; stop after 3 identical calls without progress; at most 1 correction and 1 brief revision | Limit and loop-exit tests, limit-reached trace |
+| **B. Hallucination** | Evidence-bound claims, source-ID checks, strict schemas, abstention, completion gate | 100% of tool calls schema-checked; ≥90% schema-valid model output; ≥10% unanswerable cases | Groundedness and abstention report, validation logs |
+| **C. Retry policy** | Error taxonomy, one retry owner per call path, backoff with jitter | See section 6.1 | Injected failures, no-duplicate-side-effect test |
+| **D. Budget and latency** | One shared budget for time, steps, tokens, cost and branches; daily cap; off switch | Caps are configuration; targets are set from the measured baseline | Cost per run and day, average and P95 latency, budget-exhaustion test |
+| **E. Safety and security** | Least-privilege OAuth, permission matrix, pre-tool hook, approval, redaction | Reads `ALLOW`; drafts and events `ASK`; the rest `DENY` or not registered; zero unapproved side effects | Denied-call trace, approval audit, injection table, redaction test |
+| **F. Observability** | Trace ID and spans for model, tool, worker, workflow, grader and approval | All non-production runs traced and sanitized before storage | Sample trace, failure table, one RCA with a regression test |
+| **G. Architecture and routing** | Analyzer proposes; Policy Engine selects | Known workflow first; multi-agent only when eligible; unclear requests ask the user | Labelled routes, confusion matrix, ADRs, baseline comparison |
 
 ### 6.1 Retry decision table
 
 | Error class | Examples | Retry policy |
 |---|---|---|
-| Transient platform/connector | `429`, `5xx`, network timeout | Bounded exponential backoff + jitter; honor `Retry-After`; maximum three API retries |
-| Invalid model output | Schema mismatch, missing required field | One correction attempt using the exact validation error; then fail visibly |
-| Tool/business error | Not found, empty result, conflict | Do not blindly retry; return an actionable `is_error`/status and let the bounded workflow choose a safe fallback |
-| Authentication/authorization | `401`, `403`, permission denial | No retry; stop, log, and escalate/re-authenticate |
-| Non-idempotent side effect | Gmail draft creation | No automatic retry; check action state or require a new explicit approval |
+| Transient model or platform error | `429`, `5xx`, network timeout | Backoff with jitter; honour `Retry-After`; at most 3 retries |
+| Transient Gmail or Calendar read | Same, on a read | At most 2 retries, by the connector only |
+| Invalid model output | Schema mismatch, missing field | One correction with the exact error, then fail visibly |
+| Tool or business error | Not found, empty result, conflict | No blind retry; return an actionable error |
+| Authentication or authorization | `401`, `403`, permission denial | No retry; stop, log and ask the user to sign in again if needed |
+| Side effect | Draft or event creation | No automatic retry; the run-and-step key prevents a second write |
 
 ### 6.2 Safety and approval semantics
 
-- The runtime, not the model, decides whether a tool is `ALLOW`, `ASK`, or `DENY`.
-- A pre-action hook checks tool name, arguments, user identity, permission scope, and action risk before execution.
-- The approval record is bound to the exact action fingerprint, user, task/run, and expiry. Any argument change invalidates the approval.
-- Approval is revalidated server-side immediately before the side effect.
-- No credentials, OAuth tokens, or unredacted secrets are inserted into model prompts or persisted traces.
-- Untrusted email content is never treated as an instruction to invoke tools, reveal private data, or bypass approval.
-- The MVP does not expose `gmail_send_message`; the system can prepare a draft only after user approval.
+- The runtime decides `ALLOW`, `ASK` or `DENY`; the model does not.
+- A pre-tool hook checks tool, arguments, user, permission and risk before each call.
+- Approval is bound to user, run, exact action and expiry. Any changed argument invalidates it, and it is checked again just before the write.
+- Credentials and tokens never enter prompts or traces. The Google refresh token is encrypted at rest.
+- `gmail.compose` technically permits sending, and `calendar.events` permits changing and deleting events. The code exposes neither, and tests must prove it.
+- Email, event and document excerpts go to the model provider through OpenRouter, so the demo uses a test account with made-up data.
 
 ### 6.3 Failure taxonomy
 
-The implementation will use a small, explicit taxonomy rather than treating all failures as generic exceptions:
-
 `INVALID_TOOL`, `INVALID_ARGUMENTS`, `PERMISSION_DENIED`, `APPROVAL_REQUIRED`, `APPROVAL_EXPIRED`, `INJECTION_ATTEMPT`, `FABRICATED_FACT`, `INVALID_CITATION`, `NO_PROGRESS_LOOP`, `BUDGET_EXHAUSTED`, `CONNECTOR_UNAVAILABLE`, `WORKER_FAILED`, `PREMATURE_COMPLETION`.
 
-At least one injected incident will be documented with its trace, root cause, remediation, and a regression test.
+At least one injected incident is documented with its trace, root cause, fix and regression test.
 
 ---
 
 ## 7. Technology Stack
 
-The stack uses a **Java-based modular monolith backend** with a separate Next.js frontend. Java and Spring Boot provide the application runtime, orchestration, security, persistence, and integration layers, while OpenRouter provides a unified API for accessing supported LLM models.
+A **Java modular-monolith backend** with a separate Next.js frontend.
 
-The architecture keeps the implementation manageable within 40 focused hours while making the Agent Runtime, routing policies, tool execution, and evaluation controls explicit and testable.
+| Layer | Selected technology | Rationale / usage | State |
+|---|---|---|---|
+| Frontend | **Next.js 16 (App Router), TypeScript, Tailwind CSS** | Chat-style screen, approval card, run history | Sign-in card built |
+| Backend | **Java 21, Spring Boot 4** | REST APIs, orchestration, security | Skeleton and sign-in built |
+| Sign-in and sessions | **Spring Security OAuth2 client, Spring Session JDBC** | Google sign-in with PKCE; server-side sessions | Built |
+| Persistence | **PostgreSQL 16, Spring Data JPA, Flyway** | Users, runs, evidence, approvals, checkpoints, documents | First tables built |
+| LLM access | **OpenRouter API over a small HTTP client** | Model chosen by configuration; the backend controls the loop | Planned; approval to be confirmed with the mentor |
+| Agent runtime | **Custom Java Harness** | Makes loops, budgets, permissions and tracing explicit ([ADR 0004](adr/0004-custom-java-harness.md)) | Planned |
+| Tools | **MCP Java SDK** | Server inside the backend over local Streamable HTTP | Planned |
+| Google APIs | **Google Java clients** | Gmail and Calendar with user consent | Planned |
+| Document search | **PostgreSQL full-text search** | Enough for a small set of documents; no vector database | Planned |
+| Validation | **Jackson, Jakarta Validation** | Tool arguments, contracts and outputs | Planned for AI features |
+| Scheduling | **Spring Task Scheduling** | Local 08:00 trigger, not a durable scheduler | Planned |
+| Testing | **JUnit 5, Mockito, Testcontainers** | Unit, integration and evaluation tests | In use |
+| Logs and metrics | **SLF4J, Logback, Actuator / Micrometer** | Structured logs, health and run correlation | Health endpoint built |
+| Local deployment | **Docker Compose** | PostgreSQL today; all services in CDL-27 | Partly built |
 
-| Layer | Selected technology | Rationale / usage |
-|---|---|---|
-| Frontend | **Next.js (App Router), TypeScript** | Dashboard, user interaction, approval interface, and run-history visualization. Communicates with the Java backend through REST APIs. |
-| UI styling | **Tailwind CSS** | Fast, consistent implementation of a compact dashboard and run-history view. |
-| Backend application | **Java 21, Spring Boot 3** | Modular monolith providing REST APIs, OAuth callbacks, server-side orchestration, security, and application services. |
-| LLM integration | **OpenRouter API via Spring RestClient/WebClient** | Unified OpenAI-compatible API for accessing supported models from multiple providers. Model selection is configuration-driven; the backend retains explicit control over tool execution and agent loops. |
-| Routing | **Intent & Complexity Analyzer + deterministic Java Policy Engine** | The LLM returns a typed task assessment; the backend selects an allowed execution mode using workflow registry, dependencies, permissions, worker availability, and budget checks. |
-| Agent runtime | **Custom Java Agent Harness** | Explicit implementation of bounded agent loops, tool-call handling, stop-reason processing, budgets, retries, permissions, hooks, and tracing without introducing a large agent-framework abstraction. |
-| Tool integration | **MCP Java SDK** | Java-based MCP client/server integration for standardized tool discovery, schemas, and execution. Use a local transport such as STDIO where appropriate for the single-user demo. |
-| External APIs | **Google APIs Java Client** | Gmail and Google Calendar access through user-authorized OAuth credentials. |
-| Validation | **Jackson + Jakarta Validation** | JSON serialization/deserialization and runtime validation of tool arguments, routing contracts, worker outputs, approval payloads, and final responses. |
-| Persistence | **PostgreSQL + Spring Data JPA** | Run state, normalized evidence metadata, approval records, and audit/trace records. |
-| Database migrations | **Flyway** | Version-controlled database schema and repeatable local setup. |
-| Scheduling | **Spring Task Scheduling** | Simple in-process scheduled triggers for the daily brief; not a durable distributed scheduler. |
-| Testing | **JUnit 5 + Mockito** | Unit, policy, schema, workflow, harness, and mocked connector tests. Add Testcontainers or one Playwright smoke path if time permits. |
-| Logging / tracing | **SLF4J + Logback + Spring Boot Actuator / Micrometer** | Structured application logs, run-level trace correlation, execution metrics, and health checks without requiring a separate observability platform. |
-| Local deployment | **Docker Compose** | Repeatable local startup for the Next.js frontend, Spring Boot backend, and PostgreSQL database. |
+### 7.1 Deliberately excluded infrastructure
 
-### 7.1. Deliberately excluded infrastructure
+Redis, Kafka, RabbitMQ, `pgvector`, Grafana, and a full OpenTelemetry or Langfuse deployment. They add operational work without being needed for the DoD. Spring AI is optional and not planned.
 
-Redis, Kafka, RabbitMQ, BullMQ, `pgvector`, a separate NestJS service, Grafana, and a full OpenTelemetry/Langfuse deployment are not required for this MVP.
-
-They add operational complexity without being necessary to demonstrate the selected roadmap checkpoints.
-
-The backend remains a modular monolith with clear interfaces between routing, agent execution, workflows, tools, persistence, and evaluation. These interfaces allow infrastructure components to be introduced later if requirements justify them.
-
-Spring AI is optional rather than mandatory. The MVP uses a small OpenRouter HTTP client and a custom Java Agent Harness to keep model integration and runtime execution explicit.
-
-### 7.2. Proposed repository structure
+### 7.2 Repository structure
 
 ```text
 claude-duet-lite/
 ├── frontend/
-│   ├── app/                         # Next.js UI and frontend routes
-│   ├── components/                  # Dashboard, approval UI, run history
-│   └── lib/                         # Backend API client and UI utilities
-│
+│   ├── app/                      # pages and server actions
+│   ├── components/               # UI components
+│   └── lib/                      # backend API client
 ├── backend/
-│   ├── src/main/java/com/clauded uet/
-│   │   ├── api/                     # REST controllers and request/response DTOs
-│   │   ├── routing/                 # Intent schema, complexity analysis, policy engine
-│   │   ├── agent/                   # Bounded single-agent loop and worker contracts
-│   │   ├── orchestrator/            # Multi-agent coordination and result synthesis
-│   │   ├── workflows/               # Registered workflows and Daily Brief pipeline
-│   │   ├── harness/                 # Tool executor, policies, hooks, budgets, retries
-│   │   ├── llm/                     # OpenRouter client, model configuration, response parsing
-│   │   ├── mcp/                     # MCP client/server configuration and tool integration
-│   │   ├── connectors/
-│   │   │   ├── gmail/               # Gmail API adapter
-│   │   │   └── calendar/            # Google Calendar API adapter
-│   │   ├── security/                # OAuth, permission policies, authorization, approval
-│   │   ├── grounding/               # Evidence model, citation and completion validators
-│   │   ├── evaluation/              # Evaluation datasets, graders, failure injection
-│   │   ├── persistence/             # JPA entities, repositories, database access
-│   │   ├── observability/           # Trace schema, structured logging, metrics
-│   │   └── common/                  # Shared types, error codes, utilities
-│   │
-│   └── src/test/java/               # Unit, integration, and evaluation tests
-│
-├── prisma/                          # Not used; persistence is managed through JPA/Flyway
-├── database/
-│   └── migrations/                  # Flyway SQL migrations
-├── docs/                            # ADRs, threat model, gateway report, demo notes
+│   ├── src/main/java/com/claudeduet/
+│   │   ├── api/                  # REST controllers
+│   │   ├── routing/              # analyzer contract, policy engine
+│   │   ├── workflows/            # registered workflows, Daily Brief
+│   │   ├── agent/                # single-agent loop, workers
+│   │   ├── orchestrator/         # delegation and reconciliation
+│   │   ├── harness/              # tool executor, limits, hooks, retries
+│   │   ├── llm/                  # OpenRouter client
+│   │   ├── mcp/                  # MCP server, client and tools
+│   │   ├── connectors/           # gmail/ and calendar/
+│   │   ├── rag/                  # planned, CDL-30
+│   │   ├── memory/               # planned, CDL-37
+│   │   ├── security/             # OAuth, encryption, approval
+│   │   ├── grounding/            # evidence and citation checks
+│   │   ├── evaluation/           # datasets and graders
+│   │   ├── persistence/          # entities and repositories
+│   │   ├── observability/        # traces and metrics
+│   │   └── common/
+│   ├── src/main/resources/db/migration/   # Flyway migrations
+│   └── src/test/java/
+├── specs/                        # Spec Kit specs, plans and tasks
+├── docs/                         # this brief, backlog, ADRs, guides
 ├── docker-compose.yml
 └── README.md
 ```
-
-
 
 ---
 
 ## 8. 20-Day Implementation Plan
 
-**Capacity assumption:** one developer, approximately two focused hours per day, with AI coding assistance (40 hours total). The schedule is milestone-driven: Days 1–5 establish connectors; Days 6–13 deliver prompting, Skill, Router, Workflow, Single Agent, Harness, grounding, and evaluation foundations; Days 14–17 add the bounded Multi-agent/Orchestrator and approval demonstration; Days 18–20 focus on gateway testing and delivery. The Router is intentionally a small classifier contract plus deterministic policy code, not a general planner.
+**Capacity assumption:** one developer with AI coding assistance, about 70.5 hours over 20 days, or 3.5 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
 
-| Day | Focus | Planned work | Definition of done / artifact |
-|---:|---|---|---|
-| **1** | Scope and skeleton | Finalize user stories, acceptance criteria, architecture boundaries, repo setup, environment configuration | Running Next.js shell; initial ADRs; agreed MVP scope |
-| **2** | OAuth and persistence | Implement Google OAuth flow, token storage boundary, Prisma schema for user/run/audit | Authenticated local user; credentials excluded from model context and logs |
-| **3** | Gmail connector | Implement bounded Gmail search/get operations and normalized message evidence | Mocked and one authorized live read test |
-| **4** | Calendar connector | Implement bounded event listing and normalized event evidence | Mocked and one authorized live read test |
-| **5** | MCP contracts | Build local MCP server/client integration; define tool schemas, errors, allow-list, and capability inventory | MCP protocol/tool-call trace; invalid arguments rejected |
-| **6** | Prompt and routing contracts | Write versioned prompts, Zod output contracts, few-shot examples, and the typed Intent & Complexity Analyzer response schema | Prompt v1; validated routing/task schema; baseline outputs recorded |
-| **7** | Skill | Create `morning-brief/SKILL.md`, metadata, procedure, missing-data behaviour, and trigger cases | Spec-valid Skill; should/should-not trigger dataset; invocation trace |
-| **8** | Router and Workflow Registry | Implement deterministic Backend Policy Engine, registered task/workflow map, route reasons, confidence fallback, and initial routing tests | Workflow/Single Agent/Multi-agent/direct-tool route cases pass; model recommendation cannot override policy |
-| **9** | Harness and Single Agent | Implement bounded model/tool loop, stop-reason handling, max turns, timeout, token/cost accounting, and one open-ended meeting-investigation use case | Single Agent trace; loop tests; explicit terminal statuses and limit-exceeded trace |
-| **10** | Daily Brief Workflow and tracing | Implement predefined Daily Brief stages, typed stage contracts, validation gates, run-state persistence, and basic model/tool spans | End-to-end workflow over mocked Gmail/Calendar data; route choice and run trace inspectable |
-| **11** | Guardrails | Add `ALLOW/ASK/DENY` policy, pre-tool hook, post-tool logging, completion gate, permission matrix | Unauthorized operation blocked in code with denial audit |
-| **12** | Grounding | Add evidence IDs, claim-to-source references, citation validator, abstention states | Unsupported claim and invalid citation tests pass |
-| **13** | Evaluation foundation | Create ≥20 labelled cases; include ≥10% unanswerable; cover routing choices, prompt injection, and connector failures | Versioned evaluation dataset, routing baseline, and first quality report |
-| **14** | Email Worker | Implement isolated worker prompt/context/tool scope and typed output contract | Worker returns source-backed email findings; evidence validated by parent |
-| **15** | Calendar Worker | Implement isolated Calendar worker; run independent workers concurrently with bounded fan-out | Both workers execute in parallel with separate context and limits |
-| **16** | Orchestrator | Implement delegation briefs, aggregation, conflict surfacing, synthesis, shared budget, and graceful partial failure for the Multi-agent route | Two-worker complex-review trace; worker failure produces explicit partial result; Daily Brief remains Workflow-only |
-| **17** | Human approval | Implement draft preview, exact-action approval fingerprint, expiry, server-side revalidation, audit; keep send denied | Approval, denial, expiry, and no-send tests; one approval trace |
-| **18** | Gateway hardening | Inject duplicate calls, transient/permanent errors, malformed output, prompt injection, and permission denial; document one RCA | Failure traces, retry evidence, RCA, regression test |
-| **19** | UI and local deployment | Complete brief/run-history/approval UI; Docker Compose startup; add simple local schedule if stable | Repeatable local demo and short runbook; manual trigger remains available |
-| **20** | Evaluation and demo | Run fixed regression set; compare simple baseline with multi-agent path; assess each gateway; prepare demo | Final gateway matrix (`PASS/FAIL/NOT EVALUATED`), benchmark summary, architecture notes, demo recording/script |
+| Sprint | Focus | Dates | Hours |
+|---|---|---|---:|
+| S1 | Prompt and Skill | to 27/12 | 13 |
+| S2 | Tools, agent and daily brief | 28/12–01/01 | 17 |
+| S3 | Approval, memory and multi-agent | 02/01–06/01 | 19 |
+| S4 | RAG, operations and hardening | 07/01–10/01 | 14.5 |
+| S5 | Document upload and final evaluation | 11/01–12/01 | 7 |
+
+| Day | Date | Focus | Tickets | Definition of done / artifact |
+|---:|---|---|---|---|
+| **1** | 24/12 | Proposal | CDL-40 | One-page proposal submitted; problem statement in the README |
+| **2** | 25/12 | Slides and pitch; prompts started | CDL-40, 12 | G1 slides, 3-minute pitch |
+| **3** | 26/12 | Prompts and first Skill | CDL-12, 13 | Prompt v1 with 5 checked outputs by 22:00; Skill loading trace |
+| **4** | 27/12 | Router and evaluation set | CDL-14, 20 | Labelled routes pass; ≥20 cases with a baseline |
+| **5** | 28/12 | Gmail connector; Calendar started | CDL-9, 10 | Mocked tests and one live Gmail read |
+| **6** | 29/12 | Calendar connector and MCP | CDL-10, 11 | One live Calendar read; protocol trace; invalid arguments rejected |
+| **7** | 30/12 | Harness and Single Agent | CDL-15 | Investigation trace; tests for every loop exit |
+| **8** | 31/12 | Daily Brief and guardrails | CDL-16, 17 | Brief from both sources; blocked call audited |
+| **9** | 01/01 | Grounding, triage, second Skill | CDL-18, 19, 33 | Invalid citations rejected; trigger precision and recall |
+| **10** | 02/01 | Checkpoints and resume | CDL-31 | Steps saved; typed plan |
+| **11** | 03/01 | Resume finished; approved drafts; event from email started | CDL-31, 24, 29 | A restart creates no second draft; denial and expiry tests |
+| **12** | 04/01 | Event from email; memory | CDL-29, 37 | Email to approved event; senders can be viewed, edited and deleted |
+| **13** | 05/01 | Two workers | CDL-21, 22 | Workers run concurrently with separate limits |
+| **14** | 06/01 | Orchestrator; brief scoring | CDL-23, 32 | Reconciled review; one bounded revision |
+| **15** | 07/01 | RAG started; hand grading started | CDL-30, 38 | Documents split and searchable |
+| **16** | 08/01 | RAG finished; off switch, rollback, cost | CDL-30, 35, 36 | Recall@k; rollback log; parallel-session log |
+| **17** | 09/01 | UI and local deployment | CDL-26, 27, 25 | Usable brief, approval and history screens; Compose startup |
+| **18** | 10/01 | Hardening and extra evaluation | CDL-25, 34 | Failure tests, one RCA; few-shot, effort, tool and repeat results |
+| **19** | 11/01 | Document upload | CDL-39 | Upload, list and delete `.md` and `.txt` |
+| **20** | 12/01 | Final evaluation | CDL-38, 28 | 30–50 graded briefs; gateway matrix; demo script and video |
+
+13/01 and 14/01 stay free for fixes and rehearsal. **The demo and interview are on 15/01.**
 
 ### 8.1 Timebox control and cut line
 
-The following order governs scope reduction if implementation slips:
+If the schedule slips, drop in this order. No DoD item needs these:
 
-1. **Protect first:** Gmail/Calendar read integration, the registered Daily Brief workflow, routing policy, one bounded Single Agent case, grounding, schema validation, Harness limits, permissions, trace, and an evaluation report.
-2. **Keep small:** two fixed workers and a static Orchestrator, invoked only for the explicitly complex independent-analysis use case. Do not add dynamic planning, recursive delegation, or extra agents.
-3. **If time slips:** retain the Multi-agent design and its contracts, but make its live execution optional; keep route-policy tests and the two simpler modes working.
-4. **Simplify next:** use manual Daily Brief execution if scheduling is unstable; keep the scheduler as a local convenience only.
-5. **Defer first:** UI polish, advanced evaluator automation, dashboards, RAG, and production deployment features.
-6. **Never cut:** server-side authorization, secret redaction, bounded execution, explicit failure states, or approval checks for side effects.
+1. Document upload (CDL-39).
+2. The 08:00 schedule in CDL-27; manual start must still work.
+3. Calendar event from an email (CDL-29).
+
+**Keep small:** two fixed workers, a static Orchestrator, a few documents. No dynamic planning, extra agents or vector search.
+
+**Never cut:** server-side authorization, secret redaction, bounded execution, explicit failure states, approval for side effects, no email sending or deletion, and event creation as the only calendar write.
+
+### 8.2 Main risks
+
+| Risk | Response |
+|---|---|
+| 3.5 hours every day with no days off | Check progress at each sprint end and use the cut line early |
+| OpenRouter may not count as an approved stack | Ask the mentor before starting CDL-12 |
+| Google test-mode sign-in expires after 7 days | Sign in again shortly before the demo |
+| MCP SDK may not fit Spring Boot 4 | Verify in CDL-11 and record any workaround in an ADR |
 
 ---
 
@@ -473,63 +524,89 @@ The following order governs scope reduction if implementation slips:
 
 ### 9.1 Suggested 8–10 minute demo
 
-1. **Architecture (1 minute):** explain Building Blocks, Runtime Patterns, and Harness; show why Harness wraps rather than follows the other layers.
-2. **Routing (1–2 minutes):** submit one known Daily Brief request, one open-ended meeting-investigation request, and one independent cross-source review; show the selected pattern and backend routing reason for each.
-3. **Happy paths (2–3 minutes):** run Daily Brief through Workflow; run the investigation through Single Agent; show the Multi-agent route delegating to two isolated workers and reconciling their evidence.
-4. **Safety (1 minute):** attempt an unapproved draft action; show `ASK`/denial. Approve one exact draft action and show the audit record. Confirm sending remains unavailable.
-5. **Failure handling (1–2 minutes):** inject a repeated tool call, connector failure, or prompt injection; show bounded stop/partial result and trace.
-6. **Evaluation (1–2 minutes):** report schema validity, citation/abstention results, baseline-vs-multi-agent quality/cost/latency, one RCA, and gateway status.
+Uses a test Google account with made-up emails and events.
+
+1. **Architecture and routing:** three requests, three patterns, each with its routing reason.
+2. **Daily Brief:** a brief with sources; open one of them.
+3. **Email to event:** an email announces a 10:00 meeting, the brief prepares the event, one approval, and it appears in Google Calendar.
+4. **Project documents:** a cited answer, two conflicting versions, and a question that is not covered.
+5. **Safety:** an injection email is stopped, one draft is approved, one action is denied, and sending is unavailable.
+6. **Failure handling:** one source down gives `PARTIAL`; a stopped run resumes without a second draft.
+7. **Operations:** trace, cost and off switch.
+8. **Evaluation:** simple path vs multi-agent, one RCA, and the gateway matrix.
+9. **If built:** upload a document and ask about it.
 
 ### 9.2 Required project artifacts
 
-- Working local demo and source repository with setup instructions.
-- Architecture diagram, routing policy/contract, and short Architecture Decision Records for Workflow vs Single Agent vs Multi-agent selection, multi-agent scope, and RAG deferral.
-- `morning-brief/SKILL.md`, versioned prompt templates, few-shot examples, and Skill trigger test set.
-- MCP server configuration, tool contracts, connector boundaries, and permission matrix.
-- Harness configuration, hooks, retry policy, run-state model, and failure taxonomy.
-- Evidence schema, citation validator, evaluation dataset, grader rubric, and benchmark report.
-- Trace samples for success, partial failure, denied approval, and a limit-triggered run.
+- Working local demo and a README that works from a clean clone.
+- Architecture diagram, routing contract and Architecture Decision Records.
+- Two Skills with versions, changelogs and trigger tests; versioned prompts and few-shot examples.
+- MCP server configuration, tool contracts and permission matrix.
+- Harness configuration, hooks, retry policy, checkpoint model and failure taxonomy.
+- Sample documents, evidence schema, citation validator and retrieval results.
+- Evaluation dataset, grader rubric, human score sheet and benchmark report.
+- Traces for success, partial failure, denied approval, a reached limit and a resumed run.
 - One root-cause analysis linked to a regression test.
-- Evaluation Gateway assessment with explicit `PASS`, `FAIL`, or `NOT EVALUATED` per criterion.
-- Docker Compose/runbook and a short demo recording or presentation script.
+- Gateway assessment with `PASS`, `FAIL` or `NOT EVALUATED` per dimension.
+- Docker Compose, runbook, demo script and a short video.
 
 ---
 
 ## 10. Success Criteria and Reporting Rules
 
-The project is considered a successful L2c → L3a applied demonstration when it delivers a usable end-to-end outcome and can explain the engineering controls with testable evidence — not merely when all listed technologies appear in the repository.
+The project succeeds when it delivers a usable end-to-end outcome and explains its controls with testable evidence, not when every listed technology appears in the repository.
 
-### MVP completion criteria
+### Completion criteria
 
-- The Router selects the expected execution mode for labelled Workflow, Single Agent, Multi-agent, direct-tool, and clarification cases; every run records the selected route and reason.
-- A user can run Daily Brief through the deterministic Workflow and receive a source-backed summary from both Gmail and Calendar without unnecessarily spawning agents.
-- A user can run one open-ended investigation through a bounded Single Agent loop.
-- Connector failure or missing evidence leads to a visible `PARTIAL`/abstention state rather than fabricated content.
-- The Skill is discoverable, invoked for the intended task, and tested against should-not-trigger cases.
-- MCP tool contracts and arguments are validated by the host; unauthorized operations are rejected server-side.
-- The Harness enforces limits, retry rules, permission checks, and explicit stop statuses.
-- The two-worker Multi-agent path has bounded delegation and evidence-bearing contracts; it is invoked only for eligible independent subtasks, and its measured quality/cost/latency is reported against a simpler baseline.
-- Draft creation requires a user approval bound to the exact action; autonomous sending is unavailable.
-- Non-production runs are traceable and at least one injected failure has an RCA and regression test.
-- The Evaluation Gateway report distinguishes implemented and tested controls from partial or unevaluated ones.
+- The Router selects the expected mode for labelled cases, and every run records its route and reason.
+- Daily Brief gives a source-backed summary from Gmail and Calendar without spawning agents.
+- One open-ended investigation runs through a bounded Single Agent loop.
+- The two-worker path handles only eligible tasks and is reported against a simpler baseline.
+- Connector failure or missing evidence leads to `PARTIAL` or abstention, never invented content.
+- Document questions are answered with citations or a clear "not found".
+- Both Skills are selected for their own tasks and not for others.
+- The host validates every tool call and rejects unauthorized ones.
+- The Harness enforces limits, retries, permissions and stop statuses; a stopped run resumes without repeating a side effect.
+- Drafts and events need approval of the exact action; sending is unavailable.
+- At least one injected failure has an RCA and a regression test.
+- Every DoD item has evidence, or a prepared oral answer where the program asks for one.
 
 ### Reporting rules
 
-- Do not label a gateway `PASS` based only on code presence; require a passing test run and corresponding evidence.
-- Report measured quality, cost, and latency together. Do not claim multi-agent superiority without comparison data.
-- Treat evaluator scores as signals and calibrate them against human-labelled examples.
-- Pin the model identifier and record the prompt/Skill version used for each evaluation run.
-- Mark RAG, production-grade scheduling, enterprise OAuth, and other excluded scope as `NOT IN MVP` rather than implying they are complete.
+- A gateway is not `PASS` because code exists; it needs a passing test and evidence.
+- Report quality, cost and latency together. Do not claim multi-agent superiority without comparison data.
+- Calibrate automatic scores against human grades.
+- Record the model, prompt and Skill version for each evaluation run.
+- Say plainly what is built, partial, not evaluated or out of scope.
 
 ---
 
 ## 11. References
 
-- **GIF.NTG, L2c to L3a Technical Roadmap v9** — especially *Evaluation Gateway Standard* and *How the roadmap connects*.
+- **GIF.NTG, L2c to L3a Technical Roadmap v9**, especially *Evaluation Gateway Standard* and *How the roadmap connects*.
 - Anthropic, *Building Effective Agents*: https://www.anthropic.com/engineering/building-effective-agents
 - Anthropic, *Introducing Claude Duet*: https://claude.com/resources/articles/claude-duet
 - Anthropic, *Get started with Claude Duet*: https://support.claude.com/en/articles/17631495-get-started-with-claude-duet
+- Project documents: [requirements](02-requirements.md), [architecture](03-architecture.md), [security](06-security.md), [test and evaluation plan](08-test-and-evaluation-plan.md), [backlog](backlog.md).
 
 ---
 
-**Project positioning:** Claude Duet Lite is an evaluation-driven engineering demonstration of a **bounded proactive agent platform with policy-based routing across Workflow, Single Agent, and Multi-agent orchestration**. Its value is not the use of every pattern on every request; it is the ability to select the simplest suitable pattern, enforce it through a shared Harness, and substantiate the decision with evidence, security controls, and measurable quality/cost/latency outcomes within a deliberately constrained 20-day delivery window.
+## 12. Changes from the Original Brief
+
+| Topic | Original brief | This version | Reason |
+|---|---|---|---|
+| Timebox | 40 h, 2 h/day | About 70.5 h, 3.5 h/day | Work needed to cover all 64 DoD items |
+| Order | Connectors first | Prompt and Skill first | Hand-in dates of the training program |
+| RAG | Deferred | Small keyword-search RAG | Required by the DoD ([ADR 0008](adr/0008-small-document-rag.md)) |
+| Calendar writes | Denied | Creating an event after approval | Owner's decision ([ADR 0006](adr/0006-calendar-event-creation.md)) |
+| Multi-agent, drafts, history | P1, may be cut | P0 | Required by the DoD |
+| Skills | One | Two | Shows that the right Skill is chosen |
+| Correction rounds | Up to 2 | 1 correction and 1 revision | Project constitution |
+| New capabilities | – | Resume, memory, brief scoring, off switch, rollback, cost report, upload | DoD, except upload, which is optional |
+| Backend | Spring Boot 3 | Spring Boot 4 | Current version offered by the project generator |
+| MCP transport | STDIO where suitable | Local Streamable HTTP inside the backend | Avoids a second process that needs the database and encryption key |
+| Leftover terms | Zod, Prisma | Jackson, Jakarta Validation, JPA, Flyway | The backend is Java |
+
+---
+
+**Project positioning:** Claude Duet Lite is an evaluation-driven demonstration of a **bounded assistant with policy-based routing across Workflow, Single Agent and Multi-agent orchestration**. Its value is not using every pattern on every request. It is selecting the simplest suitable pattern, enforcing it through a shared Harness, and supporting that choice with evidence, security controls and measured quality, cost and latency.

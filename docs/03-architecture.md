@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Planned (only the skeleton exists). Decisions: [adr/](adr/).
+Status: Planned, except sign-in and storage (CDL-8). Decisions: [adr/](adr/).
 
 ## Context
 ```mermaid
@@ -26,6 +26,20 @@ flowchart TD
   V -->|draft or event requested| H[User approval] --> D[Create Gmail draft or calendar event]
 ```
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
+Every model call also passes the off switch (CDL-35). Each finished step is saved, so a stopped run can continue (CDL-31).
+
+## From email to calendar event (CDL-29)
+```mermaid
+flowchart LR
+  E[Daily Brief reads email] --> F[Find meeting: title, date, time]
+  F --> C{Values valid and not in calendar?}
+  C -->|unclear| Q[Ask the user]
+  C -->|already there| N[Nothing to do]
+  C -->|yes| A[Approval card]
+  A -->|approve| G[Create event once]
+  A -->|deny or expire| X[No event]
+```
+Everything up to the approval card is automatic. The email's text can never skip the card.
 
 ## Module boundaries
 Packages under `com.claudeduet`:
@@ -37,6 +51,8 @@ Packages under `com.claudeduet`:
 | `workflows`, `agent`, `orchestrator` | runtime patterns | call Google APIs directly |
 | `harness` | authorize and execute tools, enforce limits | be bypassed |
 | `mcp`, `connectors.*` | external access | decide permissions |
+| `rag` (new, CDL-30) | split, index and search project documents | answer questions or call Google |
+| `memory` (new, CDL-37) | important senders per user | be written from email text alone |
 | `llm` | model calls | run tools |
 | `security`, `grounding` | approval, evidence | trust model output |
 | `persistence`, `observability`, `evaluation`, `common` | support | |
@@ -65,6 +81,8 @@ Policy order: registered workflow → multi-agent if eligible → single agent �
 | Email | `gmail_search_messages`, `gmail_get_message` | findings, source IDs, excerpts, uncertainty |
 | Calendar | `calendar_list_events` | events, source IDs, missing fields |
 | Orchestrator | none that write | reconciled report, conflicts, status |
+
+Each worker has its own timeout and step limit. Its output is untrusted: the parent checks every source ID.
 
 ## Deployment
 Local only. Today Docker Compose runs PostgreSQL; backend and frontend run on the host (app containers: CDL-27).

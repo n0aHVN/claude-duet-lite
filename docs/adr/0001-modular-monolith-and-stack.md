@@ -8,8 +8,8 @@ One developer and 40 hours. The controls must be explicit and testable.
 ## Decision
 Java 21 + Spring Boot modular monolith, Next.js frontend, PostgreSQL with JPA and Flyway, OpenRouter for models.
 
-Corrections to the brief:
-| Brief says | We use |
+Corrections to the original brief:
+| Original brief says | We use |
 |---|---|
 | Spring Boot 3 | Spring Boot 4.2 (3.x is no longer offered by start.spring.io) |
 | Prisma, Zod (Days 2, 6; section 5.1) | JPA + Flyway, Jackson + Jakarta Validation |

@@ -15,7 +15,12 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
 | `GET /api/runs/{id}/evidence/{sourceId}` | Source excerpt | Planned (CDL-18) |
-| `POST /api/approvals/{id}/approve` or `/deny` | Decide an action | Planned (CDL-24) |
+| `POST /api/approvals/{id}/approve` or `/deny` | Decide an action | Planned (CDL-24, CDL-29) |
+| `POST /api/runs/{id}/resume` | Continue a stopped run | Planned (CDL-31) |
+| `POST /api/runs/{id}/feedback` | Rate a result | Planned (CDL-35) |
+| `GET /api/costs` | Cost per run and per day | Planned (CDL-35) |
+| `GET /api/memory`, `PUT` or `DELETE /api/memory/{id}` | View, edit, delete remembered senders | Planned (CDL-37) |
+| `GET` or `POST /api/documents`, `DELETE /api/documents/{id}` | List, upload, delete documents | Planned (CDL-39) |
 
 ## MCP tools
 | Tool | Input | Permission |
@@ -25,8 +30,11 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `calendar_list_events` | from, to, max_results | ALLOW |
 | `gmail_create_draft` | to, subject, body | ASK |
 | `calendar_create_event` (CDL-29) | title, start, end, time zone, location, description | ASK |
+| `docs_search` (CDL-30) | query, max_results | ALLOW |
+| `memory_save_sender` (CDL-37) | sender, note | ASK |
 
-No send, delete or calendar-write tool is registered.
+All tools are planned. No tool sends or deletes email, or changes or deletes events. The only calendar write is creating an approved event.
+Writes carry an idempotency key of run and step.
 
 ## Run statuses
 `COMPLETED`, `PARTIAL`, `WAITING_APPROVAL`, `FAILED`, `LIMIT_REACHED`.

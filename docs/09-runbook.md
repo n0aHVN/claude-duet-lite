@@ -38,6 +38,13 @@ Always open the app as `localhost`, not `127.0.0.1`; the sign-in cookie depends 
 From `backend/`, `.\mvnw.cmd spring-boot:test-run` starts the backend with a throwaway database and a
 fake Google that signs in a synthetic user. No `.env` file is needed.
 
+## Operations (planned, CDL-35)
+Not built yet. This section will hold tested commands for:
+- turning off every model call with one setting
+- going back to the previous prompt version
+- reading cost per run and per day, and the daily cap
+- owner, pinned model, monitoring and feedback
+
 ## Stop
 `Ctrl+C` in each terminal, then `docker compose down` (`-v` also deletes the database).
 

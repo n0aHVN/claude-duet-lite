@@ -11,6 +11,11 @@ erDiagram
   RUN ||--o{ SPAN : traces
   RUN ||--o{ EVIDENCE : collects
   RUN ||--o{ APPROVAL : requests
+  RUN ||--o{ RUN_STEP : saves
+  RUN ||--o{ FEEDBACK : receives
+  APP_USER ||--o{ USER_MEMORY : keeps
+  APP_USER |o--o{ DOCUMENT : uploads
+  DOCUMENT ||--o{ DOCUMENT_CHUNK : contains
 ```
 
 | Table | Key fields |
@@ -23,9 +28,15 @@ erDiagram
 | `span` | run_id, type, name, sanitized_args, decision, duration_ms, error_code |
 | `evidence` | run_id, source_id, source_type, provider_id, excerpt, retrieved_at |
 | `approval` | run_id, user_id, action_fingerprint, status, expires_at |
+| `run`, new columns (CDL-12) | prompt_hash, effort |
+| `run_step` (CDL-31) | run_id, step, status, saved_result; unique on run_id + step, used as the idempotency key |
+| `user_memory` (CDL-37) | user_id, sender, note, source, updated_at; unique on user_id + sender |
+| `document` (CDL-30) | id, user_id (empty for sample documents), title, version_date, origin |
+| `document_chunk` (CDL-30) | id, document_id, section, text, search_vector |
+| `feedback` (CDL-35) | run_id, rating, comment, created_at |
 
 ## Retention
-Local demo data only. Runs and spans are kept after sign-out and disconnect. Excerpts are length-capped; deleting a run deletes its spans and evidence.
+Local demo data only. Runs and spans are kept after sign-out and disconnect. Excerpts are length-capped; deleting a run deletes its spans, steps and evidence. Deleting a document deletes its chunks.
 
 ## Never stored
 Access tokens in logs or traces, plaintext refresh tokens, full mailbox copies, API keys.

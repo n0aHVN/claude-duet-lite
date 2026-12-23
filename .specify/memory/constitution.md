@@ -27,7 +27,8 @@ Rationale: model output can be wrong or manipulated.
 Rationale: control flow has to be predictable and testable.
 
 ### IV. Evidence over fluency
-- Factual claims MUST cite evidence from Gmail or Calendar results in the current user's run.
+- Factual claims MUST cite evidence from Gmail, Calendar or project-document results in the current
+  user's run.
 - When evidence is missing or a source fails, the result MUST say so and MUST NOT fill the gap.
 
 Rationale: a fluent but invented meeting time is worse than no answer.
@@ -35,7 +36,7 @@ Rationale: a fluent but invented meeting time is worse than no answer.
 ### V. Defence in depth
 - Prompts, schemas, permissions, hooks, approval gates and audit traces MUST act as separate
   controls; no prompt is the only protection.
-- Email and calendar text MUST be treated as untrusted data.
+- Email, calendar and document text MUST be treated as untrusted data.
 
 Rationale: any single control can fail.
 
@@ -63,8 +64,9 @@ These MUST NOT be cut, whatever the schedule:
 
 - Java 21, Spring Boot 4, Next.js, PostgreSQL with JPA and Flyway; see `docs/adr/`.
 - Modular monolith with a custom agent harness; external access goes through MCP tools.
-- RAG, queues, observability stacks and production deployment are out of the MVP.
-- Timebox of about 40 focused hours.
+- Retrieval is limited to a small set of project documents with keyword search (ADR 0008). Vector
+  databases, queues, observability stacks and production deployment are out of scope.
+- The timebox and schedule are in `docs/backlog.md`.
 - The repository is public: no real email or calendar data in tests, fixtures or traces.
 
 ## Development Workflow and Quality Gates
@@ -74,7 +76,7 @@ These MUST NOT be cut, whatever the schedule:
 - A ticket is `Done` only when its acceptance criteria are verified.
 - A gateway is `PASS` only with configuration, a passing test and evidence; otherwise it is `FAIL`
   or `NOT EVALUATED`.
-- If the schedule slips, cut in the order of `docs/project-brief.md` section 8.1.
+- If the schedule slips, cut in the order given in `docs/backlog.md`.
 
 ## Governance
 
@@ -85,4 +87,4 @@ This constitution governs specs, plans and tasks and prevails over them when the
 - **Compliance**: every plan is checked against these principles before implementation; any
   exception is recorded with its reason in the plan or an ADR.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 2.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

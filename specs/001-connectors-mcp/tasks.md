@@ -136,7 +136,7 @@ and the fake Google server; no Google account is needed.
 - [ ] T053 [US4] Implement the MCP client in `backend/src/main/java/com/claudeduet/mcp/McpToolClient.java`, per R9
 - [ ] T054 [US4] Implement the single entry point (validate, authorize, call, audit) in `backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java`
 - [ ] T055 [US4] Save a sample exchange with synthetic data in `docs/evidence/mcp-trace.json`
-- [ ] T056 [US4] Record the MCP transport decision in `docs/adr/0006-mcp-inside-the-backend.md` and the search fields in `docs/05-api-spec.md`
+- [ ] T056 [US4] Record the MCP transport decision in `docs/adr/0007-mcp-inside-the-backend.md` and the search fields in `docs/05-api-spec.md`
 - [ ] T057 [US4] Record results and the CDL-11 status in `docs/backlog.md`
 
 **Checkpoint**: All four tickets work through one path
@@ -145,7 +145,7 @@ and the fake Google server; no Google account is needed.
 
 ## Phase 7: Polish and cross-cutting checks
 
-- [ ] T058 [P] Write a test that no send, delete or calendar-write call exists in the backend code (FR-012) in `backend/src/test/java/com/claudeduet/security/ReadOnlyTests.java`
+- [ ] T058 [P] Write a test that no send, delete or calendar-write call exists in the backend code (FR-012) in `backend/src/test/java/com/claudeduet/security/ReadOnlyTests.java` (CDL-29 must narrow this test to allow only event creation after approval)
 - [ ] T059 Search logs, the database and saved files for credentials and real content (SC-003), and record the result in `docs/08-test-and-evaluation-plan.md`
 - [ ] T060 Run all of `specs/001-connectors-mcp/quickstart.md` once more and fix any step that is out of date
 
