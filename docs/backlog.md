@@ -7,7 +7,7 @@ Capacity: 20 days × 2 h = **40 h**. Status: `To Do`, `In Progress`, `Done`.
 
 | ID | Type | Title | Epic | Pri | Est (h) | Day | Status |
 |---|---|---|---|---|---:|---:|---|
-| CDL-7 | Task | Project setup and documentation | CDL-1 | P0 | 2 | 1 | In Progress |
+| CDL-7 | Task | Project setup and documentation | CDL-1 | P0 | 2 | 1 | Done |
 | CDL-8 | Task | Google OAuth and persistence | CDL-1 | P0 | 2 | 2 | To Do |
 | CDL-9 | Task | Gmail read connector | CDL-2 | P0 | 2 | 3 | To Do |
 | CDL-10 | Story | US-03 Review upcoming meetings | CDL-2 | P0 | 2 | 4 | To Do |
@@ -45,9 +45,9 @@ Capacity: 20 days × 2 h = **40 h**. Status: `To Do`, `In Progress`, `Done`.
 
 ### CDL-7 Project setup and documentation
 Depends on: none. Repository, backend and frontend skeletons, database, documents, Spec Kit.
-- [ ] Backend build and test pass; health endpoint returns `UP`
-- [ ] Frontend shows backend status
-- [ ] Documents, ADRs and backlog committed
+- [x] Backend build and test pass; health endpoint returns `UP`
+- [x] Frontend shows backend status
+- [x] Documents, ADRs and backlog committed
 
 ### CDL-8 Google OAuth and persistence
 Depends on: CDL-7. OAuth flow, token storage, Flyway tables for user, run and audit.

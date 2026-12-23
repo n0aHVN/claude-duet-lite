@@ -9,14 +9,16 @@ Backend skeleton (Spring Boot 4.2.1, Java 21), frontend shell (Next.js 16.5.3), 
 | Frontend `npm run lint` and `npm run build` | Passed |
 | Frontend with backend off shows `unreachable` | Passed |
 | Backend `mvnw test-compile` | Passed |
-| `docker compose up -d` | **Not verified** (needs a restart to enable virtualization) |
-| Backend `mvnw verify` (context test) | **Not verified** (needs Docker) |
-| Health `UP`, Flyway migration, frontend shows `UP` | **Not verified** (needs Docker) |
+| `docker compose up -d` | Passed, PostgreSQL healthy on `127.0.0.1:5433` |
+| Backend `mvnw verify` | Passed (1 context test) |
+| Health `UP` and Flyway baseline migration | Passed |
+| Frontend shows `UP` with the backend running, `unreachable` when stopped | Passed |
 
 ## Notes
 - Settings are in `application.properties`.
 - Unused template files can be deleted: `frontend/app/favicon.ico` (so `icon.svg` is used) and `frontend/public/`.
-- Virtualization was off (`hypervisorlaunchtype Off`); now `Auto`, effective after restart.
+- Virtualization was off (`hypervisorlaunchtype Off`); set to `Auto` and confirmed working after a restart.
+- `mvnw` prints a 401 warning for a Flyway community repository on GitHub; the build still succeeds.
 
 ## Day 2 prerequisites (CDL-8)
 - A Google Cloud project with the Gmail and Calendar APIs enabled.
