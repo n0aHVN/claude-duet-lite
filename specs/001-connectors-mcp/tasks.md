@@ -19,9 +19,9 @@ and the fake Google server; no Google account is needed.
 
 **Purpose**: Dependencies and settings
 
-- [ ] T001 Add the Security OAuth2 client and Session JDBC starters and their test starters to `backend/pom.xml`; exclude the `live` test group by default
-- [ ] T002 Add Google sign-in, session (7-day inactivity, 400-day cookie, `HttpOnly`, `SameSite=Lax`, no automatic schema creation) and `TOKEN_ENCRYPTION_KEY` settings to `backend/src/main/resources/application.properties`, per R1, R3 and R4
-- [ ] T003 [P] Add an empty `TOKEN_ENCRYPTION_KEY` with a comment on how to create it to `.env.example`
+- [X] T001 Add the Security OAuth2 client and Session JDBC starters and their test starters to `backend/pom.xml`; exclude the `live` test group by default
+- [X] T002 Add Google sign-in, session (7-day inactivity, 400-day cookie, `HttpOnly`, `SameSite=Lax`, no automatic schema creation) and `TOKEN_ENCRYPTION_KEY` settings to `backend/src/main/resources/application.properties`, per R1, R3 and R4
+- [X] T003 [P] Add an empty `TOKEN_ENCRYPTION_KEY` with a comment on how to create it to `.env.example`
 
 ---
 
@@ -29,15 +29,15 @@ and the fake Google server; no Google account is needed.
 
 **Purpose**: Tables, encryption and the fake Google server
 
-- [ ] T004 Create the six tables and their constraints, including Spring Session's PostgreSQL script, in `backend/src/main/resources/db/migration/V2__connection_and_audit.sql`, per every table in data-model.md
-- [ ] T005 [P] Create the user entity and repository in `backend/src/main/java/com/claudeduet/persistence/AppUser.java` and `backend/src/main/java/com/claudeduet/persistence/AppUserRepository.java`, per data-model.md `app_user.id`, `app_user.google_subject`, `app_user.email`, `app_user.created_at`
-- [ ] T006 [P] Create the connection entity and repository in `backend/src/main/java/com/claudeduet/persistence/OAuthCredential.java` and `backend/src/main/java/com/claudeduet/persistence/OAuthCredentialRepository.java`, per data-model.md `oauth_credential.user_id`, `oauth_credential.singleton`, `oauth_credential.encrypted_refresh_token`, `oauth_credential.granted_scopes`, `oauth_credential.status`, `oauth_credential.connected_at`, `oauth_credential.updated_at`
-- [ ] T007 [P] Create the run entity and repository in `backend/src/main/java/com/claudeduet/persistence/Run.java` and `backend/src/main/java/com/claudeduet/persistence/RunRepository.java`, per data-model.md `run.id`, `run.user_id`, `run.request`, `run.status`, `run.stop_reason`, `run.prompt_version`, `run.model_id`, `run.tokens`, `run.cost`, `run.started_at`, `run.finished_at`
-- [ ] T008 [P] Create the audit entity and repository in `backend/src/main/java/com/claudeduet/persistence/Span.java` and `backend/src/main/java/com/claudeduet/persistence/SpanRepository.java`, per data-model.md `span.id`, `span.run_id`, `span.type`, `span.name`, `span.sanitized_args`, `span.decision`, `span.outcome`, `span.error_code`, `span.duration_ms`, `span.created_at`
-- [ ] T009 [P] Write encryption tests (round trip, different output each time, altered data rejected, missing or wrong-length key rejected) in `backend/src/test/java/com/claudeduet/security/TokenCipherTests.java`
-- [ ] T010 Implement AES-256-GCM token encryption that stops startup on a bad key in `backend/src/main/java/com/claudeduet/security/TokenCipher.java`, per R4
-- [ ] T011 [P] Create the fake Google server (sign-in keys, token and revoke endpoints, controllable failures) in `backend/src/test/java/com/claudeduet/support/FakeGoogle.java` and give tests dummy credentials in `backend/src/test/resources/application-test.properties`, per R10
-- [ ] T012 Write database tests (migration matches entities, second connection refused, deleting a run deletes its spans) in `backend/src/test/java/com/claudeduet/persistence/PersistenceTests.java`, and activate the test settings in `backend/src/test/java/com/claudeduet/BackendApplicationTests.java`
+- [X] T004 Create the six tables and their constraints, including Spring Session's PostgreSQL script, in `backend/src/main/resources/db/migration/V2__connection_and_audit.sql`, per every table in data-model.md
+- [X] T005 [P] Create the user entity and repository in `backend/src/main/java/com/claudeduet/persistence/AppUser.java` and `backend/src/main/java/com/claudeduet/persistence/AppUserRepository.java`, per data-model.md `app_user.id`, `app_user.google_subject`, `app_user.email`, `app_user.created_at`
+- [X] T006 [P] Create the connection entity and repository in `backend/src/main/java/com/claudeduet/persistence/OAuthCredential.java` and `backend/src/main/java/com/claudeduet/persistence/OAuthCredentialRepository.java`, per data-model.md `oauth_credential.user_id`, `oauth_credential.singleton`, `oauth_credential.encrypted_refresh_token`, `oauth_credential.granted_scopes`, `oauth_credential.status`, `oauth_credential.connected_at`, `oauth_credential.updated_at`
+- [X] T007 [P] Create the run entity and repository in `backend/src/main/java/com/claudeduet/persistence/Run.java` and `backend/src/main/java/com/claudeduet/persistence/RunRepository.java`, per data-model.md `run.id`, `run.user_id`, `run.request`, `run.status`, `run.stop_reason`, `run.prompt_version`, `run.model_id`, `run.tokens`, `run.cost`, `run.started_at`, `run.finished_at`
+- [X] T008 [P] Create the audit entity and repository in `backend/src/main/java/com/claudeduet/persistence/Span.java` and `backend/src/main/java/com/claudeduet/persistence/SpanRepository.java`, per data-model.md `span.id`, `span.run_id`, `span.type`, `span.name`, `span.sanitized_args`, `span.decision`, `span.outcome`, `span.error_code`, `span.duration_ms`, `span.created_at`
+- [X] T009 [P] Write encryption tests (round trip, different output each time, altered data rejected, missing or wrong-length key rejected) in `backend/src/test/java/com/claudeduet/security/TokenCipherTests.java`
+- [X] T010 Implement AES-256-GCM token encryption that stops startup on a bad key in `backend/src/main/java/com/claudeduet/security/TokenCipher.java`, per R4
+- [X] T011 [P] Create the fake Google server (sign-in keys, token and revoke endpoints, controllable failures) in `backend/src/test/java/com/claudeduet/support/FakeGoogle.java` and give tests dummy credentials in `backend/src/test/resources/application-test.properties`, per R10
+- [X] T012 Write database tests (migration matches entities, second connection refused, deleting a run deletes its spans) in `backend/src/test/java/com/claudeduet/persistence/PersistenceTests.java`, and activate the test settings in `backend/src/test/java/com/claudeduet/BackendApplicationTests.java`
 
 **Checkpoint**: `.\mvnw.cmd verify` passes without real Google values
 
@@ -51,32 +51,32 @@ and the fake Google server; no Google account is needed.
 
 ### Part A: Sign-in and encrypted storage
 
-- [ ] T013 [P] [US1] Write sign-in tests (success, declined, partial permissions, second account rejected and its access revoked, stored refresh token kept when none is returned, PKCE used, no token in the session, response or logs) in `backend/src/test/java/com/claudeduet/security/GoogleSignInTests.java`
-- [ ] T014 [P] [US1] Write access-token tests (cached until expiry, refreshed after restart, refused refresh sets `REAUTH_REQUIRED` with no retry, none returned after disconnect) in `backend/src/test/java/com/claudeduet/security/GoogleAccessTokensTests.java`
-- [ ] T015 [P] [US1] Create the small session principal (user ID and email only) in `backend/src/main/java/com/claudeduet/security/SessionUser.java`, per R2
-- [ ] T016 [P] [US1] Create the client for Google's token refresh and revoke endpoints, with R8 time limits, in `backend/src/main/java/com/claudeduet/security/GoogleTokenClient.java`
-- [ ] T017 [US1] Implement connection rules (save, one account only, granted scopes, status changes) in `backend/src/main/java/com/claudeduet/security/GoogleConnectionService.java`, per R5
-- [ ] T018 [US1] Implement in-memory access tokens with refresh in `backend/src/main/java/com/claudeduet/security/GoogleAccessTokens.java`
-- [ ] T019 [US1] Implement the sign-in success handler, which saves the connection and replaces the Google login object before the session is stored, and the failure redirects in `backend/src/main/java/com/claudeduet/security/GoogleSignInHandler.java`, per R2 and contracts/rest-api.md
-- [ ] T020 [US1] Configure offline access, conditional consent, no stored authorized client, protected `/api` paths, `401` responses and CSRF in `backend/src/main/java/com/claudeduet/security/SecurityConfig.java`, per R1 and R6
+- [X] T013 [P] [US1] Write sign-in tests (success, declined, partial permissions, second account rejected and its access revoked, stored refresh token kept when none is returned, PKCE used, no token in the session, response or logs) in `backend/src/test/java/com/claudeduet/security/GoogleSignInTests.java`
+- [X] T014 [P] [US1] Write access-token tests (cached until expiry, refreshed after restart, refused refresh sets `REAUTH_REQUIRED` with no retry, none returned after disconnect) in `backend/src/test/java/com/claudeduet/security/GoogleAccessTokensTests.java`
+- [X] T015 [P] [US1] Create the small session principal (user ID and email only) in `backend/src/main/java/com/claudeduet/security/SessionUser.java`, per R2
+- [X] T016 [P] [US1] Create the client for Google's token refresh and revoke endpoints, with R8 time limits, in `backend/src/main/java/com/claudeduet/security/GoogleTokenClient.java`
+- [X] T017 [US1] Implement connection rules (save, one account only, granted scopes, status changes) in `backend/src/main/java/com/claudeduet/security/GoogleConnectionService.java`, per R5
+- [X] T018 [US1] Implement in-memory access tokens with refresh in `backend/src/main/java/com/claudeduet/security/GoogleAccessTokens.java`
+- [X] T019 [US1] Implement the sign-in success handler, which saves the connection and replaces the Google login object before the session is stored, and the failure redirects in `backend/src/main/java/com/claudeduet/security/GoogleSignInHandler.java`, per R2 and contracts/rest-api.md
+- [X] T020 [US1] Configure offline access, conditional consent, no stored authorized client, protected `/api` paths, `401` responses and CSRF in `backend/src/main/java/com/claudeduet/security/SecurityConfig.java`, per R1 and R6
 
 ### Part B: Seven-day session and sign out
 
-- [ ] T021 [P] [US1] Write session tests (survives a restart, refused after 7 unused days, use extends it, sign out ends it at once and keeps the connection, missing CSRF token gives `403`) in `backend/src/test/java/com/claudeduet/security/BrowserSessionTests.java`
-- [ ] T022 [US1] Implement `GET /api/connection` and `POST /api/session/sign-out` in `backend/src/main/java/com/claudeduet/api/ConnectionController.java`, per contracts/rest-api.md
+- [X] T021 [P] [US1] Write session tests (survives a restart, refused after 7 unused days, use extends it, sign out ends it at once and keeps the connection, missing CSRF token gives `403`) in `backend/src/test/java/com/claudeduet/security/BrowserSessionTests.java`
+- [X] T022 [US1] Implement `GET /api/connection` and `POST /api/session/sign-out` in `backend/src/main/java/com/claudeduet/api/ConnectionController.java`, per contracts/rest-api.md
 
 ### Part C: Disconnect
 
-- [ ] T023 [P] [US1] Write disconnect tests (keys deleted, all sessions ended, Google asked to revoke, still deleted when Google is unreachable, runs kept, another account can connect) in `backend/src/test/java/com/claudeduet/api/DisconnectTests.java`
-- [ ] T024 [US1] Add disconnect (delete locally, end all sessions, then revoke) to `backend/src/main/java/com/claudeduet/security/GoogleConnectionService.java` and `DELETE /api/connection` to `backend/src/main/java/com/claudeduet/api/ConnectionController.java`, per R5
+- [X] T023 [P] [US1] Write disconnect tests (keys deleted, all sessions ended, Google asked to revoke, still deleted when Google is unreachable, runs kept, another account can connect) in `backend/src/test/java/com/claudeduet/api/DisconnectTests.java`
+- [X] T024 [US1] Add disconnect (delete locally, end all sessions, then revoke) to `backend/src/main/java/com/claudeduet/security/GoogleConnectionService.java` and `DELETE /api/connection` to `backend/src/main/java/com/claudeduet/api/ConnectionController.java`, per R5
 
 ### Part D: Screen
 
-- [ ] T025 [P] [US1] Add server-only calls that forward the session cookie and CSRF token to `frontend/lib/api.ts`, per R6
-- [ ] T026 [US1] Add sign-out and disconnect server actions in `frontend/app/actions.ts`
-- [ ] T027 [US1] Show sign-in, email, Gmail and Calendar access, sign-in errors, sign out and disconnect in `frontend/components/ConnectionCard.tsx`, and place it in `frontend/app/page.tsx`
-- [ ] T028 [US1] Update `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md` and `docs/09-runbook.md` for sign-in, sessions and the new key
-- [ ] T029 [US1] Run the automated checks and manual checks 1 to 6 from `specs/001-connectors-mcp/quickstart.md`; record results in `docs/day-02-plan.md` and the CDL-8 status in `docs/backlog.md`
+- [X] T025 [P] [US1] Add server-only calls that forward the session cookie and CSRF token to `frontend/lib/api.ts`, per R6
+- [X] T026 [US1] Add sign-out and disconnect server actions in `frontend/app/actions.ts`
+- [X] T027 [US1] Show sign-in, email, Gmail and Calendar access, sign-in errors, sign out and disconnect in `frontend/components/ConnectionCard.tsx`, and place it in `frontend/app/page.tsx`
+- [X] T028 [US1] Update `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md` and `docs/09-runbook.md` for sign-in, sessions and the new key
+- [X] T029 [US1] Run the automated checks and manual checks 1 to 6 from `specs/001-connectors-mcp/quickstart.md`; record results in `docs/day-02-plan.md` and the CDL-8 status in `docs/backlog.md` (check 4 deferred by the owner; covered by automated tests)
 
 **Checkpoint**: CDL-8 is done. Stop here on Day 2.
 

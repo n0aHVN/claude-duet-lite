@@ -1,12 +1,16 @@
 # API Specification
 
-Status: only the health endpoint exists; everything else is planned.
+Status: health, sign-in and connection endpoints are built; everything else is planned.
+Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 
 ## REST
 | Method and path | Purpose | Status |
 |---|---|---|
 | `GET /actuator/health` | Health | Built |
-| `GET /oauth2/authorization/google` | Sign in | Planned (CDL-8) |
+| `GET /oauth2/authorization/google` | Sign in | Built |
+| `GET /api/connection` | Session and Google access state | Built |
+| `POST /api/session/sign-out` | End this browser session | Built |
+| `DELETE /api/connection` | Disconnect Google, end all sessions | Built |
 | `POST /api/runs` `{ "request": "..." }` | Start a run | Planned (CDL-14) |
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
@@ -20,6 +24,7 @@ Status: only the health endpoint exists; everything else is planned.
 | `gmail_get_message` | message_id | ALLOW |
 | `calendar_list_events` | from, to, max_results | ALLOW |
 | `gmail_create_draft` | to, subject, body | ASK |
+| `calendar_create_event` (CDL-29) | title, start, end, time zone, location, description | ASK |
 
 No send, delete or calendar-write tool is registered.
 

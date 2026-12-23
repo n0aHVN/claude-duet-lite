@@ -23,7 +23,7 @@ flowchart TD
   W & S & M --> T[Tool executor and MCP]
   W & S & M --> V[Evidence validation and completion gate]
   V --> O[Result with citations]
-  V -->|draft requested| H[User approval] --> D[Create Gmail draft]
+  V -->|draft or event requested| H[User approval] --> D[Create Gmail draft or calendar event]
 ```
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
 

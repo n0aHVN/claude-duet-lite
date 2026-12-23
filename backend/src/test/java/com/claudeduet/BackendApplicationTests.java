@@ -1,15 +1,15 @@
 package com.claudeduet;
 
+import com.claudeduet.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-class BackendApplicationTests {
+import static org.assertj.core.api.Assertions.assertThat;
+
+class BackendApplicationTests extends IntegrationTest {
 
 	@Test
-	void contextLoads() {
+	void healthIsPublic() {
+		assertThat(browser.get("/actuator/health").statusCode()).isEqualTo(200);
 	}
 
 }

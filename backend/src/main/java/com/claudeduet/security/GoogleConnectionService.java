@@ -1,0 +1,133 @@
+package com.claudeduet.security;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import com.claudeduet.persistence.AppUser;
+import com.claudeduet.persistence.AppUserRepository;
+import com.claudeduet.persistence.OAuthCredential;
+import com.claudeduet.persistence.OAuthCredential.Status;
+import com.claudeduet.persistence.OAuthCredentialRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Rules for the single Google connection. */
+@Service
+public class GoogleConnectionService {
+
+	public static final String GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+
+	public static final String CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
+
+	private static final Logger log = LoggerFactory.getLogger(GoogleConnectionService.class);
+
+	private final AppUserRepository users;
+
+	private final OAuthCredentialRepository credentials;
+
+	private final TokenCipher cipher;
+
+	private final GoogleTokenClient tokenClient;
+
+	private final FindByIndexNameSessionRepository<? extends Session> sessions;
+
+	public GoogleConnectionService(AppUserRepository users, OAuthCredentialRepository credentials, TokenCipher cipher,
+			GoogleTokenClient tokenClient, FindByIndexNameSessionRepository<? extends Session> sessions) {
+		this.users = users;
+		this.credentials = credentials;
+		this.cipher = cipher;
+		this.tokenClient = tokenClient;
+		this.sessions = sessions;
+	}
+
+	public Optional<OAuthCredential> find(UUID userId) {
+		return credentials.findById(userId);
+	}
+
+	/** Google sends a refresh token only with consent, so ask for it when the stored one will not do. */
+	public boolean needsConsent() {
+		return current().filter((credential) -> credential.getStatus() == Status.ACTIVE)
+			.filter((credential) -> credential.getGrantedScopes().containsAll(Set.of(GMAIL_SCOPE, CALENDAR_SCOPE)))
+			.flatMap(this::refreshToken)
+			.isEmpty();
+	}
+
+	/**
+	 * Saves a completed sign-in.
+	 * @param refreshToken null when Google sent none; the stored one is then kept
+	 */
+	@Transactional
+	public AppUser connect(String googleSubject, String email, String refreshToken, Set<String> grantedScopes) {
+		Optional<AppUser> known = users.findByGoogleSubject(googleSubject);
+		Optional<OAuthCredential> current = current();
+		if (current.isPresent()
+				&& known.filter((user) -> user.getId().equals(current.get().getUserId())).isEmpty()) {
+			throw new AccountMismatchException();
+		}
+		boolean storedIsUsable = current.filter((credential) -> credential.getStatus() == Status.ACTIVE).isPresent();
+		if (refreshToken == null && !storedIsUsable) {
+			throw new IllegalStateException("Google sent no refresh token");
+		}
+		AppUser user = known.orElseGet(() -> users.save(new AppUser(googleSubject, email)));
+		user.setEmail(email);
+		if (current.isPresent()) {
+			OAuthCredential credential = current.get();
+			credential.renew((refreshToken != null) ? cipher.encrypt(refreshToken)
+					: credential.getEncryptedRefreshToken(), grantedScopes);
+		}
+		else {
+			credentials.save(new OAuthCredential(user.getId(), cipher.encrypt(refreshToken), grantedScopes));
+		}
+		return user;
+	}
+
+	/** Empty when the stored value cannot be decrypted, for example after the key was changed. */
+	public Optional<String> refreshToken(OAuthCredential credential) {
+		try {
+			return Optional.of(cipher.decrypt(credential.getEncryptedRefreshToken()));
+		}
+		catch (RuntimeException ex) {
+			log.warn("The stored Google connection cannot be decrypted; the user must connect again");
+			return Optional.empty();
+		}
+	}
+
+	/** Does nothing if the user has signed in again since {@code asOf}. */
+	@Transactional
+	public void requireReauth(UUID userId, Instant asOf) {
+		credentials.findById(userId)
+			.filter((credential) -> credential.getUpdatedAt().equals(asOf))
+			.ifPresent(OAuthCredential::requireReauth);
+	}
+
+	/**
+	 * Deletes the stored keys and ends every browser session, then asks Google to cancel the access.
+	 * Local deletion comes first, so it succeeds even when Google cannot be reached.
+	 * @return whether Google confirmed
+	 */
+	public boolean disconnect(UUID userId) {
+		Optional<OAuthCredential> credential = credentials.findById(userId);
+		Optional<String> refreshToken = credential.flatMap(this::refreshToken);
+		credential.ifPresent((stored) -> credentials.deleteById(stored.getUserId()));
+		sessions.findByPrincipalName(userId.toString()).keySet().forEach(sessions::deleteById);
+		return refreshToken.map(tokenClient::revoke).orElse(false);
+	}
+
+	/** Cancels access that was granted but is not wanted. */
+	public void revokeUnused(String token) {
+		if (!tokenClient.revoke(token)) {
+			log.warn("Google did not confirm cancelling the access of a rejected account");
+		}
+	}
+
+	private Optional<OAuthCredential> current() {
+		return credentials.findAll().stream().findFirst();
+	}
+
+}

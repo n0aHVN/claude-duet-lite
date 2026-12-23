@@ -1,14 +1,14 @@
 # Backlog
 
 Jira-style tickets for the whole project. No Jira instance is used; this file is the source of truth for status.
-Capacity: 20 days × 2 h = **40 h**. Status: `To Do`, `In Progress`, `Done`.
+Capacity: 20 days × 2 h = **40 h**. CDL-29 (2 h) is a stretch ticket on top of that. Status: `To Do`, `In Progress`, `Done`.
 
 ## Summary
 
 | ID | Type | Title | Epic | Pri | Est (h) | Day | Status |
 |---|---|---|---|---|---:|---:|---|
 | CDL-7 | Task | Project setup and documentation | CDL-1 | P0 | 2 | 1 | Done |
-| CDL-8 | Task | Google OAuth and persistence | CDL-1 | P0 | 2 | 2 | To Do |
+| CDL-8 | Task | Google OAuth and persistence | CDL-1 | P0 | 2 | 2 | Done |
 | CDL-9 | Task | Gmail read connector | CDL-2 | P0 | 2 | 3 | To Do |
 | CDL-10 | Story | US-03 Review upcoming meetings | CDL-2 | P0 | 2 | 4 | To Do |
 | CDL-11 | Task | MCP server, client and tool contracts | CDL-2 | P0 | 2 | 5 | To Do |
@@ -29,6 +29,7 @@ Capacity: 20 days × 2 h = **40 h**. Status: `To Do`, `In Progress`, `Done`.
 | CDL-26 | Story | US-05 Inspect execution (UI) | CDL-6 | P1 | 1.5 | 19 | To Do |
 | CDL-27 | Task | Local deployment and schedule | CDL-6 | P1 | 0.5 | 19 | To Do |
 | CDL-28 | Task | Final evaluation and demo | CDL-6 | P0 | 2 | 20 | To Do |
+| CDL-29 | Story | US-08 Create a calendar event with approval | CDL-5 | P2 | 2 | Stretch, after CDL-24 | To Do |
 
 ## Epics
 
@@ -51,8 +52,8 @@ Depends on: none. Repository, backend and frontend skeletons, database, document
 
 ### CDL-8 Google OAuth and persistence
 Depends on: CDL-7. OAuth flow, token storage, Flyway tables for user, run and audit.
-- [ ] A local user can authenticate with Google
-- [ ] Tokens are encrypted at rest and never logged or put in prompts
+- [x] A local user can authenticate with Google
+- [x] Tokens are encrypted at rest and never logged or put in prompts
 
 ### CDL-9 Gmail read connector
 Depends on: CDL-8. Bounded search and get, normalized to evidence records.
@@ -155,3 +156,9 @@ Depends on: CDL-25.
 - [ ] Gateway matrix filled with evidence
 - [ ] Baseline vs multi-agent quality, cost and latency reported
 - [ ] Demo script or recording ready
+
+### CDL-29 US-08 Create a calendar event with approval
+Depends on: CDL-10, CDL-24. Reuses the CDL-24 approval step. See [ADR 0006](adr/0006-calendar-event-creation.md).
+- [ ] An event is created only after approval of its exact title, time, time zone, location and description
+- [ ] Approval is bound to user, task, fingerprint and expiry; creation is never retried automatically
+- [ ] No attendees or invitations; changing and deleting events is not exposed and is denied by policy

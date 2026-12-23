@@ -28,7 +28,7 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Conversation | One request, one result; no follow-up memory |
 | Progress | Polls the run about once a second; streaming only if time allows |
 | Source tags | Open the excerpt |
-| Approval card | Inline: draft preview, expiry, **Approve** / **Deny** |
+| Approval card | Inline: draft or event preview, expiry, **Approve** / **Deny** |
 | Run details | Recommended and selected pattern, reason, tool calls, stop reason |
 
 ## States

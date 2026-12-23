@@ -55,7 +55,9 @@ These MUST NOT be cut, whatever the schedule:
 - Bounded execution
 - Explicit terminal states: `COMPLETED`, `PARTIAL`, `WAITING_APPROVAL`, `FAILED`, `LIMIT_REACHED`
 - Approval for side effects, bound to user, run, exact action and expiry
-- No email sending or deletion, and no calendar writes
+- No email sending or deletion
+- The only calendar write is creating an event, after approval and without inviting anyone; events
+  are never changed or deleted
 
 ## Technology and Scope Constraints
 
@@ -83,4 +85,4 @@ This constitution governs specs, plans and tasks and prevails over them when the
 - **Compliance**: every plan is checked against these principles before implementation; any
   exception is recorded with its reason in the plan or an ADR.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 2.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

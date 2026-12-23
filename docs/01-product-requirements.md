@@ -26,11 +26,12 @@ Planning a day means checking Gmail and Calendar by hand, and assistants that su
 | Source inspection | Direct tool | P0 |
 | Inbox and calendar review | Multi-agent | P1 |
 | Draft reply with approval | Single Agent + gate | P1 |
+| Create calendar event with approval | Single Agent + gate | P2 |
 | Scheduled brief | Workflow | P1 |
 | Execution history | Harness | P1 |
 
 ## Non-goals
-Sending or deleting email, calendar changes, browser or shell automation, visual workflow editor, multi-tenant or enterprise OAuth, mobile, high availability, RAG, distributed queues, observability dashboards.
+Sending or deleting email, changing or deleting calendar events, inviting attendees, browser or shell automation, visual workflow editor, multi-tenant or enterprise OAuth, mobile, high availability, RAG, distributed queues, observability dashboards.
 
 ## Success criteria
 See MVP completion criteria in [brief section 10](project-brief.md). A control counts as passed only with a passing test and evidence.

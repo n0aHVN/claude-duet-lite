@@ -12,6 +12,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | US-05 | to inspect tools, evidence and stop reason | CDL-26 |
 | US-06 | each request routed to a suitable pattern | CDL-14 |
 | US-07 | email and calendar analyzed independently, then reconciled | CDL-23 |
+| US-08 | a calendar event created for me once I approve its exact details | CDL-29 |
 
 ## Functional requirements
 | ID | Requirement | Tickets |
@@ -27,12 +28,13 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | FR-09 | Require approval before creating a draft | CDL-24 |
 | FR-10 | Record a trace for every run | CDL-16, CDL-26 |
 | FR-11 | Trigger the brief on a local schedule | CDL-27 |
+| FR-12 | Require approval before creating a calendar event; never change, delete or invite | CDL-29 |
 
 ## Non-functional requirements
 | ID | Area | Requirement |
 |---|---|---|
 | NFR-01 | Bounds | ≤20 model turns, worker depth 1, fan-out 2, stop after 3 identical calls without progress |
-| NFR-02 | Reliability | Transient retries ≤3, idempotent read retries ≤2, correction ≤1, no auth or draft retries |
+| NFR-02 | Reliability | Transient retries ≤3, idempotent read retries ≤2, correction ≤1, no auth, draft or event-creation retries |
 | NFR-03 | Security | Least privilege; secrets never in prompts or traces |
 | NFR-04 | Accuracy | 100% of tool calls schema-checked; ≥90% schema-valid model output on the evaluation set |
 | NFR-05 | Cost and latency | Configurable per-run caps; report average and P95 |
