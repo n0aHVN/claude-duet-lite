@@ -8,6 +8,7 @@ client_secret*.json
 node_modules/
 .next/
 target/
+__pycache__/
 .idea/
 .vscode/
 .DS_Store

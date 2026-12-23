@@ -3,33 +3,84 @@
 ## Core Principles
 
 ### I. Simplest suitable pattern
-Known, repeatable tasks use a Workflow. A Single Agent is used when the next action depends on observations. Multi-agent is used only for independent subtasks that justify parallel execution.
+- Known, repeatable tasks MUST run as a registered Workflow.
+- A Single Agent MUST be used only when the next action depends on tool observations.
+- Multi-agent MUST require at least two independent subtasks, available workers and budget. It is
+  limited to two workers, depth 1, with no recursive delegation.
+
+Rationale: every added agent adds cost, latency and failure modes.
 
 ### II. LLM proposes, backend decides
-The model may recommend; application code selects the runtime and authorizes every tool call. Model output never grants permissions.
+- The model MAY recommend a pattern or action; application code MUST select the runtime and
+  authorize every tool call.
+- Model output and retrieved content MUST NOT grant permissions or raise budgets.
+- Each run MUST record the recommended pattern, the selected pattern and the reason.
+
+Rationale: model output can be wrong or manipulated.
 
 ### III. Determinism around probability
-Code validates schemas, enforces limits, verifies evidence and decides when execution stops.
+- Code MUST validate tool arguments and model output against schemas.
+- Code MUST enforce turn, time, token, cost and repeated-call limits and decide when a run stops.
+- Invalid output gets at most one correction. Authorization errors and side effects are never
+  retried automatically.
+
+Rationale: control flow has to be predictable and testable.
 
 ### IV. Evidence over fluency
-Factual claims trace to Gmail or Calendar tool results. The system abstains when evidence is missing.
+- Factual claims MUST cite evidence from Gmail or Calendar results in the current user's run.
+- When evidence is missing or a source fails, the result MUST say so and MUST NOT fill the gap.
+
+Rationale: a fluent but invented meeting time is worse than no answer.
 
 ### V. Defence in depth
-Prompts, schemas, permissions, hooks, approval gates and audit traces are separate controls.
+- Prompts, schemas, permissions, hooks, approval gates and audit traces MUST act as separate
+  controls; no prompt is the only protection.
+- Email and calendar text MUST be treated as untrusted data.
+
+Rationale: any single control can fail.
 
 ### VI. Evaluation-driven development
-Establish a baseline, test representative and unanswerable cases, and compare quality, cost and latency before keeping a more complex pattern.
+- Each feature MUST ship with tests for its success and failure paths.
+- The evaluation set MUST hold at least 20 labelled cases, at least 10% of them unanswerable.
+- A more complex pattern is kept as recommended only if it beats a simpler baseline on measured
+  quality against cost and latency.
 
-## Non-negotiable controls
-Never cut, whatever the schedule: server-side authorization, secret redaction, bounded execution, explicit failure states and approval checks for side effects.
+Rationale: claims about quality need evidence.
 
-## Constraints and workflow
-- About 40 focused hours; follow the cut line in `docs/project-brief.md` section 8.1.
-- Stack and deviations: `docs/adr/`.
-- Each spec names its `CDL-` tickets from `docs/backlog.md`; see `docs/spec-workflow.md`.
-- A control counts as `PASS` only with a passing test and evidence.
+## Non-Negotiable Controls
+
+These MUST NOT be cut, whatever the schedule:
+- Server-side authorization
+- Secret redaction; no credentials in prompts, traces or git
+- Bounded execution
+- Explicit terminal states: `COMPLETED`, `PARTIAL`, `WAITING_APPROVAL`, `FAILED`, `LIMIT_REACHED`
+- Approval for side effects, bound to user, run, exact action and expiry
+- No email sending or deletion, and no calendar writes
+
+## Technology and Scope Constraints
+
+- Java 21, Spring Boot 4, Next.js, PostgreSQL with JPA and Flyway; see `docs/adr/`.
+- Modular monolith with a custom agent harness; external access goes through MCP tools.
+- RAG, queues, observability stacks and production deployment are out of the MVP.
+- Timebox of about 40 focused hours.
+- The repository is public: no real email or calendar data in tests, fixtures or traces.
+
+## Development Workflow and Quality Gates
+
+- Main features follow specify, plan, tasks, implement; see `docs/spec-workflow.md`.
+- Each spec names its `CDL-` tickets from `docs/backlog.md`.
+- A ticket is `Done` only when its acceptance criteria are verified.
+- A gateway is `PASS` only with configuration, a passing test and evidence; otherwise it is `FAIL`
+  or `NOT EVALUATED`.
+- If the schedule slips, cut in the order of `docs/project-brief.md` section 8.1.
 
 ## Governance
-This constitution governs specs, plans and tasks. Changes are made in a commit that states the reason.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+This constitution governs specs, plans and tasks and prevails over them when they conflict.
+- **Amendments**: made in a commit that states the reason.
+- **Versioning**: MAJOR for removing or redefining a principle, MINOR for new or expanded
+  guidance, PATCH for wording.
+- **Compliance**: every plan is checked against these principles before implementation; any
+  exception is recorded with its reason in the plan or an ADR.
+
+**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
