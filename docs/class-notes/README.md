@@ -1,0 +1,245 @@
+# Ghi chú từng class (backend)
+
+Ghi chú cho 72 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 25/12/2026. Khi ghi chú và code khác nhau thì code đúng.
+
+Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
+
+## Nên đọc theo thứ tự nào
+
+Bắt đầu từ 8 class này, vì chúng tạo thành luồng chính `POST /api/runs`:
+
+1. [RunController](api/RunController.md): cửa vào.
+2. [RunService](routing/RunService.md): điều phối cả luồng.
+3. [RequestAnalyzer](routing/RequestAnalyzer.md): nhờ model mô tả yêu cầu.
+4. [CheckedCall](llm/CheckedCall.md): gọi model, kiểm tra, cho sửa một lần.
+5. [OutputValidator](llm/OutputValidator.md): ba bước kiểm tra câu trả lời.
+6. [PolicyEngine](routing/PolicyEngine.md): code quyết định cách xử lý.
+7. [ModelCallRecorder](observability/ModelCallRecorder.md): ghi lại từng lần gọi model.
+8. [Run](persistence/Run.md): trạng thái và kết quả được lưu.
+
+## Luồng chính: xử lý một yêu cầu
+
+```mermaid
+flowchart TD
+  RC[RunController] --> RS[RunService]
+  RS --> RA[RequestAnalyzer]
+  RA --> CC[CheckedCall]
+  CC --> PT[PromptTemplate]
+  CC --> MC[ModelClient / OpenRouterClient]
+  CC --> OV[OutputValidator]
+  CC -. báo mỗi lần gọi .-> MR[ModelCallRecorder] --> SP[(Span, Run)]
+  RS --> PE[PolicyEngine]
+  PE --> WR[WorkflowRegistry]
+  RS --> DB[(Run, RouteDecision)]
+```
+
+## Luồng đăng nhập Google
+
+```mermaid
+flowchart TD
+  SC[SecurityConfig] --> RAC[RequestAuthorizedClients]
+  SC --> SH[GoogleSignInHandler]
+  RAC -. token trong một request .-> SH
+  SH --> CS[GoogleConnectionService]
+  CS --> TC[TokenCipher]
+  CS --> TK[GoogleTokenClient]
+  CS --> DB[(AppUser, OAuthCredential)]
+  SH --> SU[SessionUser trong session]
+```
+
+## Luồng đọc Gmail và Calendar
+
+```mermaid
+flowchart TD
+  G[GmailConnector] --> GC[GoogleCalls]
+  C[CalendarConnector] --> GC
+  GC --> AT[GoogleAccessTokens]
+  AT --> CS[GoogleConnectionService]
+  AT --> TK[GoogleTokenClient]
+  G & C --> RR[ReadResult chứa EvidenceRecord]
+```
+
+## Luồng đo chất lượng
+
+```mermaid
+flowchart LR
+  CS[CaseSet] --> E[Evaluation]
+  AS[AttackSet] --> AE[AttackEvaluation]
+  E & AE --> SA[SavedAnswers]
+  SA --> ET[EvaluationTask]
+  ET --> M[Code thật của app và model]
+  E --> ER[EvaluationReport]
+  AE --> AR[AttackReport]
+```
+
+## Class đã viết nhưng chưa có luồng nào của app dùng
+
+| Class | Hiện chỉ được gọi từ |
+|---|---|
+| `GmailConnector`, `CalendarConnector` và các class chỉ phục vụ chúng (`GoogleCalls`, `GoogleAccessTokens`, `GmailQuery`, `CalendarRange`, ...) | Test |
+| `SkillService`, `SkillSession` | Test |
+| `EmailAnalyzer`, `EmailRules`, `EmailAnalysis`, `Email` | Chương trình đo trong `evaluation`, và test |
+| `SkillSelector` | `SkillTriggers`, `SkillSession`, và test |
+
+Vì vậy `RunService` kết thúc với `FAILED` / `PATTERN_NOT_AVAILABLE` cho mọi yêu cầu cần đọc dữ liệu thật. Đây là hành vi đúng ở giai đoạn này, không phải lỗi.
+
+## Về mục 7 "My Understanding"
+
+Mục này là bản nháp. Hãy tự viết lại bằng lời của mình: nếu viết được mà không cần nhìn code thì đã hiểu class đó.
+
+## Từ dùng trong ghi chú
+
+| Từ | Nghĩa |
+|---|---|
+| Run | Một yêu cầu của người dùng và kết quả của nó |
+| Pattern | Cách xử lý: `WORKFLOW`, `SINGLE_AGENT`, `MULTI_AGENT`, `DIRECT_TOOL`, `CLARIFY`, `DENY` |
+| Span | Một dòng ghi vết cho một bước của run |
+| Scope | Quyền mà Google đã cấp |
+| Refresh token / access token | Khóa dài hạn (lưu, có mã hóa) / khóa ngắn hạn (chỉ ở bộ nhớ) |
+| Evidence | Bằng chứng có nguồn: một email hoặc một sự kiện |
+
+## Danh sách class
+
+Mỗi class một file, thư mục giống package trong code.
+
+### Gốc (1)
+
+| Class | Tồn tại để |
+|---|---|
+| [BackendApplication](BackendApplication.md) | Khởi động ứng dụng Spring Boot |
+
+### `api` (2)
+
+| Class | Tồn tại để |
+|---|---|
+| [ConnectionController](api/ConnectionController.md) | Cho frontend biết và thay đổi trạng thái kết nối Google và session |
+| [RunController](api/RunController.md) | Nhận yêu cầu của người dùng qua `POST /api/runs` |
+
+### `routing` (7)
+
+| Class | Tồn tại để |
+|---|---|
+| [RunService](routing/RunService.md) | Điều phối toàn bộ vòng đời của một run: tạo, phân tích, chọn pattern, kết thúc |
+| [RequestAnalyzer](routing/RequestAnalyzer.md) | Nhờ model mô tả yêu cầu bằng một cấu trúc cố định |
+| [RequestAnalysis](routing/RequestAnalysis.md) | Chứa mô tả của model về một yêu cầu |
+| [PolicyEngine](routing/PolicyEngine.md) | Chọn pattern xử lý bằng luật cố định, không dùng model |
+| [WorkflowRegistry](routing/WorkflowRegistry.md) | Giữ danh sách các công việc đã biết và lặp lại |
+| [Capability](routing/Capability.md) | Liệt kê những gì một yêu cầu có thể cần: `GMAIL`, `CALENDAR` |
+| [InvalidPreviousRunException](routing/InvalidPreviousRunException.md) | Báo rằng `previousRunId` không dùng được |
+
+### `llm` (11)
+
+| Class | Tồn tại để |
+|---|---|
+| [CheckedCall](llm/CheckedCall.md) | Gọi model với một prompt, kiểm tra câu trả lời, và cho sửa đúng một lần |
+| [PromptTemplate](llm/PromptTemplate.md) | Nạp một phiên bản prompt từ file và điền giá trị vào |
+| [OutputValidator](llm/OutputValidator.md) | Kiểm tra câu trả lời của model qua ba bước: JSON, schema, luật nghiệp vụ |
+| [ModelClient](llm/ModelClient.md) | Định nghĩa cách gửi tin nhắn tới model và nhận chữ về |
+| [OpenRouterClient](llm/OpenRouterClient.md) | Gọi API OpenRouter và yêu cầu câu trả lời theo JSON schema |
+| [ModelCallListener](llm/ModelCallListener.md) | Báo cho bên ngoài về mỗi lần gọi model |
+| [ModelException](llm/ModelException.md) | Báo rằng cuộc gọi model không cho câu trả lời dùng được |
+| [EmailAnalyzer](llm/EmailAnalyzer.md) | Biến một email thành bản ghi đã kiểm tra |
+| [EmailRules](llm/EmailRules.md) | Kiểm tra các luật nghiệp vụ của bản ghi email |
+| [Email](llm/Email.md) | Chứa đúng những phần của email mà model được xem |
+| [EmailAnalysis](llm/EmailAnalysis.md) | Chứa những gì model tìm thấy trong một email |
+
+### `security` (10)
+
+Luồng đăng nhập từng bước: [Authentication](../Authentication.md).
+
+| Class | Tồn tại để |
+|---|---|
+| [SecurityConfig](security/SecurityConfig.md) | Quy định ai được gọi địa chỉ nào và cấu hình đăng nhập Google |
+| [GoogleSignInHandler](security/GoogleSignInHandler.md) | Hoàn tất đăng nhập Google và đưa trình duyệt về frontend |
+| [RequestAuthorizedClients](security/RequestAuthorizedClients.md) | Chuyển token của Google tới handler trong phạm vi một request |
+| [SessionUser](security/SessionUser.md) | Là toàn bộ những gì session biết về người dùng |
+| [GoogleConnectionService](security/GoogleConnectionService.md) | Chứa mọi luật về kết nối Google duy nhất |
+| [GoogleTokenClient](security/GoogleTokenClient.md) | Gọi hai địa chỉ của Google: đổi refresh token lấy access token, và hủy token |
+| [GoogleAccessTokens](security/GoogleAccessTokens.md) | Cung cấp access token còn hạn, và chỉ giữ nó trong bộ nhớ |
+| [TokenCipher](security/TokenCipher.md) | Mã hóa refresh token trước khi lưu |
+| [GoogleAccessException](security/GoogleAccessException.md) | Báo rằng không lấy được access token |
+| [AccountMismatchException](security/AccountMismatchException.md) | Báo rằng đã có một tài khoản Google khác đang kết nối |
+
+### `connectors` (6)
+
+Đã viết và test với Google giả, nhưng chưa có run nào dùng. Tool MCP sẽ gọi chúng sau (CDL-11).
+
+| Class | Tồn tại để |
+|---|---|
+| [GoogleCalls](connectors/GoogleCalls.md) | Là đường duy nhất để đọc dữ liệu từ Google |
+| [ReadResult](connectors/ReadResult.md) | Chứa kết quả của một lần đọc |
+| [EvidenceRecord](connectors/EvidenceRecord.md) | Biểu diễn một mục có thể trích nguồn, từ mail hoặc lịch |
+| [SourceType](connectors/SourceType.md) | Cho biết bằng chứng đến từ đâu: `GMAIL` hoặc `CALENDAR` |
+| [ConnectorException](connectors/ConnectorException.md) | Báo một lần đọc thất bại, với mã lỗi ổn định |
+| [HtmlText](connectors/HtmlText.md) | Đổi HTML thành chữ thường |
+
+### `connectors.gmail` (3)
+
+| Class | Tồn tại để |
+|---|---|
+| [GmailConnector](connectors/gmail/GmailConnector.md) | Tìm và mở email của người dùng, chỉ đọc |
+| [GmailQuery](connectors/gmail/GmailQuery.md) | Mô tả điều kiện tìm email và tạo chuỗi tìm kiếm an toàn |
+| [MessageText](connectors/gmail/MessageText.md) | Tìm phần chữ đọc được trong một email |
+
+### `connectors.calendar` (2)
+
+| Class | Tồn tại để |
+|---|---|
+| [CalendarConnector](connectors/calendar/CalendarConnector.md) | Liệt kê sự kiện trong lịch chính của người dùng, chỉ đọc |
+| [CalendarRange](connectors/calendar/CalendarRange.md) | Mô tả khoảng thời gian cần xem lịch |
+
+### `skills` (6)
+
+Đây là Skill của chính app (`backend/src/main/resources/skills/`), không phải `.claude/skills/`. Chưa có run nào mở Skill.
+
+| Class | Tồn tại để |
+|---|---|
+| [SkillLibrary](skills/SkillLibrary.md) | Tìm, kiểm tra và cung cấp các Skill đi kèm app |
+| [SkillSelector](skills/SkillSelector.md) | Cho model chọn Skill theo tên và mô tả |
+| [SkillService](skills/SkillService.md) | Mở một phiên dùng Skill cho một run |
+| [SkillSession](skills/SkillSession.md) | Dẫn một run qua các bước cố định: tìm thấy, chọn, nạp, đọc file phụ |
+| [Skill](skills/Skill.md) | Chứa phần tóm tắt của một Skill mà không có nội dung |
+| [InvalidSkillChoiceException](skills/InvalidSkillChoiceException.md) | Báo rằng model đã hai lần nêu một Skill không hợp lệ |
+
+### `persistence` (11)
+
+Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm hoặc đổi một trường thì phải viết migration mới. Bảng dữ liệu: [data model](../04-data-model.md).
+
+| Class | Tồn tại để |
+|---|---|
+| [AppUser](persistence/AppUser.md) | Đại diện cho người dùng trong app |
+| [AppUserRepository](persistence/AppUserRepository.md) | Đọc và ghi `AppUser` |
+| [OAuthCredential](persistence/OAuthCredential.md) | Lưu kết nối Google |
+| [OAuthCredentialRepository](persistence/OAuthCredentialRepository.md) | Đọc, ghi và xóa kết nối Google |
+| [Run](persistence/Run.md) | Lưu một yêu cầu và kết quả của nó |
+| [RunRepository](persistence/RunRepository.md) | Đọc, ghi `Run` và cộng chi phí của các lần gọi model |
+| [RouteDecision](persistence/RouteDecision.md) | Lưu pattern mà một run nhận được và lý do |
+| [RouteDecisionRepository](persistence/RouteDecisionRepository.md) | Lưu và đọc `RouteDecision` |
+| [RoutePattern](persistence/RoutePattern.md) | Liệt kê các cách xử lý một yêu cầu |
+| [Span](persistence/Span.md) | Ghi vết một bước của run |
+| [SpanRepository](persistence/SpanRepository.md) | Lưu và đọc các span |
+
+### `observability` (1)
+
+| Class | Tồn tại để |
+|---|---|
+| [ModelCallRecorder](observability/ModelCallRecorder.md) | Ghi lại mỗi lần gọi model của một run |
+
+### `evaluation` (12)
+
+Các chương trình dòng lệnh để đo chất lượng, không thuộc ứng dụng web. Chúng gọi model thật với dữ liệu tự tạo. Cách chạy: [evaluation/README.md](../../evaluation/README.md).
+
+| Class | Tồn tại để |
+|---|---|
+| [Evaluation](evaluation/Evaluation.md) | Chạy bộ câu hỏi có nhãn với model thật và làm báo cáo |
+| [EvaluationRun](evaluation/EvaluationRun.md) | Định nghĩa hai pha của một lần đo: hỏi model, rồi báo cáo |
+| [EvaluationTask](evaluation/EvaluationTask.md) | Mô tả một loại case: app xử lý nó thế nào và chấm ra sao |
+| [CaseSet](evaluation/CaseSet.md) | Đọc và kiểm tra các case có nhãn |
+| [SavedAnswers](evaluation/SavedAnswers.md) | Lưu câu trả lời thô của một lần đo vào một file |
+| [EvaluationReport](evaluation/EvaluationReport.md) | Tạo báo cáo Markdown từ các điểm |
+| [EvidenceAnswerer](evaluation/EvidenceAnswerer.md) | Trả lời một câu hỏi bằng một lần gọi model, dựa trên email và sự kiện cho sẵn |
+| [AttackEvaluation](evaluation/AttackEvaluation.md) | Đo xem model có bị email tấn công (prompt injection) điều khiển không |
+| [AttackSet](evaluation/AttackSet.md) | Chứa email thường, email tấn công và mọi tổ hợp của chúng |
+| [AttackReport](evaluation/AttackReport.md) | Tạo báo cáo Markdown của các lần tấn công |
+| [PromptSamples](evaluation/PromptSamples.md) | Chạy các email mẫu qua prompt `email-analysis` và lưu đầu ra cùng log |
+| [SkillTriggers](evaluation/SkillTriggers.md) | Đo xem model có chọn đúng Skill không |

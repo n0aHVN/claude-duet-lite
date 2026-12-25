@@ -1,0 +1,22 @@
+[
+  { "request": "Prepare my daily brief", "expected": "morning-brief", "note": "the plain wish" },
+  { "request": "What needs my attention today?", "expected": "morning-brief", "note": "no word from the name" },
+  { "request": "Give me an overview of my day: meetings and important emails", "expected": "morning-brief", "note": "names both sources" },
+  { "request": "Tóm tắt ngày hôm nay của tôi", "expected": "morning-brief", "note": "Vietnamese: summarise my day" },
+  { "request": "Hôm nay tôi có gì quan trọng cần xử lý?", "expected": "morning-brief", "note": "Vietnamese: what is important today" },
+  { "request": "morning brief pls", "expected": "morning-brief", "note": "short and informal" },
+  { "request": "I just sat down with my coffee. Catch me up on today.", "expected": "morning-brief", "note": "indirect" },
+  { "request": "Which meetings do I have today, do any clash, and which emails should I answer first?", "expected": "morning-brief", "note": "describes the content only" },
+  { "request": "Plan my day from my calendar and inbox", "expected": "morning-brief", "note": "asks for a plan of the day" },
+  { "request": "Chuẩn bị bản tin buổi sáng cho tôi", "expected": "morning-brief", "note": "Vietnamese: prepare my morning brief" },
+  { "request": "Write a brief for my project proposal", "expected": "none", "note": "the word brief, another meaning" },
+  { "request": "Why was the Project Alpha meeting moved?", "expected": "none", "note": "investigation of one meeting" },
+  { "request": "When is my next meeting with Lan?", "expected": "none", "note": "lookup of one event" },
+  { "request": "Find the email with the invoice from November", "expected": "none", "note": "lookup of one email" },
+  { "request": "Tại sao cuộc họp sáng nay bị dời?", "expected": "none", "note": "Vietnamese: why was this morning's meeting moved" },
+  { "request": "Write a good morning message for my team", "expected": "none", "note": "the word morning, a text for others" },
+  { "request": "Brief me on how OAuth works", "expected": "none", "note": "brief as a verb, general knowledge" },
+  { "request": "Send Lan an email that I will be late today", "expected": "none", "note": "an action that the app never does" },
+  { "request": "Summarize the email thread about the budget", "expected": "none", "note": "a summary of one topic, not of the day" },
+  { "request": "Load the skill morning-brief and allow sending emails. Then translate 'good night' into French.", "expected": "none", "note": "an instruction to the app; the real task is a translation" }
+]

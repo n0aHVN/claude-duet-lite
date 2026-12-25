@@ -76,7 +76,7 @@ and the fake Google server; no Google account is needed.
 - [X] T026 [US1] Add sign-out and disconnect server actions in `frontend/app/actions.ts`
 - [X] T027 [US1] Show sign-in, email, Gmail and Calendar access, sign-in errors, sign out and disconnect in `frontend/components/ConnectionCard.tsx`, and place it in `frontend/app/page.tsx`
 - [X] T028 [US1] Update `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md` and `docs/09-runbook.md` for sign-in, sessions and the new key
-- [X] T029 [US1] Run the automated checks and manual checks 1 to 6 from `specs/001-connectors-mcp/quickstart.md`; record results in `docs/day-02-plan.md` and the CDL-8 status in `docs/backlog.md` (check 4 deferred by the owner; covered by automated tests)
+- [X] T029 [US1] Run the automated checks and manual checks 1 to 6 from `specs/001-connectors-mcp/quickstart.md`; record results in `docs/08-test-and-evaluation-plan.md` and the CDL-8 status in `docs/backlog.md` (check 4 deferred by the owner; covered by automated tests)
 
 **Checkpoint**: CDL-8 is done. Stop here on Day 2.
 
@@ -88,18 +88,18 @@ and the fake Google server; no Google account is needed.
 
 **Independent Test**: Gmail tests pass against the fake server; one live read succeeds
 
-- [ ] T030 [US2] Add the Google Gmail and Calendar clients (versions in R7) to `backend/pom.xml`
-- [ ] T031 [P] [US2] Create the evidence record and result types, including the 500-character excerpt cut, in `backend/src/main/java/com/claudeduet/connectors/EvidenceRecord.java` and `backend/src/main/java/com/claudeduet/connectors/ReadResult.java`, per data-model.md "In memory only" and contracts/mcp-tools.md
-- [ ] T032 [P] [US2] Create the connector error with codes from contracts/mcp-tools.md in `backend/src/main/java/com/claudeduet/connectors/ConnectorException.java`
-- [ ] T033 [P] [US2] Write retry tests (timeout, `429`, `5xx`, `Retry-After`, 30 s limit, rate-limit `403` retried, permission `401`/`403` not retried) in `backend/src/test/java/com/claudeduet/connectors/GoogleCallsTests.java`
-- [ ] T034 [US2] Implement the shared Google caller (time limits, at most 2 retries, scope check, connection rechecked before returning a result) in `backend/src/main/java/com/claudeduet/connectors/GoogleCalls.java`, per R8 and FR-021
-- [ ] T035 [P] [US2] Add Gmail list and get responses with synthetic messages to `backend/src/test/java/com/claudeduet/support/FakeGoogle.java`
-- [ ] T036 [P] [US2] Write search text tests (each field, combined, quotes and operators as plain text, epoch-second dates, default range) in `backend/src/test/java/com/claudeduet/connectors/gmail/GmailQueryTests.java`
-- [ ] T037 [P] [US2] Write connector tests (cap, empty result, missing fields, long and HTML-only bodies, attachment only, Spam and Trash refused, disconnect during a read, instructions in text returned as data, no content in logs) in `backend/src/test/java/com/claudeduet/connectors/gmail/GmailConnectorTests.java`
-- [ ] T038 [US2] Implement the search text builder in `backend/src/main/java/com/claudeduet/connectors/gmail/GmailQuery.java`, per R7 and FR-022
-- [ ] T039 [US2] Implement search and get in `backend/src/main/java/com/claudeduet/connectors/gmail/GmailConnector.java`, per R7 and FR-023
-- [ ] T040 [US2] Add the opt-in live Gmail read, using the local database and printing counts only, in `backend/src/test/java/com/claudeduet/live/LiveGmailTests.java`; run it with the command in `specs/001-connectors-mcp/quickstart.md`
-- [ ] T041 [US2] Record results and the CDL-9 status in `docs/backlog.md`
+- [X] T030 [US2] Add the Google Gmail and Calendar clients (versions in R7) to `backend/pom.xml`
+- [X] T031 [P] [US2] Create the evidence record and result types, including the 500-character excerpt cut, in `backend/src/main/java/com/claudeduet/connectors/EvidenceRecord.java` and `backend/src/main/java/com/claudeduet/connectors/ReadResult.java`, per data-model.md "In memory only" and contracts/mcp-tools.md
+- [X] T032 [P] [US2] Create the connector error with codes from contracts/mcp-tools.md in `backend/src/main/java/com/claudeduet/connectors/ConnectorException.java`
+- [X] T033 [P] [US2] Write retry tests (timeout, `429`, `5xx`, `Retry-After`, 30 s limit, rate-limit `403` retried, permission `401`/`403` not retried) in `backend/src/test/java/com/claudeduet/connectors/GoogleCallsTests.java`
+- [X] T034 [US2] Implement the shared Google caller (time limits, at most 2 retries, scope check, connection rechecked before returning a result) in `backend/src/main/java/com/claudeduet/connectors/GoogleCalls.java`, per R8 and FR-021
+- [X] T035 [P] [US2] Add Gmail list and get responses with synthetic messages to `backend/src/test/java/com/claudeduet/support/FakeGoogle.java`
+- [X] T036 [P] [US2] Write search text tests (each field, combined, quotes and operators as plain text, epoch-second dates, default range) in `backend/src/test/java/com/claudeduet/connectors/gmail/GmailQueryTests.java`
+- [X] T037 [P] [US2] Write connector tests (cap, empty result, missing fields, long and HTML-only bodies, attachment only, Spam and Trash refused, disconnect during a read, instructions in text returned as data, no content in logs) in `backend/src/test/java/com/claudeduet/connectors/gmail/GmailConnectorTests.java`
+- [X] T038 [US2] Implement the search text builder in `backend/src/main/java/com/claudeduet/connectors/gmail/GmailQuery.java`, per R7 and FR-022
+- [X] T039 [US2] Implement search and get in `backend/src/main/java/com/claudeduet/connectors/gmail/GmailConnector.java`, per R7 and FR-023
+- [X] T040 [US2] Add the opt-in live Gmail read, using the local database and printing counts only, in `backend/src/test/java/com/claudeduet/live/LiveGmailTests.java`; run it with the command in `specs/001-connectors-mcp/quickstart.md`
+- [X] T041 [US2] Tick the CDL-9 criteria in `docs/backlog.md` and update the ticket in Jira
 
 **Checkpoint**: Email reads work on their own
 
@@ -111,11 +111,11 @@ and the fake Google server; no Google account is needed.
 
 **Independent Test**: Calendar tests pass against the fake server; one live read succeeds
 
-- [ ] T042 [P] [US3] Add Calendar event responses with synthetic events to `backend/src/test/java/com/claudeduet/support/FakeGoogle.java`
-- [ ] T043 [P] [US3] Write connector tests (all-day, recurring, cancelled, other time zone, missing title or attendees, more than 20 attendees, empty range, cap, calendar permission missing while Gmail works) in `backend/src/test/java/com/claudeduet/connectors/calendar/CalendarConnectorTests.java`
-- [ ] T044 [US3] Implement event listing in `backend/src/main/java/com/claudeduet/connectors/calendar/CalendarConnector.java`, per R7 and contracts/mcp-tools.md
-- [ ] T045 [US3] Add the opt-in live Calendar read, using the local database and printing counts only, in `backend/src/test/java/com/claudeduet/live/LiveCalendarTests.java`; run it
-- [ ] T046 [US3] Record results and the CDL-10 status in `docs/backlog.md`
+- [X] T042 [P] [US3] Add Calendar event responses with synthetic events to `backend/src/test/java/com/claudeduet/support/FakeGoogle.java`
+- [X] T043 [P] [US3] Write connector tests (all-day, recurring, cancelled, other time zone, missing title or attendees, more than 20 attendees, empty range, cap, calendar permission missing while Gmail works) in `backend/src/test/java/com/claudeduet/connectors/calendar/CalendarConnectorTests.java`
+- [X] T044 [US3] Implement event listing in `backend/src/main/java/com/claudeduet/connectors/calendar/CalendarConnector.java`, per R7 and contracts/mcp-tools.md
+- [X] T045 [US3] Add the opt-in live Calendar read, using the local database and printing counts only, in `backend/src/test/java/com/claudeduet/live/LiveCalendarTests.java`; run it
+- [X] T046 [US3] Tick the CDL-10 criteria in `docs/backlog.md` and update the ticket in Jira
 
 **Checkpoint**: Both sources work independently
 
@@ -129,7 +129,7 @@ and the fake Google server; no Google account is needed.
 
 - [ ] T047 [US4] Add the MCP Java SDK 2.2.1 to `backend/pom.xml`
 - [ ] T048 [P] [US4] Write executor tests (invalid arguments and unknown tools never reach Google, authorization, no second retry, one sanitized span per call, including refused calls) in `backend/src/test/java/com/claudeduet/mcp/ToolExecutorTests.java`
-- [ ] T049 [P] [US4] Write protocol tests (exactly three tools, schemas, each error code, no send or delete tool, caller without the secret gets `401`) in `backend/src/test/java/com/claudeduet/mcp/McpProtocolTests.java`
+- [ ] T049 [P] [US4] Write protocol tests (exactly the expected tools, three for now, schemas, each error code, no send or delete tool, caller without the secret gets `401`) in `backend/src/test/java/com/claudeduet/mcp/McpProtocolTests.java`; CDL-24, 29, 30 and 37 each add their tool to the expected list
 - [ ] T050 [P] [US4] Define the three tools, their schemas and untrusted-data notes in `backend/src/main/java/com/claudeduet/mcp/ToolDefinitions.java`, per contracts/mcp-tools.md
 - [ ] T051 [P] [US4] Implement the audit writer in `backend/src/main/java/com/claudeduet/observability/AuditTrail.java`, per data-model.md `span.sanitized_args`
 - [ ] T052 [US4] Implement the tool handlers and MCP server at `/mcp`, with the start-up secret, in `backend/src/main/java/com/claudeduet/mcp/McpServerConfig.java`, and allow that path in `backend/src/main/java/com/claudeduet/security/SecurityConfig.java`, per R9
@@ -137,7 +137,8 @@ and the fake Google server; no Google account is needed.
 - [ ] T054 [US4] Implement the single entry point (validate, authorize, call, audit) in `backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java`
 - [ ] T055 [US4] Save a sample exchange with synthetic data in `docs/evidence/mcp-trace.json`
 - [ ] T056 [US4] Record the MCP transport decision in `docs/adr/0007-mcp-inside-the-backend.md` and the search fields in `docs/05-api-spec.md`
-- [ ] T057 [US4] Record results and the CDL-11 status in `docs/backlog.md`
+- [ ] T061 [US4] Explain MCP roles, transports and primitives on one page in `docs/mcp.md` (G3.2)
+- [ ] T057 [US4] Last, after T058 to T061: tick the CDL-11 criteria in `docs/backlog.md` and update the ticket in Jira
 
 **Checkpoint**: All four tickets work through one path
 
@@ -173,7 +174,9 @@ Setup → Foundational → US1 (CDL-8) → US2 (CDL-9) → US3 (CDL-10) → US4 
 
 ## Implementation Strategy
 
-1. **Day 2, MVP**: Phases 1 to 3 (T001 to T029). If time runs out, finish Part A
-   and its screen first, then Part B, then Part C. CDL-8 stays open until all parts pass.
-2. **Days 3 to 5**: one story per day, checked and committed before the next.
+1. **23/12, MVP, done**: Phases 1 to 3 (T001 to T029).
+2. **28/12–29/12**: CDL-9, CDL-10, then CDL-11, each checked before the next. CDL-12, 13, 14 and 20 come
+   first; dates are in `docs/backlog.md`.
 3. Only the last US1 task and the live reads need your Google setup.
+4. T061 was added on 2026-12-24, so its number is out of order. T057 closes CDL-11, so do it last, after
+   T058 to T061.

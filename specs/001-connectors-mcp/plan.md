@@ -78,15 +78,14 @@ frontend/
 
 ## Delivery order
 
-| Ticket | Delivers | Day |
+| Ticket | Delivers | Dates |
 |---|---|---|
-| CDL-8 | `V2`, sign-in, encryption, session, sign out, disconnect, connection card | 2 |
-| CDL-9 | Evidence record, retry, Gmail search and get | 3 |
-| CDL-10 | Calendar listing | 4 |
-| CDL-11 | MCP server and client, executor, audit, saved sample exchange | 5 |
+| CDL-8 | `V2`, sign-in, encryption, session, sign out, disconnect, connection card | 23/12, done |
+| CDL-9 | Evidence record, retry, Gmail search and get | 28/12 |
+| CDL-10 | Calendar listing | 28/12–29/12 |
+| CDL-11 | MCP server and client, executor, audit, saved sample exchange, one page on MCP | 29/12 |
 
-CDL-8 is likely to exceed its 2 h estimate. Build sign-in and encryption first, then the 7-day session,
-then disconnect.
+Spec 002 (CDL-12, CDL-14) is built between CDL-8 and CDL-9, as planned in `docs/backlog.md`.
 
 ## Risks
 

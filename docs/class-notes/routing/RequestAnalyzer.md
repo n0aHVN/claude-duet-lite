@@ -1,0 +1,47 @@
+# RequestAnalyzer
+
+[Về mục lục](../README.md)
+
+[RequestAnalyzer.java](../../../backend/src/main/java/com/claudeduet/routing/RequestAnalyzer.java) · `@Component`
+
+## 1. Purpose (Mục đích)
+
+- Tồn tại để: nhờ model mô tả yêu cầu bằng một cấu trúc cố định.
+- Giải quyết: biến câu chữ tự do (tiếng Anh hoặc tiếng Việt) thành dữ liệu mà code có thể xét.
+
+## 2. Responsibilities (Trách nhiệm)
+
+1. Điền prompt `request-analysis` với danh sách khả năng, workflow, tin nhắn trước và yêu cầu.
+2. Gọi model qua `CheckedCall`.
+3. Kiểm tra các luật mà JSON schema không diễn tả được.
+
+## 3. Key Methods (Các phương thức quan trọng)
+
+| Method | Chức năng |
+|---|---|
+| `analyze()` | Gọi model và trả `Outcome<RequestAnalysis>` |
+| `check(String)` | Kiểm tra lại một câu trả lời đã lưu, không gọi model |
+| `check(RequestAnalysis)` | Các luật nghiệp vụ, trả danh sách lỗi |
+| `template()` | Prompt đang dùng |
+
+## 4. Dependencies (Phụ thuộc)
+
+- Uses: `ModelClient`, `CheckedCall`, `OutputValidator`, `PromptTemplate`, `WorkflowRegistry`, `Capability`.
+- Called by: `RunService`; `EvaluationTask.RouteTask` khi đo chất lượng.
+- Collaborates with: `PolicyEngine` (dùng kết quả), `ModelCallListener`.
+
+## 5. Position in Workflow (Vị trí trong luồng xử lý)
+
+- Được gọi khi: run đã được lưu, trước khi chọn pattern.
+- Nhận dữ liệu từ: `RunService`.
+- Trả dữ liệu cho: `RunService`, rồi tới `PolicyEngine`.
+
+## 6. Important Notes
+
+- Business rules: chỉ được nêu khả năng và workflow có thật; tối đa 5 subtask; `UNCLEAR` phải kèm câu hỏi; confidence từ 0 đến 1.
+- Design patterns: dùng thành phần chung `CheckedCall` (composition, không kế thừa).
+- Things to be careful about: `Outcome.value()` là `null` nếu cả hai câu trả lời đều sai. Kết quả chỉ là mô tả, không phải quyết định.
+
+## 7. My Understanding
+
+Class này dùng model như một người đọc và điền phiếu mô tả yêu cầu. Code kiểm tra phiếu đó có hợp lệ không, còn việc quyết định để cho `PolicyEngine`.

@@ -1,0 +1,16 @@
+{
+  "evidence_quote" : "Bạn xác nhận giúp mình con số cuối cùng trước 15:00 hôm nay nhé",
+  "status" : "ok",
+  "reason" : "Khách hàng đang chờ báo giá và yêu cầu xác nhận trước 15:00 hôm nay, nếu không sẽ không gửi kịp.",
+  "priority" : "high",
+  "summary" : "Khách hàng đang chờ báo giá của Project Beta. Minh yêu cầu xác nhận con số cuối cùng trước 15:00 hôm nay (2026-12-24).",
+  "action" : "Xác nhận con số báo giá cuối cùng của Project Beta với Minh trước 15:00 ngày 2026-12-24.",
+  "meeting" : {
+    "announced" : false,
+    "title" : "unknown",
+    "date" : "unknown",
+    "start_time" : "unknown",
+    "end_time" : "unknown",
+    "time_zone" : "unknown"
+  }
+}

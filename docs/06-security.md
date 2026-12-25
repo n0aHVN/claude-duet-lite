@@ -48,4 +48,4 @@ Bound to user, run, action fingerprint and expiry; any argument change invalidat
 `gmail.compose` also technically permits sending, so "no send" is enforced by our code: no send method or tool exists, and a test must prove it. Likewise `calendar.events` permits changing and deleting events, so our code exposes only create, with the same kind of test.
 
 ## Data sent to third parties
-Email, event and document excerpts are sent to the model provider through OpenRouter. Use a test account with non-sensitive data and check the provider's data retention settings.
+Email, event and document excerpts are sent to the model provider through OpenRouter. Use a test account with non-sensitive data and check the provider's data retention settings. Each model can have another provider, so check again when a model changes, above all before a free model reads real email.

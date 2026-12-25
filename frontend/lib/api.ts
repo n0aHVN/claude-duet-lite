@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { problemFrom, type RunReply, type SendResult } from "./conversation";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
 
@@ -37,7 +38,17 @@ export const SESSION_COOKIE = "SESSION";
 /** The only link that the browser opens on the backend itself. */
 export const SIGN_IN_URL = `${BACKEND_URL}/oauth2/authorization/google`;
 
-async function callWithSession(path: string, init: RequestInit = {}): Promise<Response> {
+// Disconnecting waits for Google, which the backend limits to 15 seconds
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+// A run makes at most two model calls of 65 seconds
+const RUN_TIMEOUT_MS = 150_000;
+
+async function callWithSession(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<Response> {
   const session = (await cookies()).get(SESSION_COOKIE);
   const headers = new Headers(init.headers);
   if (session) headers.set("Cookie", `${SESSION_COOKIE}=${session.value}`);
@@ -45,8 +56,7 @@ async function callWithSession(path: string, init: RequestInit = {}): Promise<Re
     ...init,
     headers,
     cache: "no-store",
-    // Disconnecting waits for Google, which the backend limits to 15 seconds
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 }
 
@@ -84,4 +94,36 @@ export async function disconnectGoogle(): Promise<DisconnectResult> {
   if (res.status === 401) return "SIGNED_OUT";
   const body: { googleRevoked: boolean } = await res.json();
   return body.googleRevoked ? "REVOKED" : "NOT_CONFIRMED";
+}
+
+/** Starts a run and waits until it has ended. {@link previousRunId} is the run whose question the request answers. */
+export async function startRun(request: string, previousRunId: string | null): Promise<SendResult> {
+  const connection = await getConnection();
+  if (!connection) return { problem: "UNREACHABLE" };
+  if (!connection.signedIn) return { problem: "SIGNED_OUT" };
+  try {
+    const res = await callWithSession(
+      "/api/runs",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", [connection.csrf.header]: connection.csrf.token },
+        body: JSON.stringify({ request, previousRunId }),
+      },
+      RUN_TIMEOUT_MS,
+    );
+    if (!res.ok) {
+      const error: { code?: string } | null = await res.json().catch(() => null);
+      return { problem: problemFrom(res.status, error?.code) };
+    }
+    const run: RunReply = await res.json();
+    const route = run.route && {
+      selectedPattern: run.route.selectedPattern,
+      workflow: run.route.workflow ?? null,
+      reason: run.route.reason,
+    };
+    return { run: { id: run.id, status: run.status, stopReason: run.stopReason, reply: run.reply ?? "", route } };
+  } catch {
+    // The request was sent, so the run may have been handled
+    return { problem: "NO_REPLY" };
+  }
 }

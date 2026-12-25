@@ -1,0 +1,48 @@
+# Run
+
+[Về mục lục](../README.md)
+
+[Run.java](../../../backend/src/main/java/com/claudeduet/persistence/Run.java) · `@Entity`, bảng `run`
+
+## 1. Purpose (Mục đích)
+
+- Tồn tại để: lưu một yêu cầu và kết quả của nó.
+- Giải quyết: mọi yêu cầu đều truy lại được: ai hỏi, hỏi gì, kết thúc ra sao, tốn bao nhiêu.
+
+## 2. Responsibilities (Trách nhiệm)
+
+1. Giữ yêu cầu, người dùng và run trước.
+2. Giữ trạng thái cuối, lý do dừng và câu trả lời.
+3. Giữ tổng token, chi phí và thời gian.
+4. Không cho kết thúc hai lần.
+
+## 3. Key Methods (Các phương thức quan trọng)
+
+| Method | Chức năng |
+|---|---|
+| `end()` | Kết thúc run; lỗi nếu đã kết thúc |
+| `getStatus()` | Trạng thái cuối; `null` khi đang chạy |
+| `getStopReason()` | Mã lý do, ví dụ `CLARIFICATION_ASKED` |
+| `getPreviousRunId()` | Run có câu hỏi mà yêu cầu này trả lời |
+
+## 4. Dependencies (Phụ thuộc)
+
+- Uses: JPA.
+- Called by: `RunService` (tạo và kết thúc), `RunController` (đọc).
+- Collaborates with: `RunRepository`, `RouteDecision`, `Span` (cùng mã run).
+
+## 5. Position in Workflow (Vị trí trong luồng xử lý)
+
+- Được gọi khi: tạo ở đầu luồng, kết thúc ở cuối luồng.
+- Nhận dữ liệu từ: `RunService`.
+- Trả dữ liệu cho: `RunController`, rồi người dùng.
+
+## 6. Important Notes
+
+- Business rules: năm trạng thái cuối theo constitution: `COMPLETED`, `PARTIAL`, `WAITING_APPROVAL`, `FAILED`, `LIMIT_REACHED`.
+- Design patterns: Entity bảo vệ trạng thái của chính nó.
+- Things to be careful about: `tokens` và `cost` chỉ đọc trong entity; chỉ `RunRepository.addModelCall` ghi chúng. Yêu cầu và câu trả lời được lưu dạng chữ, nên bảng này có dữ liệu riêng tư.
+
+## 7. My Understanding
+
+Một run là một dòng trong sổ: câu hỏi vào, kết quả ra. Trạng thái chỉ được ghi một lần, nên lịch sử không bị sửa.

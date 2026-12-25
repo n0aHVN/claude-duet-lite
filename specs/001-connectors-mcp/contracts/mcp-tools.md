@@ -41,7 +41,10 @@ Exactly three tools. All are read-only, permission `ALLOW`. Unknown arguments ar
 
 - No matches: `"status": "EMPTY"` with no records.
 - Gmail metadata: `sender`, `subject`, `date`, `unread`.
-- Calendar metadata also has `attendees`, at most 20, and `attendee_count`.
+- Calendar metadata also has `attendees`, at most 20 people without rooms, and `attendee_count`. If Google left some
+  attendees out, `attendee_count` is missing.
+- The Calendar excerpt is the event's description. `end` is not part of the event: an event of the whole of 24/12 ends
+  on `2026-12-25`. `time_zone` is that of the event, otherwise that of the calendar.
 - Email and event text is untrusted data, and the tool descriptions say so.
 
 ## Errors
@@ -51,9 +54,9 @@ Returned with `isError: true` as `{"code", "message", "source", "retryable"}`:
 | Code | When | Google contacted |
 |---|---|---|
 | `INVALID_TOOL` | Tool not registered | No |
-| `INVALID_ARGUMENTS` | Message names the field and the fix | No |
+| `INVALID_ARGUMENTS` | Message names the field and the fix | No, unless Google itself refuses the request |
 | `PERMISSION_DENIED` | Not connected, disconnected during the read, scope missing or access expired; sign in again | Not retried |
 | `NOT_FOUND` | No such message, or it is in Spam or Trash | Yes |
-| `CONNECTOR_UNAVAILABLE` | Temporary failure after 2 retries or 30 s | Yes |
+| `CONNECTOR_UNAVAILABLE` | Temporary failure after 2 retries or 30 s, counted for all requests of one call together, or a Calendar list that Google did not finish | Yes |
 
 Messages never contain tokens or email content.

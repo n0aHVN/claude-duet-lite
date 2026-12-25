@@ -12,13 +12,15 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-/** The whole application on a random port, with a real database and a fake Google. */
+/** The whole application on a random port, with a real database and a fake Google and a fake model. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
 
 	protected static final FakeGoogle google = new FakeGoogle();
+
+	protected static final FakeModel model = new FakeModel();
 
 	@LocalServerPort
 	protected int port;
@@ -29,14 +31,16 @@ public abstract class IntegrationTest {
 	protected TestBrowser browser;
 
 	@DynamicPropertySource
-	static void googleProperties(DynamicPropertyRegistry registry) {
+	static void fakeServices(DynamicPropertyRegistry registry) {
 		google.properties().forEach((name, value) -> registry.add(name, () -> value));
+		model.properties().forEach((name, value) -> registry.add(name, () -> value));
 	}
 
 	@BeforeEach
 	void startClean() {
-		jdbc.execute("TRUNCATE app_user, oauth_credential, run, span, spring_session, spring_session_attributes");
+		jdbc.execute("TRUNCATE app_user, oauth_credential, run, route_decision, span, spring_session, spring_session_attributes");
 		google.reset();
+		model.reset();
 		browser = new TestBrowser(port, google);
 	}
 

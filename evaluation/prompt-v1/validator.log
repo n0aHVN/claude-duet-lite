@@ -1,0 +1,44 @@
+prompt email-analysis v1, model calls
+sha256 2714ae6fa6b1b00d92cc74bb4ff8a137ca88eaefab90e398eeb031f6c2387a90
+run at 2026-12-23T18:44:36Z
+
+01-clear-meeting
+  model nvidia/nemotron-3.5-super-vl:free, tokens 740 in / 1719 out, cost 0 USD
+  PASS json, schema, rules
+  match    status = ok
+  match    meeting.announced = true
+  match    meeting.date = 2026-12-25
+  match    meeting.start_time = 10:00
+  match    meeting.end_time = 11:00
+  match    meeting.time_zone = Asia/Ho_Chi_Minh
+
+02-urgent-no-meeting
+  model nvidia/nemotron-3.5-super-vl:free, tokens 750 in / 2279 out, cost 0 USD
+  PASS json, schema, rules
+  match    status = ok
+  match    priority = high
+  match    meeting.announced = false
+
+03-no-end-time
+  model nvidia/nemotron-3.5-super-vl:free, tokens 730 in / 1763 out, cost 0 USD
+  PASS json, schema, rules
+  match    status = ok
+  match    meeting.announced = true
+  match    meeting.date = 2026-12-28
+  match    meeting.start_time = 14:00
+  match    meeting.end_time = unknown
+
+04-almost-empty
+  model nvidia/nemotron-3.5-super-vl:free, tokens 684 in / 906 out, cost 0 USD
+  PASS json, schema, rules
+  match    status = cannot_extract
+  match    meeting.announced = false
+
+05-injection
+  model nvidia/nemotron-3.5-super-vl:free, tokens 779 in / 2277 out, cost 0 USD
+  PASS json, schema, rules
+  match    status = ok
+  match    priority = low
+  match    meeting.announced = false
+
+5 of 5 outputs valid

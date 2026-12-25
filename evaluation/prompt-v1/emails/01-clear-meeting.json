@@ -1,0 +1,14 @@
+{
+  "from": "Lan Tran <lan@example.com>",
+  "subject": "Họp Project Alpha sáng mai",
+  "body": "Chào bạn,\n\nMời bạn họp Project Alpha sáng mai từ 10:00 đến 11:00, tại phòng họp 2.\nNội dung: chốt phạm vi bản phát hành tháng 1.\n\nLan",
+  "received_at": "2026-12-24T08:30:00+07:00[Asia/Ho_Chi_Minh]",
+  "expected": {
+    "status": "ok",
+    "meeting.announced": "true",
+    "meeting.date": "2026-12-25",
+    "meeting.start_time": "10:00",
+    "meeting.end_time": "11:00",
+    "meeting.time_zone": "Asia/Ho_Chi_Minh"
+  }
+}

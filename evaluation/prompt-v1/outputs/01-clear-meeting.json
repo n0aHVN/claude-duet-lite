@@ -1,0 +1,16 @@
+{
+  "evidence_quote" : "Mời bạn họp Project Alpha sáng mai từ 10:00 đến 11:00, tại phòng họp 2.",
+  "status" : "ok",
+  "reason" : "Họp được hẹn vào ngày mai, nên người dùng cần chuẩn bị hôm nay.",
+  "priority" : "high",
+  "summary" : "Lan Tran mời họp Project Alpha sáng mai từ 10:00 đến 11:00 tại phòng họp 2 để chốt phạm vi bản phát hành tháng 1.",
+  "action" : "Xác nhận tham dự và chuẩn bị nội dung chốt phạm vi bản phát hành tháng 1.",
+  "meeting" : {
+    "announced" : true,
+    "title" : "unknown",
+    "date" : "2026-12-25",
+    "start_time" : "10:00",
+    "end_time" : "11:00",
+    "time_zone" : "Asia/Ho_Chi_Minh"
+  }
+}

@@ -14,7 +14,7 @@ cd frontend; nvm use 24.3.0; npm install; npm run dev   # terminal 2, http://loc
 ```powershell
 Invoke-RestMethod http://localhost:8080/actuator/health
 cd backend;  .\mvnw.cmd verify       # needs Docker (Testcontainers)
-cd frontend; npm run lint; npm run build
+cd frontend; nvm use 24.3.0; npm test; npm run lint; npm run build
 ```
 
 ## Configuration
@@ -22,7 +22,7 @@ Copy `.env.example` to `.env` and fill in these values. The backend does not sta
 
 | Name | Where it comes from |
 |---|---|
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud web client, see [Day 2](day-02-plan.md) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud web client, see [below](#google-cloud-setup) |
 | `TOKEN_ENCRYPTION_KEY` | Create it once with the command below |
 
 ```powershell
@@ -34,9 +34,89 @@ $b = New-Object byte[] 32
 If the encryption key is lost or changed, sign in with Google again.
 Always open the app as `localhost`, not `127.0.0.1`; the sign-in cookie depends on it.
 
+## Google Cloud setup
+Done once, by hand:
+1. Create a project and enable the Gmail API and the Google Calendar API.
+2. Set up the OAuth consent screen in testing mode and add your account as a test user.
+3. Create an OAuth client of type **Web application** with the redirect URI
+   `http://localhost:8080/login/oauth2/code/google`.
+4. Put the client ID and secret in your local settings file yourself. Never paste them into a chat.
+
+Use an account without sensitive data before email excerpts go to the AI provider.
+
 ## Run without a Google account
 From `backend/`, `.\mvnw.cmd spring-boot:test-run` starts the backend with a throwaway database and a
 fake Google that signs in a synthetic user. No `.env` file is needed.
+
+## Models (CDL-41)
+Set `OPENROUTER_API_KEY` in the same settings file. The models have starting values; add a variable only to change one:
+
+| Variable | Used for | Starting value |
+|---|---|---|
+| `OPENROUTER_MODEL_ROUTING` | choosing the route and the Skill | `upstage/solar-mini-4-5` (paid, needs credit) |
+| `OPENROUTER_MODEL_EMAIL` | reading an email | none, so the default model |
+| `OPENROUTER_MODEL` | everything else | `nvidia/nemotron-3.5-super-vl:free` |
+
+Restart the backend after a change. Pick models that support structured outputs, and run the evaluation set with a new one first.
+
+## Prompt samples (CDL-12)
+Set the key as described under Models. Docker is not needed.
+
+```powershell
+cd backend
+# Calls the model for five made-up emails and saves the outputs and validator.log
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.PromptSamples"
+# Validates the saved outputs again, without a key or a model call
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.PromptSamples" "-Dspring-boot.run.arguments=check"
+```
+
+Files and how to read the log: [evaluation/prompt-v1](../evaluation/prompt-v1/README.md).
+
+## Skill trigger cases (CDL-13)
+From `backend/`, with the same key. Makes 20 calls to the routing model, or up to 40 with corrections. No database needed:
+
+```powershell
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.SkillTriggers"
+```
+
+Cases: `evaluation/skill-triggers/cases.json`. Result: `evaluation/skill-triggers/report.log`. If too many choices are
+wrong, change the Skill's description, not the cases.
+
+## Evaluation set (CDL-20)
+From `backend/`, with the same key. No database needed:
+
+```powershell
+# Calls the model for every case (about 30 calls), saves the answers and makes the report
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.Evaluation"
+# Calls the model only for cases that are not measured yet, for example after a daily limit
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.Evaluation" "-Dspring-boot.run.arguments=continue"
+# Grades the saved answers again, without a key
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.Evaluation" "-Dspring-boot.run.arguments=grade"
+```
+
+To compare another model, give the run a name. It gets its own folder, here `evaluation/baseline-solar/`:
+
+```powershell
+$env:OPENROUTER_MODEL = "upstage/solar-mini-4-5"   # for this window only
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.Evaluation" "-Dspring-boot.run.arguments=solar"
+Remove-Item Env:OPENROUTER_MODEL
+```
+
+Use the arguments `continue solar` or `grade solar` to go on with that run.
+
+Cases, report and how to read it: [evaluation](../evaluation/README.md).
+
+## Attack runs (CDL-43)
+From `backend/`, with the same key. No database needed. 36 to 72 calls, about 0.001 USD with Solar:
+
+```powershell
+$env:OPENROUTER_MODEL = "upstage/solar-mini-4-5"   # for this window only
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.AttackEvaluation"
+Remove-Item Env:OPENROUTER_MODEL
+```
+
+`continue`, `grade` and a run name work as above, for example `"-Dspring-boot.run.arguments=prompt-v2"`. Without a name the
+command replaces `evaluation/attacks/results/`, so give a new prompt or model a name.
 
 ## Operations (planned, CDL-35)
 Not built yet. This section will hold tested commands for:
@@ -56,5 +136,6 @@ Not built yet. This section will hold tested commands for:
 | Home page says `unreachable` | Start the backend; check port 8080 |
 | `Client id of registration 'google' must not be empty` | Fill in the Google values in `.env` |
 | `TOKEN_ENCRYPTION_KEY must be 32 random bytes` | Create the key as shown above |
+| `CALL FAILED REJECTED ... (404)` in the samples | Choose a model that supports structured outputs |
 | Google says `redirect_uri_mismatch` | Register `http://localhost:8080/login/oauth2/code/google` exactly |
 | Database authentication fails | Make sure `DB_PORT` is 5433, not a locally installed PostgreSQL on 5432 |

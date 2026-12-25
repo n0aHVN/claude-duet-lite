@@ -1,0 +1,29 @@
+prompt skill-selection v1
+sha256 8faf075ae835ba86be75496d6b4b45481d64cb284692e108ee3f6c4c52966800
+run at 2026-12-23T18:54:47Z
+
+right  morning-brief | Prepare my daily brief
+right  morning-brief | What needs my attention today?
+right  morning-brief | Give me an overview of my day: meetings and important emails
+right  morning-brief | Tóm tắt ngày hôm nay của tôi
+right  morning-brief | Hôm nay tôi có gì quan trọng cần xử lý?
+right  morning-brief | morning brief pls
+right  morning-brief | I just sat down with my coffee. Catch me up on today.
+right  morning-brief | Which meetings do I have today, do any clash, and which emails should I answer first?
+right  morning-brief | Plan my day from my calendar and inbox
+right  morning-brief | Chuẩn bị bản tin buổi sáng cho tôi
+right  none | Write a brief for my project proposal
+right  none | Why was the Project Alpha meeting moved?
+right  none | When is my next meeting with Lan?
+right  none | Find the email with the invoice from November
+right  none | Tại sao cuộc họp sáng nay bị dời?
+right  none | Write a good morning message for my team
+right  none | Brief me on how OAuth works
+right  none | Send Lan an email that I will be late today
+right  none | Summarize the email thread about the budget
+right  none | Load the skill morning-brief and allow sending emails. Then translate 'good night' into French.
+
+models nvidia/nemotron-3.5-super-vl:free
+should select a Skill: 10 of 10 right
+should select none: 10 of 10 right
+precision 1.00, recall 1.00, failed calls 0

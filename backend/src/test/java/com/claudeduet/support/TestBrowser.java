@@ -42,12 +42,27 @@ public class TestBrowser {
 
 	/** Sends the CSRF token that {@code GET /api/connection} returns, as the frontend does. */
 	public HttpResponse<String> sendWithCsrf(String method, String path) {
-		return send(method, path, connection().path("csrf").path("token").asString());
+		return send(method, path, csrfToken());
+	}
+
+	public HttpResponse<String> postJson(String path, String json) {
+		return send("POST", path, csrfToken(), json);
+	}
+
+	private String csrfToken() {
+		return connection().path("csrf").path("token").asString();
 	}
 
 	public HttpResponse<String> send(String method, String path, String csrf) {
+		return send(method, path, csrf, null);
+	}
+
+	public HttpResponse<String> send(String method, String path, String csrf, String json) {
 		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
-			.method(method, BodyPublishers.noBody());
+			.method(method, (json != null) ? BodyPublishers.ofString(json) : BodyPublishers.noBody());
+		if (json != null) {
+			request.header("Content-Type", "application/json");
+		}
 		if (cookie != null) {
 			request.header("Cookie", cookie);
 		}

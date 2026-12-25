@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { disconnectAction, signOutAction } from "@/app/actions";
 import { type Access, getConnection, SIGN_IN_URL } from "@/lib/api";
 
@@ -57,6 +58,9 @@ export async function ConnectionCard({ searchParams }: Props) {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
+            <Link href="/chat" className={button}>
+              Open chat
+            </Link>
             {(connection.status === "REAUTH_REQUIRED" ||
               connection.gmail === "MISSING" ||
               connection.calendar === "MISSING") && (

@@ -31,6 +31,9 @@ Migration `V2__connection_and_audit.sql` (CDL-8). `V1` is not changed.
 | `stop_reason`, `prompt_version`, `model_id`, `tokens`, `cost` | optional |
 | `started_at`, `finished_at` | start required |
 
+`prompt_version` and `model_id` are removed again by `V3` in
+[spec 002](../002-prompts-routing/data-model.md) (CDL-14), which records them per model call instead.
+
 **`span`**: the audit entry
 | Field | Rules |
 |---|---|

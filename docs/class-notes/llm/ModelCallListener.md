@@ -1,0 +1,44 @@
+# ModelCallListener
+
+[Về mục lục](../README.md)
+
+[ModelCallListener.java](../../../backend/src/main/java/com/claudeduet/llm/ModelCallListener.java) · `@FunctionalInterface`
+
+## 1. Purpose (Mục đích)
+
+- Tồn tại để: báo cho bên ngoài về mỗi lần gọi model.
+- Giải quyết: package `llm` không phải biết gì về database mà vẫn ghi vết được.
+
+## 2. Responsibilities (Trách nhiệm)
+
+1. Định nghĩa sự kiện `ModelCall`: prompt, model, trạng thái, mã lỗi, thời gian.
+2. Định nghĩa trạng thái `VALID`, `INVALID`, `FAILED`.
+
+## 3. Key Methods (Các phương thức quan trọng)
+
+| Method | Chức năng |
+|---|---|
+| `onCall()` | Được gọi sau mỗi lần gọi model |
+| `NONE` | Listener không làm gì, cho cuộc gọi không thuộc run nào |
+
+## 4. Dependencies (Phụ thuộc)
+
+- Uses: `PromptTemplate`, `ModelClient.Reply`.
+- Called by: `CheckedCall`.
+- Collaborates with: `ModelCallRecorder` (tạo listener ghi database), `evaluation` (dùng `NONE`).
+
+## 5. Position in Workflow (Vị trí trong luồng xử lý)
+
+- Được gọi khi: một lần gọi model kết thúc, dù đạt, sai hay lỗi.
+- Nhận dữ liệu từ: `CheckedCall`.
+- Trả dữ liệu cho: không trả gì.
+
+## 6. Important Notes
+
+- Business rules: cả lần gọi lỗi cũng phải được báo, vì vẫn có thể tốn tiền.
+- Design patterns: Observer; Null Object (`NONE`).
+- Things to be careful about: `reply` có thể chứa nội dung email, nên không lưu hoặc log nguyên cả object.
+
+## 7. My Understanding
+
+Nó là "chuông báo" reo sau mỗi lần gọi model. Ai quan tâm thì lắng nghe, còn `llm` không cần biết đó là ai.

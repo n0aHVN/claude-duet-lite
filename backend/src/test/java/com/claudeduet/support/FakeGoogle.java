@@ -8,14 +8,19 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Base64;
+import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -32,7 +37,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Local stand-in for Google's sign-in, token and revoke endpoints. Synthetic data only. */
+/** Local stand-in for Google's sign-in, token and revoke endpoints, Gmail and Calendar. Synthetic data only. */
 public final class FakeGoogle {
 
 	public static final String GMAIL = "https://www.googleapis.com/auth/gmail.readonly";
@@ -79,6 +84,31 @@ public final class FakeGoogle {
 	/** Runs while a refresh is being answered. */
 	public volatile Runnable duringRefresh;
 
+	/** An error answer. {@code reason} is Google's own word for it, {@code retryAfter} can be null. */
+	public record Failure(int status, String reason, String retryAfter) {
+	}
+
+	/** Answers for the next Gmail or Calendar requests, before anything is returned. */
+	public final Queue<Failure> readFailures = new ConcurrentLinkedQueue<>();
+
+	/** Path and query of every Gmail or Calendar request. */
+	public final List<URI> reads = new CopyOnWriteArrayList<>();
+
+	/** Gmail messages by ID, in the order of a search result. A null value is a message that is gone. */
+	public final Map<String, Map<String, Object>> messages = Collections.synchronizedMap(new LinkedHashMap<>());
+
+	/** Changes with every reset, so that a request of an earlier test cannot use up answers of a later one. */
+	private final AtomicInteger resets = new AtomicInteger();
+
+	/** Calendar events as Google returns them, in order. */
+	public final List<Map<String, Object>> events = new CopyOnWriteArrayList<>();
+
+	/** Google may return fewer events than requested, or none, although there are more. */
+	public volatile int eventPageSize;
+
+	/** Runs while a Gmail or Calendar request is being answered. */
+	public volatile Runnable duringRead;
+
 	public FakeGoogle() {
 		try {
 			key = new RSAKeyGenerator(2048).keyID("test-key").generate();
@@ -98,10 +128,13 @@ public final class FakeGoogle {
 		server.createContext("/token", this::token);
 		server.createContext("/revoke", this::revoke);
 		server.createContext("/userinfo", this::userInfo);
+		server.createContext("/gmail/v1/users/me/messages", this::gmail);
+		server.createContext("/calendar/v3/calendars/primary/events", this::calendar);
 		server.start();
 	}
 
 	public void reset() {
+		resets.incrementAndGet();
 		grantsByCode.clear();
 		accountsByAccessToken.clear();
 		issuedTokens.clear();
@@ -112,6 +145,13 @@ public final class FakeGoogle {
 		refreshError = null;
 		accessTokenSeconds = 3600;
 		duringRefresh = () -> {
+		};
+		readFailures.clear();
+		reads.clear();
+		messages.clear();
+		events.clear();
+		eventPageSize = Integer.MAX_VALUE;
+		duringRead = () -> {
 		};
 	}
 
@@ -128,6 +168,9 @@ public final class FakeGoogle {
 		properties.put(provider + "jwk-set-uri", url("/certs"));
 		properties.put(provider + "user-info-uri", url("/userinfo"));
 		properties.put("app.google.revoke-uri", url("/revoke"));
+		properties.put("app.google.gmail-url", url("/"));
+		properties.put("app.google.calendar-url", url("/"));
+		properties.put("app.google.retry-delay", "1ms");
 		return properties;
 	}
 
@@ -202,6 +245,89 @@ public final class FakeGoogle {
 			return;
 		}
 		reply(exchange, 200, Map.of("sub", account.subject(), "email", account.email()));
+	}
+
+	/** Adds a message as Gmail returns it. {@code body} is the payload without the headers. */
+	public void addMessage(String id, String from, String subject, List<String> labels, Map<String, Object> body) {
+		Map<String, Object> payload = new LinkedHashMap<>(body);
+		payload.put("headers", List.of(Map.of("name", "From", "value", from), Map.of("name", "Subject", "value", subject)));
+		messages.put(id, Map.of("id", id, "labelIds", labels, "internalDate", "1798000200000", "snippet",
+				"Preview of " + id, "payload", payload));
+	}
+
+	public static Map<String, Object> part(String type, String text) {
+		return Map.of("mimeType", type, "filename", "", "body",
+				Map.of("data", Base64.getUrlEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8))));
+	}
+
+	/** Records a read. Returns false when it was already answered with an error. */
+	private boolean accepted(HttpExchange exchange) throws IOException {
+		int started = resets.get();
+		reads.add(exchange.getRequestURI());
+		duringRead.run();
+		if (resets.get() != started) {
+			exchange.close();
+			return false;
+		}
+		String header = String.valueOf(exchange.getRequestHeaders().getFirst("Authorization"));
+		if (!exchange.getRequestMethod().equals("GET") || !issuedTokens.contains(header.replace("Bearer ", ""))) {
+			reply(exchange, 401, Map.of());
+			return false;
+		}
+		Failure failure = readFailures.poll();
+		if (failure != null) {
+			if (failure.retryAfter() != null) {
+				exchange.getResponseHeaders().add("Retry-After", failure.retryAfter());
+			}
+			reply(exchange, failure.status(), Map.of("error", Map.of("code", failure.status(), "message", "secret detail",
+					"errors", List.of(Map.of("reason", failure.reason())))));
+			return false;
+		}
+		return true;
+	}
+
+	/** Does not search: it returns every message, also from Spam and Trash, up to the requested number. */
+	private void gmail(HttpExchange exchange) throws IOException {
+		if (!accepted(exchange)) {
+			return;
+		}
+		URI uri = exchange.getRequestURI();
+		String id = uri.getPath().replaceFirst(".*/messages/?", "");
+		if (!id.isEmpty()) {
+			Map<String, Object> message = messages.get(id);
+			reply(exchange, (message != null) ? 200 : 404, (message != null) ? message : Map.of());
+			return;
+		}
+		int most = Integer.parseInt(UriComponentsBuilder.fromUri(uri).build().getQueryParams().getFirst("maxResults"));
+		List<String> ids = List.copyOf(messages.keySet());
+		Map<String, Object> body = new LinkedHashMap<>();
+		if (!ids.isEmpty()) {
+			body.put("messages", ids.stream().limit(most).map(found -> Map.of("id", found)).toList());
+		}
+		if (ids.size() > most) {
+			body.put("nextPageToken", "next");
+		}
+		reply(exchange, 200, body);
+	}
+
+	/** Does not filter by date or state: it returns the events in pages. */
+	private void calendar(HttpExchange exchange) throws IOException {
+		if (!accepted(exchange)) {
+			return;
+		}
+		MultiValueMap<String, String> query = UriComponentsBuilder.fromUri(exchange.getRequestURI())
+			.build()
+			.getQueryParams();
+		int from = Integer.parseInt(query.getOrDefault("pageToken", List.of("0")).getFirst());
+		int most = Math.min(eventPageSize, Integer.parseInt(query.getFirst("maxResults")));
+		int to = Math.min(events.size(), from + most);
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("timeZone", "Asia/Ho_Chi_Minh");
+		body.put("items", events.subList(from, to));
+		if (to < events.size()) {
+			body.put("nextPageToken", String.valueOf(to));
+		}
+		reply(exchange, 200, body);
 	}
 
 	private String idToken(Grant grant) {

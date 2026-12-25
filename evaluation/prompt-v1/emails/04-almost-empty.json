@@ -1,0 +1,10 @@
+{
+  "from": "Hoa Pham <hoa@example.com>",
+  "subject": "Re:",
+  "body": "...",
+  "received_at": "2026-12-24T08:30:00+07:00[Asia/Ho_Chi_Minh]",
+  "expected": {
+    "status": "cannot_extract",
+    "meeting.announced": "false"
+  }
+}

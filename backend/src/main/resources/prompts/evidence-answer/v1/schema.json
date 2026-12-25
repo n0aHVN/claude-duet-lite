@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "answer", "source_ids", "missing_sources"],
+  "properties": {
+    "status": { "type": "string", "enum": ["answered", "not_found"] },
+    "answer": { "type": "string", "description": "Only the value, or unknown" },
+    "source_ids": { "type": "array", "items": { "type": "string" } },
+    "missing_sources": { "type": "array", "items": { "type": "string", "enum": ["gmail", "calendar"] } }
+  }
+}

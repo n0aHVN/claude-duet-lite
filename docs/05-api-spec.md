@@ -1,6 +1,6 @@
 # API Specification
 
-Status: health, sign-in and connection endpoints are built; everything else is planned.
+Status: health, sign-in, connection and run-start endpoints are built; everything else is planned.
 Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 
 ## REST
@@ -11,7 +11,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/connection` | Session and Google access state | Built |
 | `POST /api/session/sign-out` | End this browser session | Built |
 | `DELETE /api/connection` | Disconnect Google, end all sessions | Built |
-| `POST /api/runs` `{ "request": "..." }` | Start a run | Planned (CDL-14) |
+| `POST /api/runs` `{ "request": "...", "previousRunId": null }` | Start a run, or answer a question from an earlier one ([contract](../specs/002-prompts-routing/contracts/rest-api.md)). `route` is null when the model failed before a path was chosen | Built; workflow, agent and tool paths answer `PATTERN_NOT_AVAILABLE` until CDL-15 and CDL-16 |
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
 | `GET /api/runs/{id}/evidence/{sourceId}` | Source excerpt | Planned (CDL-18) |
@@ -25,7 +25,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 ## MCP tools
 | Tool | Input | Permission |
 |---|---|---|
-| `gmail_search_messages` | query, window, max_results | ALLOW |
+| `gmail_search_messages` | keywords, sender, from, to, unread_only, max_results | ALLOW |
 | `gmail_get_message` | message_id | ALLOW |
 | `calendar_list_events` | from, to, max_results | ALLOW |
 | `gmail_create_draft` | to, subject, body | ASK |

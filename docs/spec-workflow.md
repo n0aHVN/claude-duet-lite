@@ -12,17 +12,32 @@ Jira holds ticket status, dates and assignees. [backlog.md](backlog.md) holds ti
 | 5 | Approval and email to event | CDL-24, 29 | 03/01–04/01 |
 | 6 | Memory and multi-agent | CDL-21–23, 37 | 04/01–06/01 |
 | 7 | Project documents (RAG), then upload | CDL-30, 39 | 07/01–11/01 |
+| 8 | Evaluation: dataset, failure injection, measurements | CDL-20, 25, 34, 43 | 27/12, 28/12, 09/01–10/01 |
+| 9 | Operations, run screens, local deployment | CDL-26, 27, 35 | 08/01–09/01 |
+| 10 | A model for each kind of work | CDL-41 | 27/12 |
+| 11 | Simple chat page | CDL-42 | 28/12–29/12 |
 
-Spec numbers are identifiers, not the build order. CDL-12 comes before the rest of spec 1.
+Spec numbers are identifiers, not the build order. Jira has the current order.
 
-Evaluation, operations, hardening, UI and demo work follows the backlog directly.
+Every ticket that changes application code has a spec. CDL-28, 36, 38 and 40 (demo, parallel sessions, grading, proposal and slides) write no application code and follow the backlog directly.
+
+## Before starting
+Check Jira for the next task with the `jira` skill: `python .claude/skills/jira/jira.py next`. Finish what is In Progress first, then take the first ticket that is ready.
 
 ## Per feature, in Claude Code
 1. `/speckit-specify` with the feature description and ticket IDs
 2. `/speckit-clarify` (optional)
-3. `/speckit-plan`
-4. `/speckit-tasks`
-5. `/speckit-implement`
-6. Tick the acceptance criteria in the backlog and move the ticket to **Done** in Jira
+3. `/speckit-checklist` (optional, for example security)
+4. `/speckit-plan`
+5. `/speckit-tasks`, then add the tasks to Jira as subtasks of their ticket
+6. `/speckit-implement` for one ticket at a time
+7. `/speckit-converge` compares the code with the spec and adds what is missing
+8. Tick the acceptance criteria in the backlog and move the ticket to **Done** in Jira
+
+## Rules
+- When the plan changes, check the affected Jira tickets. Update the backlog or spec first, then Jira, in the same session.
+- Spec files are made with the commands above, never by hand, and before the code.
+- One spec can cover several tickets. A ticket is **Done** only when its own tasks and criteria are done.
+- The commands work on the spec named in `.specify/feature.json`. Change it when going back to another spec: `specs/001-connectors-mcp` again from CDL-9.
 
 The project rules are in `.specify/memory/constitution.md`.

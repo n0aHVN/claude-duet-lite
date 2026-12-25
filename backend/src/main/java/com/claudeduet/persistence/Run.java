@@ -40,13 +40,19 @@ public class Run {
 
 	private String stopReason;
 
-	private String promptVersion;
+	/** The run whose question this request answers. */
+	@Column(updatable = false)
+	private UUID previousRunId;
 
-	private String modelId;
+	/** Text for the user; null until the run ends. */
+	private String reply;
 
+	/** Only {@link RunRepository#addModelCall} writes the totals, so saving a run cannot overwrite them. */
+	@Column(insertable = false, updatable = false)
 	private Integer tokens;
 
-	@Column(precision = 12, scale = 6)
+	/** Null when a model call did not report its cost. */
+	@Column(precision = 12, scale = 6, insertable = false, updatable = false)
 	private BigDecimal cost;
 
 	@Column(nullable = false, updatable = false)
@@ -58,8 +64,23 @@ public class Run {
 	}
 
 	public Run(UUID userId, String request) {
+		this(userId, request, null);
+	}
+
+	public Run(UUID userId, String request, UUID previousRunId) {
 		this.userId = userId;
 		this.request = request;
+		this.previousRunId = previousRunId;
+	}
+
+	public void end(Status status, String stopReason, String reply) {
+		if (this.status != null) {
+			throw new IllegalStateException("The run has already ended");
+		}
+		this.status = status;
+		this.stopReason = stopReason;
+		this.reply = reply;
+		this.finishedAt = Instant.now();
 	}
 
 	public UUID getId() {
@@ -78,8 +99,32 @@ public class Run {
 		return status;
 	}
 
+	public String getStopReason() {
+		return stopReason;
+	}
+
+	public UUID getPreviousRunId() {
+		return previousRunId;
+	}
+
+	public String getReply() {
+		return reply;
+	}
+
+	public Integer getTokens() {
+		return tokens;
+	}
+
+	public BigDecimal getCost() {
+		return cost;
+	}
+
 	public Instant getStartedAt() {
 		return startedAt;
+	}
+
+	public Instant getFinishedAt() {
+		return finishedAt;
 	}
 
 }

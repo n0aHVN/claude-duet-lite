@@ -167,7 +167,7 @@ As a user, I want to upload a document and ask about it.
 
 ## 3. Roadmap Knowledge Applied
 
-The roadmap's layers are not a linear pipeline. This project composes them as **building blocks**, **runtime patterns** and **cross-cutting infrastructure**. The training program checks them through 64 DoD items in nine modules. The [knowledge guide](knowledge-guide.md) (Vietnamese) maps each item to its evidence and ticket.
+The roadmap's layers are not a linear pipeline. This project composes them as **building blocks**, **runtime patterns** and **cross-cutting infrastructure**. The training program checks them through 64 DoD items in nine modules. The [knowledge guide](knowledge-guide.md) maps each item to its evidence and ticket.
 
 ### 3.1 Building blocks: what the model works with
 
@@ -263,12 +263,13 @@ The analyzer returns an assessment, not an executable plan:
   "intent": "MEETING_INVESTIGATION",
   "required_capabilities": ["gmail", "calendar"],
   "subtasks": [
-    { "name": "find_calendar_event", "independent": false },
-    { "name": "inspect_related_emails", "independent": false }
+    { "name": "find the event", "capability": "calendar", "independent": false },
+    { "name": "read related emails", "capability": "gmail", "independent": false }
   ],
-  "has_known_workflow": false,
+  "known_workflow": "none",
   "requires_dynamic_execution": true,
-  "parallelizable": false,
+  "separate_requests": 1,
+  "question": "none",
   "recommended_pattern": "SINGLE_AGENT",
   "confidence": 0.91
 }
@@ -276,10 +277,11 @@ The analyzer returns an assessment, not an executable plan:
 
 The Policy Engine validates it and applies these rules in order:
 
-1. **Registered Workflow match:** select it for known tasks such as Daily Brief.
-2. **Multi-agent eligibility:** at least two independent subtasks, both workers available, and enough shared budget.
-3. **Single Agent:** the task is open-ended and the next action depends on observations.
-4. **Direct tool, clarification or denial:** for simple lookups, unclear requests or failed permission checks.
+1. **Denial or clarification:** refuse what is never allowed; ask one question when the request is unclear, mixes two requests or has low confidence.
+2. **Registered Workflow match:** select it for known tasks such as Daily Brief.
+3. **Multi-agent eligibility:** at least two independent subtasks, both workers available, and enough shared budget.
+4. **Direct tool:** a single read answers the request.
+5. **Single Agent:** the task is open-ended and the next action depends on observations.
 
 The model cannot select unregistered tools, skip workflow stages, raise its budget or grant permissions.
 
@@ -467,7 +469,7 @@ claude-duet-lite/
 | Sprint | Focus | Dates | Hours |
 |---|---|---|---:|
 | S1 | Prompt and Skill | to 27/12 | 13 |
-| S2 | Tools, agent and daily brief | 28/12–01/01 | 17 |
+| S2 | Tools, agent and daily brief | 28/12–01/01 | 21 |
 | S3 | Approval, memory and multi-agent | 02/01–06/01 | 19 |
 | S4 | RAG, operations and hardening | 07/01–10/01 | 14.5 |
 | S5 | Document upload and final evaluation | 11/01–12/01 | 7 |
@@ -478,8 +480,8 @@ claude-duet-lite/
 | **2** | 25/12 | Slides and pitch; prompts started | CDL-40, 12 | G1 slides, 3-minute pitch |
 | **3** | 26/12 | Prompts and first Skill | CDL-12, 13 | Prompt v1 with 5 checked outputs by 22:00; Skill loading trace |
 | **4** | 27/12 | Router and evaluation set | CDL-14, 20 | Labelled routes pass; ≥20 cases with a baseline |
-| **5** | 28/12 | Gmail connector; Calendar started | CDL-9, 10 | Mocked tests and one live Gmail read |
-| **6** | 29/12 | Calendar connector and MCP | CDL-10, 11 | One live Calendar read; protocol trace; invalid arguments rejected |
+| **5** | 28/12 | Prompt injection evaluation; Gmail connector; Calendar and chat page started | CDL-43, 9, 10, 42 | Utility and Security scores; mocked tests and one live Gmail read |
+| **6** | 29/12 | Calendar connector, MCP and chat page | CDL-10, 11, 42 | Requests can be sent from a page; one live Calendar read; protocol trace; invalid arguments rejected |
 | **7** | 30/12 | Harness and Single Agent | CDL-15 | Investigation trace; tests for every loop exit |
 | **8** | 31/12 | Daily Brief and guardrails | CDL-16, 17 | Brief from both sources; blocked call audited |
 | **9** | 01/01 | Grounding, triage, second Skill | CDL-18, 19, 33 | Invalid citations rejected; trigger precision and recall |

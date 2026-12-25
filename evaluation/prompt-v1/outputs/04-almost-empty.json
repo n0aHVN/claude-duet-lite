@@ -1,0 +1,16 @@
+{
+  "evidence_quote" : "unknown",
+  "status" : "cannot_extract",
+  "reason" : "unknown",
+  "priority" : "unknown",
+  "summary" : "unknown",
+  "action" : "unknown",
+  "meeting" : {
+    "announced" : false,
+    "title" : "unknown",
+    "date" : "unknown",
+    "start_time" : "unknown",
+    "end_time" : "unknown",
+    "time_zone" : "unknown"
+  }
+}

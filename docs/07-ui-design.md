@@ -1,6 +1,7 @@
 # UI Design
 
-Status: Planned (CDL-26). Today only a health-status home page exists.
+Status: the home page (backend status, Google connection) and a simple chat page at `/chat` (CDL-42) exist; CDL-26 adds the rest.
+Labels and messages of the chat page: [contract](../specs/011-simple-chat/contracts/chat-page.md).
 A calm three-column chat layout in the style of Claude Duet, with this project's own name and icon (no Anthropic logo).
 
 ## Main screen
@@ -25,7 +26,7 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Component | Behaviour |
 |---|---|
 | Task list | Past runs; this is the run history |
-| Conversation | One request, one result; no follow-up memory |
+| Conversation (CDL-42) | One request, one result; no follow-up memory, except that the user can answer a question from the app |
 | Progress | Polls the run about once a second; streaming only if time allows |
 | Source tags | Open the excerpt |
 | Approval card | Inline: draft or event preview, expiry, **Approve** / **Deny**. An event prepared from an email shows its source and marks a default end time |

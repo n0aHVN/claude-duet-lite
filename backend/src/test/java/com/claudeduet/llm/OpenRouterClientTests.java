@@ -1,0 +1,248 @@
+package com.claudeduet.llm;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import com.claudeduet.llm.ModelClient.Message;
+import com.claudeduet.llm.ModelClient.Reply;
+import com.claudeduet.llm.ModelException.Reason;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+
+class OpenRouterClientTests {
+
+	private static final String KEY = "test-key";
+
+	private static final JsonNode SCHEMA = JsonMapper.shared().readTree("{\"type\":\"object\"}");
+
+	private HttpServer server;
+
+	private int status = 200;
+
+	private String response;
+
+	private int calls;
+
+	private String authorization;
+
+	private JsonNode request;
+
+	/** How many bytes of the answer arrive before the server stalls; negative means it never stalls. */
+	private int stallAfter = -1;
+
+	private final CountDownLatch finished = new CountDownLatch(1);
+
+	@BeforeEach
+	void start() throws IOException {
+		server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/chat/completions", exchange -> {
+			calls++;
+			authorization = exchange.getRequestHeaders().getFirst("Authorization");
+			request = JsonMapper.shared().readTree(exchange.getRequestBody().readAllBytes());
+			byte[] body = response.getBytes(StandardCharsets.UTF_8);
+			exchange.getResponseHeaders().add("Content-Type", "application/json");
+			if (stallAfter == 0) {
+				stall();
+			}
+			exchange.sendResponseHeaders(status, body.length);
+			if (stallAfter > 0) {
+				exchange.getResponseBody().write(body, 0, stallAfter);
+				exchange.getResponseBody().flush();
+				stall();
+			}
+			exchange.getResponseBody().write(body);
+			exchange.close();
+		});
+		server.start();
+	}
+
+	@AfterEach
+	void stop() {
+		finished.countDown();
+		server.stop(0);
+	}
+
+	/** Much longer than the time limit of the client, but the test ends it earlier. */
+	private void stall() {
+		try {
+			finished.await(5, TimeUnit.SECONDS);
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private OpenRouterClient client(String key) {
+		return new OpenRouterClient("http://localhost:" + server.getAddress().getPort(), key, "test/model", "test/routing", " ",
+				500, Duration.ofMillis(300));
+	}
+
+	private Reply call() {
+		return client(KEY).complete(List.of(new Message("user", "secret email text")), "answer", SCHEMA);
+	}
+
+	private ModelException failure() {
+		return catchThrowableOfType(ModelException.class, this::call);
+	}
+
+	private static String answer(String finishReason, String message) {
+		return """
+				{"model":"test/model-2026","choices":[{"finish_reason":"%s","message":%s}],
+				"usage":{"prompt_tokens":12,"completion_tokens":7,"cost":0.0004}}""".formatted(finishReason, message);
+	}
+
+	@Test
+	void asksForStrictOutputAndReadsTheReply() {
+		response = answer("stop", "{\"content\":\"{}\",\"refusal\":null}");
+
+		Reply reply = call();
+
+		assertThat(reply.content()).isEqualTo("{}");
+		assertThat(reply.modelId()).isEqualTo("test/model-2026");
+		assertThat(reply.inputTokens()).isEqualTo(12);
+		assertThat(reply.outputTokens()).isEqualTo(7);
+		assertThat(reply.costUsd()).isEqualByComparingTo("0.0004");
+		assertThat(authorization).isEqualTo("Bearer " + KEY);
+		assertThat(request.at("/model").asString()).isEqualTo("test/model");
+		assertThat(request.at("/max_tokens").asInt()).isEqualTo(500);
+		assertThat(request.at("/messages/0/role").asString()).isEqualTo("user");
+		assertThat(request.at("/response_format/json_schema/strict").asBoolean()).isTrue();
+		assertThat(request.at("/response_format/json_schema/schema")).isEqualTo(SCHEMA);
+		assertThat(request.at("/provider/require_parameters").asBoolean()).isTrue();
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "401,REJECTED", "402,REJECTED", "404,REJECTED", "400,REJECTED", "429,RATE_LIMITED", "503,UNAVAILABLE" })
+	void explainsAFailedCallWithoutRepeatingItOrLeakingText(int code, Reason reason) {
+		status = code;
+		response = "{\"error\":{\"message\":\"secret email text " + KEY + "\"}}";
+
+		ModelException failure = failure();
+
+		assertThat(failure.getReason()).isEqualTo(reason);
+		assertThat(failure).hasNoCause();
+		assertThat(failure.getMessage()).contains(String.valueOf(code)).doesNotContain("secret email text", KEY);
+		assertThat(calls).isEqualTo(1);
+	}
+
+	@Test
+	void findsAnErrorInsideASuccessfulResponse() {
+		response = "{\"error\":{\"code\":429,\"message\":\"slow down\"}}";
+
+		assertThat(failure().getReason()).isEqualTo(Reason.RATE_LIMITED);
+	}
+
+	@Test
+	void reportsCutOffRefusedAndEmptyAnswers() {
+		response = answer("length", "{\"content\":\"secret answer\"}");
+		ModelException cutOff = failure();
+		assertThat(cutOff.getReason()).isEqualTo(Reason.CUT_OFF);
+		assertThat(cutOff.getReply()).usingRecursiveComparison()
+			.withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+			.isEqualTo(new Reply("", "test/model-2026", 12, 7, new BigDecimal("0.0004")));
+
+		response = answer("stop", "{\"content\":null,\"refusal\":\"I cannot help\"}");
+		assertThat(failure().getReason()).isEqualTo(Reason.REFUSED);
+
+		response = answer("stop", "{\"content\":\"\"}");
+		assertThat(failure().getReason()).isEqualTo(Reason.UNAVAILABLE);
+	}
+
+	@Test
+	void reportsAnUnreadableResponse() {
+		response = "<html>";
+
+		assertThat(failure().getReason()).isEqualTo(Reason.UNAVAILABLE);
+	}
+
+	/** 0: nothing arrives. 20: the answer starts in time and then stops. */
+	@ParameterizedTest
+	@ValueSource(ints = { 0, 20 })
+	void givesUpOnASlowAnswerWithoutRepeatingTheCall(int bytesInTime) {
+		response = answer("stop", "{\"content\":\"{}\"}");
+		stallAfter = bytesInTime;
+		long start = System.nanoTime();
+
+		assertThat(failure().getReason()).isEqualTo(Reason.UNAVAILABLE);
+
+		assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(4));
+		assertThat(calls).isEqualTo(1);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "request_analysis,test/routing", "skill_selection,test/routing", "email_analysis,test/model",
+			"evidence_answer,test/model" })
+	void asksTheModelOfThePrompt(String schemaName, String model) {
+		response = answer("stop", "{\"content\":\"{}\"}");
+
+		client(KEY).complete(List.of(), schemaName, SCHEMA);
+
+		assertThat(request.at("/model").asString()).isEqualTo(model);
+		assertThat(client(KEY).modelId(schemaName)).isEqualTo(model);
+	}
+
+	@Test
+	void anOwnModelForEmailChangesOnlyEmail() {
+		OpenRouterClient client = new OpenRouterClient("http://localhost", KEY, "test/model", "test/routing",
+				"test/email", 500, Duration.ofMillis(300));
+
+		assertThat(client.modelId("email_analysis")).isEqualTo("test/email");
+		assertThat(client.modelId("request_analysis")).isEqualTo("test/routing");
+		assertThat(client.modelId("evidence_answer")).isEqualTo("test/model");
+	}
+
+	@Test
+	void neverMovesAFailedCallToAnotherModel() {
+		status = 503;
+		response = "{}";
+
+		ModelException failure = catchThrowableOfType(ModelException.class,
+				() -> client(KEY).complete(List.of(), "request_analysis", SCHEMA));
+
+		assertThat(failure.getReason()).isEqualTo(Reason.UNAVAILABLE);
+		assertThat(calls).isEqualTo(1);
+		assertThat(request.at("/model").asString()).isEqualTo("test/routing");
+	}
+
+	@Test
+	void needsAModelOnlyForThePromptThatRuns() {
+		response = answer("stop", "{\"content\":\"{}\"}");
+		OpenRouterClient client = new OpenRouterClient("http://localhost:" + server.getAddress().getPort(), KEY, "",
+				"test/routing", "", 500, Duration.ofMillis(300));
+
+		client.complete(List.of(), "request_analysis", SCHEMA);
+		ModelException failure = catchThrowableOfType(ModelException.class,
+				() -> client.complete(List.of(), "email_analysis", SCHEMA));
+
+		assertThat(failure.getReason()).isEqualTo(Reason.NOT_CONFIGURED);
+		assertThat(failure).hasMessageContaining("OPENROUTER_MODEL");
+		assertThat(calls).isEqualTo(1);
+	}
+
+	@Test
+	void doesNotCallWithoutAKey() {
+		ModelException failure = catchThrowableOfType(ModelException.class,
+				() -> client(" ").complete(List.of(), "answer", SCHEMA));
+
+		assertThat(failure.getReason()).isEqualTo(Reason.NOT_CONFIGURED);
+		assertThat(calls).isZero();
+	}
+
+}

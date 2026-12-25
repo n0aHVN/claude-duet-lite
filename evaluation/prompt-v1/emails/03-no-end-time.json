@@ -1,0 +1,13 @@
+{
+  "from": "Lan Tran <lan@example.com>",
+  "subject": "Trao đổi kế hoạch kiểm thử",
+  "body": "Chào bạn,\n\nMình muốn trao đổi về kế hoạch kiểm thử lúc 14:00 thứ Hai tuần sau. Bạn chuẩn bị giúp danh sách lỗi còn mở nhé.\n\nLan",
+  "received_at": "2026-12-24T08:30:00+07:00[Asia/Ho_Chi_Minh]",
+  "expected": {
+    "status": "ok",
+    "meeting.announced": "true",
+    "meeting.date": "2026-12-28",
+    "meeting.start_time": "14:00",
+    "meeting.end_time": "unknown"
+  }
+}

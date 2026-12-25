@@ -1,0 +1,47 @@
+# RunController
+
+[Về mục lục](../README.md)
+
+[RunController.java](../../../backend/src/main/java/com/claudeduet/api/RunController.java) · `@RestController`
+
+## 1. Purpose (Mục đích)
+
+- Tồn tại để: nhận yêu cầu của người dùng qua `POST /api/runs`.
+- Giải quyết: tách phần HTTP (kiểm tra đầu vào, mã lỗi, JSON) khỏi logic xử lý.
+
+## 2. Responsibilities (Trách nhiệm)
+
+1. Kiểm tra đầu vào: không rỗng, tối đa 2000 ký tự, không có ký tự NUL.
+2. Gọi `RunService` với user lấy từ session.
+3. Đổi kết quả thành JSON và đổi lỗi thành mã ngắn.
+
+## 3. Key Methods (Các phương thức quan trọng)
+
+| Method | Chức năng |
+|---|---|
+| `start()` | Bắt đầu một run và trả kết quả khi run đã kết thúc |
+| `route()` | Đổi `RouteDecision` thành DTO; giữ `null` nếu chưa chọn được pattern |
+| `invalidRequest()` | Trả 400 `INVALID_REQUEST` |
+| `invalidPreviousRun()` | Trả 400 `INVALID_PREVIOUS_RUN` |
+
+## 4. Dependencies (Phụ thuộc)
+
+- Uses: `RunService`, `SessionUser`, `Run`, `RouteDecision`.
+- Called by: trang chat, qua `startRun` trong `frontend/lib/api.ts`.
+- Collaborates with: `InvalidPreviousRunException`, `SecurityConfig`.
+
+## 5. Position in Workflow (Vị trí trong luồng xử lý)
+
+- Được gọi khi: người dùng gửi một yêu cầu hoặc trả lời một câu hỏi của app.
+- Nhận dữ liệu từ: body JSON (`request`, `previousRunId`) và session.
+- Trả dữ liệu cho: frontend: trạng thái, lý do dừng, câu trả lời, pattern đã chọn.
+
+## 6. Important Notes
+
+- Business rules: user luôn lấy từ session, không bao giờ từ body.
+- Design patterns: controller mỏng, DTO bằng `record`, `@ExceptionHandler`.
+- Things to be careful about: cuộc gọi đồng bộ, có thể lâu vì phải chờ model. Không trả lỗi mặc định của Spring vì nó có thể lặp lại nội dung yêu cầu.
+
+## 7. My Understanding
+
+Đây là cửa vào của luồng chính. Nó kiểm tra yêu cầu có hợp lệ không, giao cho `RunService`, rồi đóng gói kết quả thành JSON.

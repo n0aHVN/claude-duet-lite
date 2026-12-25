@@ -2,7 +2,7 @@
 
 ## Prerequisites
 - Docker Desktop running; Node 24 active ([runbook](../../docs/09-runbook.md)).
-- Google Cloud setup from the [Day 2 plan](../../docs/day-02-plan.md).
+- Google Cloud setup from the [runbook](../../docs/09-runbook.md#google-cloud-setup).
 - In your environment file: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `TOKEN_ENCRYPTION_KEY`.
 
 Create the encryption key once in PowerShell and paste it into the file yourself:

@@ -1,0 +1,44 @@
+# ModelException
+
+[Về mục lục](../README.md)
+
+[ModelException.java](../../../backend/src/main/java/com/claudeduet/llm/ModelException.java) · exception
+
+## 1. Purpose (Mục đích)
+
+- Tồn tại để: báo rằng cuộc gọi model không cho câu trả lời dùng được.
+- Giải quyết: thay nhiều lỗi HTTP khác nhau bằng vài lý do rõ ràng, có thông báo an toàn.
+
+## 2. Responsibilities (Trách nhiệm)
+
+1. Giữ lý do: `NOT_CONFIGURED`, `REJECTED`, `RATE_LIMITED`, `REFUSED`, `CUT_OFF`, `UNAVAILABLE`.
+2. Giữ token và chi phí của câu trả lời hỏng, nếu có.
+
+## 3. Key Methods (Các phương thức quan trọng)
+
+| Method | Chức năng |
+|---|---|
+| `getReason()` | Lý do |
+| `getReply()` | Model, token, chi phí, không có nội dung; có thể `null` |
+
+## 4. Dependencies (Phụ thuộc)
+
+- Uses: `ModelClient.Reply`.
+- Called by: `OpenRouterClient` ném ra.
+- Collaborates with: `CheckedCall` (báo listener rồi ném tiếp), `RunService` (kết thúc run `MODEL_FAILED`), `evaluation`.
+
+## 5. Position in Workflow (Vị trí trong luồng xử lý)
+
+- Được gọi khi: thiếu cấu hình, lỗi mạng, bị từ chối hoặc câu trả lời bị cắt.
+- Nhận dữ liệu từ: `OpenRouterClient`.
+- Trả dữ liệu cho: `RunService`, và thông báo tới người dùng.
+
+## 6. Important Notes
+
+- Business rules: thông báo được phép hiện cho người dùng, nên không chứa key, prompt hay nội dung email.
+- Design patterns: exception có mã lý do.
+- Things to be careful about: đây không phải trường hợp "trả lời sai schema"; trường hợp đó nằm trong `Outcome`.
+
+## 7. My Understanding
+
+Lỗi này nghĩa là "model không trả lời được", khác với "model trả lời sai". Nó vẫn mang theo chi phí, vì câu trả lời hỏng cũng tốn token.

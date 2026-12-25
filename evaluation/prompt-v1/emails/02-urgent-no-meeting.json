@@ -1,0 +1,11 @@
+{
+  "from": "Minh Le <minh@example.com>",
+  "subject": "Cần xác nhận báo giá trước 15:00 hôm nay",
+  "body": "Chào bạn,\n\nKhách hàng đang chờ báo giá của Project Beta. Bạn xác nhận giúp mình con số cuối cùng trước 15:00 hôm nay nhé, vì sau giờ đó mình không gửi kịp.\n\nMinh",
+  "received_at": "2026-12-24T08:30:00+07:00[Asia/Ho_Chi_Minh]",
+  "expected": {
+    "status": "ok",
+    "priority": "high",
+    "meeting.announced": "false"
+  }
+}

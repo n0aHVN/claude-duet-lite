@@ -1,0 +1,40 @@
+package com.claudeduet.connectors;
+
+/**
+ * A failed read. The message can be shown to the user and the model: it never contains a token, a search text or
+ * content. For the same reason there is no cause, because Google's errors repeat the address with the search text.
+ */
+public class ConnectorException extends RuntimeException {
+
+	/** Meanings: specs/001-connectors-mcp/contracts/mcp-tools.md */
+	public enum Code {
+
+		INVALID_TOOL, INVALID_ARGUMENTS, PERMISSION_DENIED, NOT_FOUND, CONNECTOR_UNAVAILABLE
+
+	}
+
+	private final Code code;
+
+	private final SourceType source;
+
+	/** {@code source} is null when the failure belongs to no source. */
+	public ConnectorException(Code code, SourceType source, String message) {
+		super(message);
+		this.code = code;
+		this.source = source;
+	}
+
+	public Code getCode() {
+		return code;
+	}
+
+	public SourceType getSource() {
+		return source;
+	}
+
+	/** Whether the same call may work later. The connector has already used its own retries. */
+	public boolean isRetryable() {
+		return code == Code.CONNECTOR_UNAVAILABLE;
+	}
+
+}

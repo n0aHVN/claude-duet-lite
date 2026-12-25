@@ -1,0 +1,51 @@
+# GoogleConnectionService
+
+[Về mục lục](../README.md)
+
+[GoogleConnectionService.java](../../../backend/src/main/java/com/claudeduet/security/GoogleConnectionService.java) · `@Service`
+
+## 1. Purpose (Mục đích)
+
+- Tồn tại để: chứa mọi luật về kết nối Google duy nhất.
+- Giải quyết: kết nối, gia hạn, cần đăng nhập lại và ngắt kết nối phải nhất quán.
+
+## 2. Responsibilities (Trách nhiệm)
+
+1. Lưu một lần đăng nhập, với refresh token đã mã hóa.
+2. Giữ luật chỉ một tài khoản.
+3. Quyết định có cần hỏi lại sự đồng ý không.
+4. Ngắt kết nối: xóa khóa, kết thúc mọi session, rồi báo Google.
+
+## 3. Key Methods (Các phương thức quan trọng)
+
+| Method | Chức năng |
+|---|---|
+| `connect()` | Lưu hoặc gia hạn kết nối |
+| `find()` | Lấy kết nối của một người dùng |
+| `needsConsent()` | Đúng khi khóa đã lưu không dùng được hoặc thiếu quyền |
+| `refreshToken()` | Giải mã khóa; rỗng nếu không giải mã được |
+| `requireReauth()` | Đánh dấu cần đăng nhập lại |
+| `disconnect()` | Xóa tại chỗ trước, rồi hủy ở Google |
+| `revokeUnused()` | Hủy quyền của tài khoản bị từ chối |
+
+## 4. Dependencies (Phụ thuộc)
+
+- Uses: `AppUserRepository`, `OAuthCredentialRepository`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
+- Called by: `ConnectionController`, `GoogleSignInHandler`, `SecurityConfig`, `GoogleAccessTokens`, `GoogleCalls`.
+- Collaborates with: `AccountMismatchException`; các connector dùng hằng `GMAIL_SCOPE` và `CALENDAR_SCOPE`.
+
+## 5. Position in Workflow (Vị trí trong luồng xử lý)
+
+- Được gọi khi: đăng nhập, xem trạng thái, trước và sau mỗi lần đọc Google, ngắt kết nối.
+- Nhận dữ liệu từ: handler, controller và database.
+- Trả dữ liệu cho: các class gọi nó.
+
+## 6. Important Notes
+
+- Business rules: một kết nối duy nhất; hai quyền đều chỉ đọc; không có refresh token mới thì giữ cái cũ, nếu cái cũ còn dùng được.
+- Design patterns: domain service.
+- Things to be careful about: `disconnect` xóa dữ liệu ở máy trước, nên vẫn thành công khi không gọi được Google; giá trị trả về chỉ nói Google có xác nhận không. `requireReauth` không làm gì nếu người dùng đã đăng nhập lại sau thời điểm `asOf`.
+
+## 7. My Understanding
+
+Class này là người giữ "hồ sơ kết nối Google". Mọi thay đổi đều đi qua đây, nên các luật một tài khoản, mã hóa và xóa sạch chỉ cần viết một lần.

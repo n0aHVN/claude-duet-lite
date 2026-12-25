@@ -53,7 +53,8 @@ Packages under `com.claudeduet`:
 | `mcp`, `connectors.*` | external access | decide permissions |
 | `rag` (new, CDL-30) | split, index and search project documents | answer questions or call Google |
 | `memory` (new, CDL-37) | important senders per user | be written from email text alone |
-| `llm` | model calls | run tools |
+| `llm` | model calls; settings choose the model for each kind of work ([ADR 0009](adr/0009-model-per-task.md)) | run tools |
+| `skills` | find, check, choose and load written procedures | grant permissions or run tools |
 | `security`, `grounding` | approval, evidence | trust model output |
 | `persistence`, `observability`, `evaluation`, `common` | support | |
 
@@ -64,16 +65,17 @@ The analyzer returns an assessment, never a plan:
 {
   "intent": "MEETING_INVESTIGATION",
   "required_capabilities": ["gmail", "calendar"],
-  "subtasks": [{ "name": "find_calendar_event", "independent": false }],
-  "has_known_workflow": false,
+  "subtasks": [{ "name": "find the event", "capability": "calendar", "independent": false }],
+  "known_workflow": "none",
   "requires_dynamic_execution": true,
-  "parallelizable": false,
+  "separate_requests": 1,
+  "question": "none",
   "recommended_pattern": "SINGLE_AGENT",
   "confidence": 0.91
 }
 ```
 
-Policy order: registered workflow → multi-agent if eligible → single agent → direct tool, clarification or denial. The confidence threshold is set in CDL-14.
+Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14). A selected pattern that is not built yet ends the run as `FAILED` with `PATTERN_NOT_AVAILABLE`. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
 
 ## Worker contracts
 | Worker | Tools | Returns |

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-23
 
-**Status**: Draft
+**Status**: In progress (CDL-8 done)
 
 **Tickets**: CDL-8, CDL-9, CDL-10, CDL-11 (`docs/backlog.md`)
 

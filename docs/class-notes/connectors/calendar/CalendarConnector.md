@@ -1,0 +1,48 @@
+# CalendarConnector
+
+[Về mục lục](../../README.md)
+
+[CalendarConnector.java](../../../../backend/src/main/java/com/claudeduet/connectors/calendar/CalendarConnector.java) · `@Component`
+
+## 1. Purpose (Mục đích)
+
+- Tồn tại để: liệt kê sự kiện trong lịch chính của người dùng, chỉ đọc.
+- Giải quyết: che chi tiết của Calendar API và trả về bằng chứng dạng chung.
+
+## 2. Responsibilities (Trách nhiệm)
+
+1. Lấy sự kiện trong một `CalendarRange`, sớm nhất trước.
+2. Đọc nhiều trang khi cần, tối đa 5 trang.
+3. Bỏ sự kiện đã hủy.
+4. Đổi sự kiện thành `EvidenceRecord`, gồm giờ, múi giờ và người tham dự.
+
+## 3. Key Methods (Các phương thức quan trọng)
+
+| Method | Chức năng |
+|---|---|
+| `list()` | Trả tối đa 20 sự kiện |
+| `record()` | Đổi sự kiện thành bằng chứng |
+| `addAttendees()` | Thêm người tham dự (không tính phòng họp), tối đa 20 tên |
+| `time()` | Ngày cho sự kiện cả ngày, hoặc giờ kèm độ lệch múi giờ |
+
+## 4. Dependencies (Phụ thuộc)
+
+- Uses: `GoogleCalls`, `HtmlText`, `EvidenceRecord`, `ReadResult`, thư viện Calendar.
+- Called by: hiện chỉ có test.
+- Collaborates with: `CalendarRange`, `ConnectorException`, `GoogleConnectionService.CALENDAR_SCOPE`.
+
+## 5. Position in Workflow (Vị trí trong luồng xử lý)
+
+- Được gọi khi: sau này, khi một pattern cần lịch.
+- Nhận dữ liệu từ: Google Calendar API.
+- Trả dữ liệu cho: bên gọi, dạng `ReadResult`.
+
+## 6. Important Notes
+
+- Business rules: mỗi lần lặp của sự kiện định kỳ là một sự kiện riêng; không tạo, sửa hay xóa.
+- Design patterns: Adapter.
+- Things to be careful about: còn trang tiếp mà chưa có sự kiện nào thì báo lỗi, không nói "không có gì". Google tự điền giờ kết thúc cho sự kiện không có giờ kết thúc, nên phải xem `endTimeUnspecified`. Với sự kiện cả ngày, ngày kết thúc không thuộc sự kiện.
+
+## 7. My Understanding
+
+Class này đọc lịch và cẩn thận với các chi tiết dễ sai về thời gian. Khi không chắc chắn, nó báo thiếu hoặc báo lỗi thay vì đoán.
