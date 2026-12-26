@@ -19,6 +19,15 @@
 |---|---|
 | Constructor | Đặt thông báo |
 
+### Example (Ví dụ)
+
+Minh đang kết nối, rồi Lan đăng nhập trên cùng app:
+
+```text
+connect("<Google ID của Lan>", "lan@example.com", …) → AccountMismatchException
+→ trình duyệt về http://localhost:3000/?error=account_mismatch
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `RuntimeException`.

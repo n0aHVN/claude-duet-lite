@@ -21,6 +21,17 @@
 | `findByIdAndUserId()` | Chỉ trả run của đúng người dùng |
 | `addModelCall()` | Cộng token và chi phí của một lần gọi |
 
+### Example (Ví dụ)
+
+Ba lần gọi model của cùng một run:
+
+| Lệnh | `tokens` | `cost` |
+|---|---:|---:|
+| Trước lần đầu | `null` | `null` |
+| `addModelCall(run, 1381, 0.000049)` | 1381 | 0.000049 |
+| `addModelCall(run, 873, 0.000030)` | 2254 | 0.000079 |
+| `addModelCall(run, 1019, null)` | 3273 | `null`, vì có một lần không rõ giá |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: Spring Data JPA, SQL của PostgreSQL.

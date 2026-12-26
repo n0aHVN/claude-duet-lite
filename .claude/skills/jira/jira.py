@@ -111,9 +111,9 @@ def show_next():
     issues = load()
     # Same due date: the order of the Jira board decides
     order = lambda i: (i["fields"]["duedate"] or "9999", i["fields"].get(RANK) or "~")
-    # Planned tickets only: other cards on the board, such as ideas, have no CDL number
+    # Planned tickets only: ideas wait for the user, and other cards on the board have no CDL number
     tickets = sorted((i for i in issues if kind(i) not in ("Epic", "Subtask") and not is_done(i)
-                      and reference(i).startswith("CDL-")), key=order)
+                      and status(i) != "Idea" and reference(i).startswith("CDL-")), key=order)
     active = [t for t in tickets if status(t) != "To Do"]
     waiting = [t for t in tickets if status(t) == "To Do"]
     ready = [t for t in waiting if all(is_done(b) for b in blockers(t))]

@@ -23,6 +23,33 @@
 | `cut()` | Gộp khoảng trắng và cắt còn 500 ký tự |
 | `toString()` | Chỉ hiện loại nguồn, không hiện nội dung |
 
+### Example (Ví dụ)
+
+Một email dưới dạng JSON:
+
+```json
+{
+  "source_id": "gmail:18f2a",
+  "source_type": "GMAIL",
+  "provider_id": "18f2a",
+  "retrieved_at": "2026-12-25T01:35:00Z",
+  "excerpt": "Can you approve the budget today?",
+  "metadata": {
+    "sender": "Lan <lan@example.com>",
+    "subject": "Budget",
+    "date": "2026-12-25T01:30:00Z",
+    "unread": true
+  },
+  "missing_fields": []
+}
+```
+
+```text
+cut("  Hi \n\n Lan ")    → "Hi Lan"
+cut(văn bản 900 ký tự)   → 500 ký tự đầu
+toString()               → EvidenceRecord[GMAIL]
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `SourceType`, Jackson.

@@ -25,6 +25,16 @@
 | `checkMeeting()` | Luật cho cuộc họp |
 | `occursIn()` | Tìm trích dẫn trong email |
 
+### Example (Ví dụ)
+
+Email viết: "We start at 10:30 instead."
+
+| Model trả về | Lỗi |
+|---|---|
+| `evidence_quote`: "It starts at 10:30" | `evidence_quote is not an exact quote from the subject or body` |
+| `start_time` 10:30, `end_time` 10:00 | `meeting.end_time must be after meeting.start_time` |
+| `date`: `2026-02-30` | `meeting.date is not a real date in the form YYYY-MM-DD` |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `EmailAnalysis`, `Email`, `PromptTemplate.unescape`.

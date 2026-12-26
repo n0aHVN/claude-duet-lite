@@ -57,6 +57,7 @@ class GoogleCallsTests {
 		google.addMessage("a1", "lan@example.com", "Alpha", List.of(), Map.of());
 		when(tokens.forUser(user)).thenReturn("token");
 		when(connections.find(user)).thenReturn(Optional.of(connection(FakeGoogle.GMAIL)));
+		when(connections.findUsable(any(), any())).thenCallRealMethod();
 	}
 
 	private OAuthCredential connection(String scope) {

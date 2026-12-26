@@ -21,13 +21,24 @@
 | Method | Chức năng |
 |---|---|
 | `securityFilterChain()` | Bean chứa toàn bộ luật truy cập |
+| `mcpFilterChain()` | Luật riêng cho `/mcp`: chỉ nhận request có `McpSecret` |
 | `authorizationRequestResolver()` | Thêm `access_type=offline` và, nếu cần, `prompt=consent` |
 | `notSignedIn()` | Trả 401 `NOT_SIGNED_IN` |
 | `reply()` | Ghi mã lỗi JSON |
 
+### Example (Ví dụ)
+
+| Request | Kết quả |
+|---|---|
+| `GET /actuator/health`, chưa đăng nhập | 200 |
+| `GET /api/connection`, chưa đăng nhập | 200 `{ "signedIn": false }` |
+| `POST /api/runs`, chưa đăng nhập | 401 `{ "code": "NOT_SIGNED_IN" }` |
+| `POST /api/runs`, đã đăng nhập, thiếu CSRF token | 403 `{ "code": "FORBIDDEN" }` |
+| `POST /mcp`, không có `McpSecret` | 401 `{ "code": "NOT_SIGNED_IN" }` |
+
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: Spring Security, `GoogleSignInHandler`, `GoogleConnectionService`, `RequestAuthorizedClients`, `SessionUser`.
+- Uses: Spring Security, `GoogleSignInHandler`, `GoogleConnectionService`, `RequestAuthorizedClients`, `SessionUser`, `McpSecret`.
 - Called by: Spring khi khởi động; filter chain chạy với mọi request.
 - Collaborates with: mọi controller trong `api`.
 

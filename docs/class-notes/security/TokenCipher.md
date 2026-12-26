@@ -22,6 +22,16 @@
 | `decrypt()` | Byte → chuỗi; lỗi nếu khóa đổi hoặc dữ liệu bị sửa |
 | `decodeKey()` | Đọc khóa Base64, bắt buộc đúng 32 byte |
 
+### Example (Ví dụ)
+
+```text
+encrypt("<refresh token>") → các byte khác nhau ở mỗi lần gọi
+decrypt(các byte đó)       → "<refresh token>"
+decrypt(byte bị sửa)       → lỗi
+```
+
+Khóa sai làm app không khởi động được: `TOKEN_ENCRYPTION_KEY must be 32 random bytes in Base64. See docs/09-runbook.md.`
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: Spring Security Crypto, cài đặt `app.token-encryption-key`.

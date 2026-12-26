@@ -52,7 +52,8 @@ public class PromptSamples {
 			.web(WebApplicationType.NONE)
 			.bannerMode(Banner.Mode.OFF)
 			.logStartupInfo(false)
-			.run()) {
+			// Many calls run at once here, so a pause would leave many cases unmeasured.
+			.run("--app.llm.pause-after=0")) {
 			PromptSamples samples = new PromptSamples(context.getBean(EmailAnalyzer.class),
 					Path.of("../evaluation/prompt-v1"));
 			if (List.of(args).contains("check")) {

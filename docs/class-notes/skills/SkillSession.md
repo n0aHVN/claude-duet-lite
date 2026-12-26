@@ -25,6 +25,19 @@
 | `load()` | Trả nội dung của Skill đã chọn |
 | `read()` | Trả file phụ, hoặc rỗng và ghi `REFUSED` |
 
+### Example (Ví dụ)
+
+Các span được ghi khi dùng `morning-brief`:
+
+| name | outcome | sanitized_args |
+|---|---|---|
+| `catalog` | `DISCOVERED` | `{ "skills": [ { "name": "morning-brief", "version": "1" } ] }` |
+| `morning-brief` | `SELECTED` | `{ "selected_by": "WORKFLOW", "workflow": "daily-brief" }` |
+| `morning-brief` | `LOADED` | `{ "version": "1", "lines": 43, "characters": 2403 }` |
+| `morning-brief` | `RESOURCE_READ` | `{ "file": "references/priority-rubric.md", "lines": 21, "characters": 1227 }` |
+
+Đọc một file không thuộc Skill thì ghi `REFUSED` / `UNKNOWN_FILE`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `SkillLibrary`, `SkillSelector`, `SpanRepository`, `Span`.

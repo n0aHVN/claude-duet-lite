@@ -23,6 +23,24 @@
 | `checkEmail()`, `checkRoute()`, `checkQuestion()` | Luật riêng; trả đúng nếu kết quả đúng là "không trả lời" |
 | `texts()` | Đổi danh sách JSON thành `Set` |
 
+### Example (Ví dụ)
+
+Một case trong `evaluation/cases/route.json`:
+
+```json
+{
+  "id": "route-list-meetings",
+  "split": "tuning",
+  "tags": [],
+  "answerable": true,
+  "note": "one read of one source",
+  "input": { "request": "Show my calendar events for tomorrow" },
+  "expected": { "pattern": "DIRECT_TOOL" }
+}
+```
+
+Nếu ghi `"split": "test"`, cả bộ bị từ chối: `Case route-list-meetings: split must be tuning or holdout`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: Jackson, `RoutePattern`, `EvidenceAnswerer` (tên nguồn và mã).

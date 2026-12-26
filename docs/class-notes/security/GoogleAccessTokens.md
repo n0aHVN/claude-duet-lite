@@ -23,6 +23,15 @@
 | `activeConnection()` | Bắt buộc kết nối đang `ACTIVE` |
 | `refresh()` | Lấy token mới, xử lý trường hợp bị từ chối |
 
+### Example (Ví dụ)
+
+```text
+08:00  forUser(minh) → chưa có token  → gọi Google, token hết hạn lúc 09:00
+08:30  forUser(minh) → dùng lại token trong bộ nhớ
+08:59:30  forUser(minh) → còn dưới 1 phút → gọi Google lấy token mới
+Khởi động lại app    → bộ nhớ trống    → gọi Google
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `GoogleConnectionService`, `GoogleTokenClient`.

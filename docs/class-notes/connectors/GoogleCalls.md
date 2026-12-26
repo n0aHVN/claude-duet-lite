@@ -24,11 +24,22 @@
 | `Session.send()` | Gửi một request chỉ đọc, thử lại khi được |
 | `Session.pause()` | Chờ trước khi thử lại, có kiểm tra giới hạn |
 | `temporary()` | Lỗi này có nên thử lại không |
-| `retryAfter()` | Đọc header `Retry-After` của Google |
+
+### Example (Ví dụ)
+
+Google đang bận trong lúc đọc:
+
+```text
+Lần 1: 429, Retry-After: 2 → đợi 2 giây
+Lần 2: 503                 → đợi 1.0 đến 1.5 giây
+Lần 3: 200                 → trả kết quả
+```
+
+Nếu lần 3 vẫn lỗi tạm thời: `CONNECTOR_UNAVAILABLE`, "Gmail did not answer. Try again later". Mã 404 thì không thử lại, và thành `NOT_FOUND` ngay.
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `GoogleAccessTokens`, `GoogleConnectionService`, thư viện Google API, cài đặt `app.google.read-limit` và `app.google.retry-delay`.
+- Uses: `Backoff` (tính thời gian chờ, đọc `Retry-After`), `GoogleAccessTokens`, `GoogleConnectionService`, thư viện Google API, cài đặt `app.google.read-limit` và `app.google.retry-delay`.
 - Called by: `GmailConnector`, `CalendarConnector`.
 - Collaborates with: `ConnectorException`, `SourceType`, `OAuthCredential`.
 

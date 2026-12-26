@@ -19,6 +19,14 @@
 |---|---|
 | Constructor | Đặt thông báo |
 
+### Example (Ví dụ)
+
+```text
+Lần 1: { "skill": "email-brief" } → không có Skill này, model được sửa một lần
+Lần 2: { "skill": "brief" }       → vẫn không có
+→ InvalidSkillChoiceException: The model did not name an existing Skill
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `RuntimeException`.

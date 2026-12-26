@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["keywords", "sender", "from", "to", "unread_only", "max_results"],
+  "properties": {
+    "keywords": { "type": "string", "description": "Words of the topic, or none" },
+    "sender": { "type": "string", "description": "Name or address, or none" },
+    "from": { "type": "string", "description": "Start as ISO 8601 with offset, or none" },
+    "to": { "type": "string", "description": "End as ISO 8601 with offset, or none" },
+    "unread_only": { "type": "boolean" },
+    "max_results": { "type": "integer", "description": "1 to 20" }
+  }
+}

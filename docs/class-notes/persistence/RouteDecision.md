@@ -22,6 +22,14 @@
 | `getSelectedPattern()` | Code đã chọn |
 | `getReason()` | Lý do do code viết |
 
+### Example (Ví dụ)
+
+| run_id | recommended_pattern | selected_pattern | workflow | confidence | reason |
+|---|---|---|---|---:|---|
+| `6f1c…` | `DIRECT_TOOL` | `CLARIFY` | `null` | 0.5 | Confidence 0.5 is below 0.7 |
+
+Dòng này cho thấy model đề xuất một cách, còn code chọn cách khác.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: JPA, `RoutePattern`.

@@ -24,6 +24,12 @@ public class ConnectorException extends RuntimeException {
 		this.source = source;
 	}
 
+	/** The user is not connected, or did not allow this source. */
+	public static ConnectorException notAllowed(SourceType source) {
+		return new ConnectorException(Code.PERMISSION_DENIED, source,
+				source.label() + " may not be read. Sign in with Google again and allow the access");
+	}
+
 	public Code getCode() {
 		return code;
 	}

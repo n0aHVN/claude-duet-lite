@@ -87,7 +87,7 @@ class SkillSelectorTests {
 	@Test
 	void passesOnAFailedCall() {
 		SkillSelector selector = new SkillSelector((messages, name, schema) -> {
-			throw new ModelException(Reason.UNAVAILABLE, "No answer");
+			throw new ModelException(Reason.REJECTED, "No answer");
 		}, library);
 
 		assertThatExceptionOfType(ModelException.class)

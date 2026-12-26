@@ -11,7 +11,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/connection` | Session and Google access state | Built |
 | `POST /api/session/sign-out` | End this browser session | Built |
 | `DELETE /api/connection` | Disconnect Google, end all sessions | Built |
-| `POST /api/runs` `{ "request": "...", "previousRunId": null }` | Start a run, or answer a question from an earlier one ([contract](../specs/002-prompts-routing/contracts/rest-api.md)). `route` is null when the model failed before a path was chosen | Built; workflow, agent and tool paths answer `PATTERN_NOT_AVAILABLE` until CDL-15 and CDL-16 |
+| `POST /api/runs` `{ "request": "...", "previousRunId": null }` | Start a run, or answer a question from an earlier one ([contract](../specs/002-prompts-routing/contracts/rest-api.md)). `route` is null when the model failed before a path was chosen | Built; workflow and agent paths answer `PATTERN_NOT_AVAILABLE` until CDL-15, CDL-16 and CDL-21 |
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
 | `GET /api/runs/{id}/evidence/{sourceId}` | Source excerpt | Planned (CDL-18) |
@@ -20,7 +20,9 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `POST /api/runs/{id}/feedback` | Rate a result | Planned (CDL-35) |
 | `GET /api/costs` | Cost per run and per day | Planned (CDL-35) |
 | `GET /api/memory`, `PUT` or `DELETE /api/memory/{id}` | View, edit, delete remembered senders | Planned (CDL-37) |
-| `GET` or `POST /api/documents`, `DELETE /api/documents/{id}` | List, upload, delete documents | Planned (CDL-39) |
+| `GET /api/messages` | Messages that the app started, for the chat page | Planned (CDL-47) |
+| `POST /api/messages/{runId}/read` | Mark a message as read | Planned (CDL-47) |
+| `GET` or `POST /api/documents`, `DELETE /api/documents/{id}` | List, upload, delete documents | Idea (CDL-39) |
 
 ## MCP tools
 | Tool | Input | Permission |
@@ -30,14 +32,32 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `calendar_list_events` | from, to, max_results | ALLOW |
 | `gmail_create_draft` | to, subject, body | ASK |
 | `calendar_create_event` (CDL-29) | title, start, end, time zone, location, description | ASK |
-| `docs_search` (CDL-30) | query, max_results | ALLOW |
+| `docs_search` (idea, CDL-30) | query, max_results | ALLOW |
 | `memory_save_sender` (CDL-37) | sender, note | ASK |
+| `day_review_list` (idea, CDL-48) | from, to | ALLOW |
 
-All tools are planned. No tool sends or deletes email, or changes or deletes events. The only calendar write is creating an approved event.
+The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md); the others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool sends or deletes email, or changes or deletes events. The only calendar write is creating an approved event.
 Writes carry an idempotency key of run and step.
 
 ## Run statuses
 `COMPLETED`, `PARTIAL`, `WAITING_APPROVAL`, `FAILED`, `LIMIT_REACHED`.
+
+`POST /api/runs` explains the end of a run in `stopReason`. When the model gives no answer:
+
+| `status` | `stopReason` | Meaning |
+|---|---|---|
+| `FAILED` | `MODEL_FAILED` | Every allowed try failed, the failure is not temporary, or the model is paused; `reply` says which |
+| `LIMIT_REACHED` | `OUT_OF_TIME` | The next model call might not end within the time of the run, so it was not started |
+
+A simple lookup (`DIRECT_TOOL`) ends in one of these ways:
+
+| `status` | `stopReason` | Meaning |
+|---|---|---|
+| `COMPLETED` | `ANSWERED` | `reply` holds the answer and its sources |
+| `COMPLETED` | `NOT_FOUND` | Nothing matched, or nothing that was read answers the question; `reply` names the period |
+| `FAILED` | `RETRIEVAL_FAILED` | The source could not be read, or its permission is missing |
+| `FAILED` | `INSUFFICIENT_EVIDENCE` | Two answers in a row had no valid source; none is shown |
+| `FAILED` | `INVALID_ARGUMENTS` | The model proposed wrong search values twice; nothing was read |
 
 ## Evidence outcomes
 `UNKNOWN`, `NOT_FOUND`, `INSUFFICIENT_EVIDENCE`, `RETRIEVAL_FAILED`.

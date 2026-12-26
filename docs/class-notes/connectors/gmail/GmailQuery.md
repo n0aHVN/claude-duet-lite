@@ -24,10 +24,21 @@
 | `words()` | Tách từ và bỏ mọi loại dấu ngoặc kép |
 | `toString()` | Không hiện chữ tìm kiếm |
 
+### Example (Ví dụ)
+
+Lúc `2026-12-25T01:30:00Z`:
+
+| Tham số | `text()` |
+|---|---|
+| keywords `Alpha budget`, sender `lan@example.com`, chỉ thư chưa đọc | `"Alpha" "budget" from:"lan@example.com" after:1797557400 is:unread -in:spam -in:trash` |
+| keywords `from:boss "x"` | `"from:boss" "x" after:1797557400 -in:spam -in:trash` |
+
+Dòng thứ hai cho thấy `from:boss` chỉ còn là chữ thường, không phải lệnh tìm kiếm của Gmail. `1797557400` là 7 ngày trước đó.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ConnectorException`, `SourceType`.
-- Called by: `GmailConnector.search()` dùng `text()`; hiện chỉ test tạo nó.
+- Called by: `McpServerConfig` tạo nó, `GmailConnector.search()` dùng `text()`; `DirectLookup` dùng nó để kiểm tra giá trị tìm kiếm.
 - Collaborates with: Gmail search.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

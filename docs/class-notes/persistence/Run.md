@@ -25,6 +25,18 @@
 | `getStopReason()` | Mã lý do, ví dụ `CLARIFICATION_ASKED` |
 | `getPreviousRunId()` | Run có câu hỏi mà yêu cầu này trả lời |
 
+### Example (Ví dụ)
+
+| Cột | Khi vừa tạo | Sau `end(COMPLETED, "ANSWERED", …)` |
+|---|---|---|
+| `request` | What is my latest email | không đổi |
+| `status` | `null` | `COMPLETED` |
+| `stop_reason` | `null` | `ANSWERED` |
+| `reply` | `null` | Your latest email is from Lan … |
+| `finished_at` | `null` | 2026-12-25 08:30:05 |
+
+Gọi `end()` lần thứ hai thì lỗi `The run has already ended`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: JPA.

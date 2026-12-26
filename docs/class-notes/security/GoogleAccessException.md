@@ -19,6 +19,13 @@
 |---|---|
 | `getReason()` | Trả lý do |
 
+### Example (Ví dụ)
+
+| Lý do | Khi nào | Việc cần làm |
+|---|---|---|
+| `REAUTH_REQUIRED` | Người dùng đã hủy quyền ở trang của Google | Đăng nhập lại |
+| `UNAVAILABLE` | Google trả 503 | Thử lại sau |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `RuntimeException`.

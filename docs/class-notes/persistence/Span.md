@@ -23,6 +23,17 @@
 | `getOutcome()`, `getErrorCode()` | Kết quả của bước |
 | `getDecision()` | Quyết định quyền; hiện luôn `null` |
 
+### Example (Ví dụ)
+
+Các span của "What is my latest email":
+
+| type | name | decision | outcome | duration_ms |
+|---|---|---|---|---:|
+| `MODEL_CALL` | `request-analysis` | `null` | `VALID` | 1782 |
+| `MODEL_CALL` | `lookup-arguments` | `null` | `VALID` | 585 |
+| `TOOL` | `gmail_search_messages` | `ALLOW` | `OK` | 1458 |
+| `MODEL_CALL` | `lookup-answer` | `null` | `VALID` | 826 |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: JPA, kiểu JSON của Hibernate.
@@ -39,7 +50,7 @@
 
 - Business rules: không bao giờ chứa khóa, chữ của email hoặc chữ của lịch.
 - Design patterns: nhật ký chỉ ghi thêm (append-only audit log).
-- Things to be careful about: class không tự làm sạch dữ liệu; người tạo span phải làm. `decision` dành cho lúc gọi tool, chưa được dùng.
+- Things to be careful about: class không tự làm sạch dữ liệu; người tạo span phải làm. `decision` chỉ có ở span gọi tool (`ALLOW` hoặc `DENY`, do `AuditTrail` ghi); các span khác để trống.
 
 ## 7. My Understanding
 

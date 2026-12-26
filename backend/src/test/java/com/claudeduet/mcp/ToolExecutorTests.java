@@ -1,0 +1,295 @@
+package com.claudeduet.mcp;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+import com.claudeduet.persistence.Run;
+import com.claudeduet.persistence.RunRepository;
+import com.claudeduet.persistence.Span;
+import com.claudeduet.persistence.Span.Decision;
+import com.claudeduet.persistence.SpanRepository;
+import com.claudeduet.security.GoogleConnectionService;
+import com.claudeduet.support.FakeGoogle;
+import com.claudeduet.support.FakeGoogle.Failure;
+import com.claudeduet.support.IntegrationTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+@ExtendWith(OutputCaptureExtension.class)
+class ToolExecutorTests extends IntegrationTest {
+
+	private static final String SEARCH = "gmail_search_messages";
+
+	private static final String OPEN = "gmail_get_message";
+
+	private static final String EVENTS = "calendar_list_events";
+
+	private static final String LAN = "Lan Tran <lan@example.com>";
+
+	@Autowired
+	private ToolExecutor executor;
+
+	@Autowired
+	private RunRepository runs;
+
+	@Autowired
+	private SpanRepository spans;
+
+	@Autowired
+	private GoogleConnectionService connections;
+
+	private UUID user;
+
+	private UUID run;
+
+	@BeforeEach
+	void connect() {
+		signIn(FakeGoogle.ALL_SCOPES);
+	}
+
+	private void signIn(List<String> scopes) {
+		browser.signIn(FakeGoogle.ANNA, scopes, "refresh-anna");
+		user = jdbc.queryForObject("SELECT id FROM app_user", UUID.class);
+		run = runs.save(new Run(user, "What is new?")).getId();
+	}
+
+	private Span onlySpan() {
+		List<Span> found = spans.findByRunIdOrderByCreatedAt(run);
+		assertThat(found).hasSize(1);
+		return found.getFirst();
+	}
+
+	private void addMail() {
+		google.addMessage("a1", LAN, "Private subject", List.of("INBOX"), FakeGoogle.part("text/plain", "Private body"));
+	}
+
+	@Test
+	void searchReturnsEvidenceAndRecordsTheCallWithoutPrivateValues() {
+		addMail();
+
+		ToolResult result = executor.call(run, SEARCH, Map.of("keywords", "privateword", "sender", "lan@example.com",
+				"from", "2026-12-20T00:00:00+07:00", "unread_only", true, "max_results", 5));
+
+		assertThat(result.error()).isFalse();
+		assertThat(result.content().path("status").asString()).isEqualTo("OK");
+		assertThat(result.content().path("records").path(0).path("source_id").asString()).isEqualTo("gmail:a1");
+		Span span = onlySpan();
+		assertThat(span.getName()).isEqualTo(SEARCH);
+		assertThat(span.getDecision()).isEqualTo(Decision.ALLOW);
+		assertThat(span.getOutcome()).isEqualTo("OK");
+		assertThat(span.getErrorCode()).isNull();
+		assertThat(span.getSanitizedArgs()).isEqualTo(Map.of("keywords", Map.of("length", 11), "sender",
+				Map.of("length", 15), "from", "2026-12-20T00:00:00+07:00", "unread_only", true, "max_results", 5));
+	}
+
+	@Test
+	void opensAMessageAndHidesItsId() {
+		addMail();
+
+		ToolResult result = executor.call(run, OPEN, Map.of("message_id", "a1"));
+
+		assertThat(result.content().path("records").path(0).path("excerpt").asString()).isEqualTo("Private body");
+		assertThat(onlySpan().getSanitizedArgs()).isEqualTo(Map.of("message_id", Map.of("length", 2)));
+	}
+
+	@Test
+	void listsEvents() {
+		google.events.add(Map.of("id", "e1", "summary", "Alpha sync", "start",
+				Map.of("dateTime", "2026-12-24T10:00:00+07:00"), "end", Map.of("dateTime", "2026-12-24T10:30:00+07:00")));
+
+		ToolResult result = executor.call(run, EVENTS, Map.of());
+
+		assertThat(result.content().path("records").path(0).path("metadata").path("title").asString())
+			.isEqualTo("Alpha sync");
+		assertThat(onlySpan().getSanitizedArgs()).isEmpty();
+	}
+
+	@Test
+	void nothingFoundIsNotAnError() {
+		ToolResult result = executor.call(run, SEARCH, Map.of());
+
+		assertThat(result.error()).isFalse();
+		assertThat(onlySpan().getOutcome()).isEqualTo("EMPTY");
+	}
+
+	static List<Arguments> wrongArguments() {
+		return List.of(arguments(SEARCH, Map.of("max_results", 21), "max_results"),
+				arguments(SEARCH, Map.of("max_results", 0), "max_results"),
+				arguments(SEARCH, Map.of("max_results", "secretvalue"), "max_results"),
+				arguments(SEARCH, Map.of("keywords", ""), "keywords"),
+				arguments(SEARCH, Map.of("keywords", "secretvalue".repeat(20)), "keywords"),
+				arguments(SEARCH, Map.of("from", "secretvalue"), "from"),
+				arguments(SEARCH, Map.of("from", "2026-12-24"), "from"),
+				arguments(SEARCH, Map.of("to", "2026-12-24T10:00:00"), "to"),
+				arguments(SEARCH, Map.of("secretvalue", "x"), "keywords, sender, from, to, unread_only, max_results"),
+				arguments(OPEN, Map.of(), "message_id"),
+				arguments(OPEN, Map.of("message_id", "../secretvalue"), "message_id"),
+				arguments(EVENTS, Map.of("max_results", 2.5), "max_results"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("wrongArguments")
+	void refusesWrongArgumentsBeforeAnyCall(String tool, Map<String, Object> arguments, String named) {
+		ToolResult result = executor.call(run, tool, arguments);
+
+		assertThat(result.errorCode()).isEqualTo("INVALID_ARGUMENTS");
+		assertThat(result.content().path("message").asString()).contains(named).doesNotContain("secretvalue");
+		assertThat(result.content().path("retryable").asBoolean()).isFalse();
+		assertThat(google.reads).isEmpty();
+		Span span = onlySpan();
+		assertThat(span.getDecision()).isEqualTo(Decision.DENY);
+		assertThat(span.getErrorCode()).isEqualTo("INVALID_ARGUMENTS");
+		assertThat(String.valueOf(span.getSanitizedArgs())).doesNotContain("secretvalue");
+	}
+
+	@ParameterizedTest
+	@MethodSource
+	void refusesDatesInTheWrongOrder(String tool) {
+		ToolResult result = executor.call(run, tool,
+				Map.of("from", "2026-12-24T10:00:00+07:00", "to", "2026-12-23T10:00:00+07:00"));
+
+		assertThat(result.errorCode()).isEqualTo("INVALID_ARGUMENTS");
+		assertThat(result.content().path("message").asString()).isEqualTo("from must be before to");
+		assertThat(google.reads).isEmpty();
+	}
+
+	static List<String> refusesDatesInTheWrongOrder() {
+		return List.of(SEARCH, EVENTS);
+	}
+
+	@ParameterizedTest
+	@MethodSource
+	void refusesToolsThatAreNotRegistered(String tool) {
+		ToolResult result = executor.call(run, tool, Map.of("to", "ben@example.com"));
+
+		assertThat(result.errorCode()).isEqualTo("INVALID_TOOL");
+		assertThat(google.reads).isEmpty();
+		Span span = onlySpan();
+		assertThat(span.getDecision()).isEqualTo(Decision.DENY);
+		assertThat(span.getName()).isEqualTo("unknown_tool");
+		assertThat(span.getSanitizedArgs()).isEqualTo(Map.of("unknown_arguments", 1));
+	}
+
+	static List<String> refusesToolsThatAreNotRegistered() {
+		return List.of("gmail_send_message", "calendar_delete_event", "my password is secretvalue", "");
+	}
+
+	@Test
+	void hidesAPrivateValueOfTheWrongType() {
+		executor.call(run, SEARCH, Map.of("keywords", 84901234567L, "max_results", "secretvalue"));
+
+		assertThat(onlySpan().getSanitizedArgs())
+			.isEqualTo(Map.of("keywords", Map.of("length", 11), "max_results", Map.of("length", 11)));
+	}
+
+	@Test
+	void aMissingPermissionStopsOnlyItsOwnSource() {
+		browser.sendWithCsrf("DELETE", "/api/connection");
+		signIn(List.of("openid", "email", "profile", FakeGoogle.GMAIL));
+
+		ToolResult events = executor.call(run, EVENTS, Map.of());
+
+		assertThat(events.errorCode()).isEqualTo("PERMISSION_DENIED");
+		assertThat(events.content().path("source").asString()).isEqualTo("CALENDAR");
+		assertThat(google.reads).isEmpty();
+		assertThat(onlySpan().getDecision()).isEqualTo(Decision.DENY);
+		assertThat(executor.call(run, SEARCH, Map.of()).error()).isFalse();
+	}
+
+	@Test
+	void nothingIsReadAfterDisconnecting() {
+		connections.disconnect(user);
+
+		assertThat(executor.call(run, SEARCH, Map.of()).errorCode()).isEqualTo("PERMISSION_DENIED");
+		assertThat(google.reads).isEmpty();
+	}
+
+	@Test
+	void anotherUserCannotUseTheConnection() {
+		UUID other = UUID.randomUUID();
+		jdbc.update("INSERT INTO app_user (id, google_subject, email, created_at) VALUES (?, 'x', 'x@example.com', now())",
+				other);
+		run = runs.save(new Run(other, "Read the mail of Anna")).getId();
+
+		assertThat(executor.call(run, SEARCH, Map.of()).errorCode()).isEqualTo("PERMISSION_DENIED");
+		assertThat(google.reads).isEmpty();
+	}
+
+	@Test
+	void aRunThatHasEndedCallsNothing() {
+		Run ended = runs.findById(run).orElseThrow();
+		ended.end(Run.Status.COMPLETED, null, "Done");
+		runs.save(ended);
+
+		assertThat(executor.call(run, SEARCH, Map.of()).errorCode()).isEqualTo("PERMISSION_DENIED");
+		assertThat(google.reads).isEmpty();
+		assertThat(onlySpan().getDecision()).isEqualTo(Decision.DENY);
+	}
+
+	@Test
+	void anUnknownRunCallsNothing() {
+		assertThatIllegalArgumentException().isThrownBy(() -> executor.call(UUID.randomUUID(), SEARCH, Map.of()));
+		assertThat(google.reads).isEmpty();
+	}
+
+	@Test
+	void onlyTheConnectorTriesAgain() {
+		for (int i = 0; i < 9; i++) {
+			google.readFailures.add(new Failure(503, "backendError", null));
+		}
+
+		ToolResult result = executor.call(run, SEARCH, Map.of());
+
+		assertThat(result.errorCode()).isEqualTo("CONNECTOR_UNAVAILABLE");
+		assertThat(result.content().path("retryable").asBoolean()).isTrue();
+		assertThat(google.reads).as("one request and two retries").hasSize(3);
+		Span span = onlySpan();
+		assertThat(span.getDecision()).isEqualTo(Decision.ALLOW);
+		assertThat(span.getOutcome()).isEqualTo("ERROR");
+		assertThat(span.getErrorCode()).isEqualTo("CONNECTOR_UNAVAILABLE");
+	}
+
+	@Test
+	void twoCallsAtTheSameTimeKeepTheirOwnResults() {
+		addMail();
+
+		CompletableFuture<ToolResult> good = CompletableFuture
+			.supplyAsync(() -> executor.call(run, OPEN, Map.of("message_id", "a1")));
+		CompletableFuture<ToolResult> bad = CompletableFuture
+			.supplyAsync(() -> executor.call(run, OPEN, Map.of("message_id", "zz")));
+
+		assertThat(good.join().content().path("records").path(0).path("provider_id").asString()).isEqualTo("a1");
+		assertThat(bad.join().errorCode()).isEqualTo("NOT_FOUND");
+		assertThat(spans.findByRunIdOrderByCreatedAt(run)).extracting(Span::getOutcome)
+			.containsExactlyInAnyOrder("OK", "ERROR");
+	}
+
+	@Test
+	void writesNoContentAndNoSecretToTheLogOrTheDatabase(CapturedOutput output) {
+		addMail();
+		ToolResult result = executor.call(run, OPEN, Map.of("message_id", "a1"));
+		executor.call(run, SEARCH, Map.of("keywords", "privateword", "from", Instant.now().toString()));
+		executor.call(run, SEARCH, Map.of("max_results", "privateword"));
+
+		String saved = jdbc.queryForList("SELECT * FROM span").toString();
+		assertThat(saved).doesNotContain("privateword", "Private", "lan@example.com");
+		assertThat(output.getAll()).doesNotContain("privateword", "Private subject", "Private body")
+			.doesNotContain(google.issuedTokens.toArray(String[]::new));
+		assertThat(result.toString()).doesNotContain("Private");
+	}
+
+}

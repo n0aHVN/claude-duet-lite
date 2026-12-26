@@ -23,6 +23,31 @@
 | `status()` | `ok` hoặc `cannot_extract` |
 | `meeting()` | Cuộc họp; `announced` cho biết email có báo họp không |
 
+### Example (Ví dụ)
+
+Kết quả cho email "Alpha review moved" của Lan:
+
+```json
+{
+  "evidence_quote": "We start at 10:30 instead",
+  "status": "ok",
+  "reason": "The time changed",
+  "priority": "normal",
+  "summary": "The Alpha review starts at 10:30",
+  "action": "Update the calendar",
+  "meeting": {
+    "announced": true,
+    "title": "Alpha review",
+    "date": "2026-12-28",
+    "start_time": "10:30",
+    "end_time": "unknown",
+    "time_zone": "Asia/Ho_Chi_Minh"
+  }
+}
+```
+
+Email không nói giờ kết thúc, nên `end_time` là `"unknown"` chứ không đoán.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: Jackson (snake_case).

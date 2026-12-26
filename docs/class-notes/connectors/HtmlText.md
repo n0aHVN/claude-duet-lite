@@ -23,6 +23,15 @@
 | `startsTag()` | Phân biệt thẻ với dấu `<` thường |
 | `end()` | Tìm chỗ kết thúc thẻ hoặc cả phần tử |
 
+### Example (Ví dụ)
+
+```text
+Vào: <style>p{}</style><p>Hi&nbsp;Lan,</p><p>1 < 2 &amp; 3</p><!-- x -->
+Ra:    Hi Lan,  1 < 2 & 3
+```
+
+Nội dung của `<style>` và ghi chú bị bỏ. Dấu `<` trong `1 < 2` không phải là thẻ nên được giữ.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `HtmlUtils` của Spring.

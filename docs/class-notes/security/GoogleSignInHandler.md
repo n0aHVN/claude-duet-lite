@@ -25,6 +25,15 @@
 | `replaceGoogleLogin()` | Ghi đè object của Google (có ID token) bằng `SessionUser` |
 | `reject()` | Xóa ngữ cảnh, hủy session, báo lỗi |
 
+### Example (Ví dụ)
+
+| Chuyện xảy ra ở Google | Trình duyệt được đưa về |
+|---|---|
+| Đăng nhập thành công | `http://localhost:3000/` |
+| Người dùng bấm hủy | `http://localhost:3000/?error=access_denied` |
+| Đã có tài khoản khác đang kết nối | `http://localhost:3000/?error=account_mismatch` |
+| Lỗi khác | `http://localhost:3000/?error=sign_in_failed` |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `GoogleConnectionService`, `RequestAuthorizedClients`, `SessionUser`, cài đặt `app.frontend-url`.

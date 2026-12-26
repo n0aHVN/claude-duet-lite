@@ -20,6 +20,15 @@
 | `from()`, `subject()`, `body()` | Nội dung |
 | `receivedAt()` | Thời điểm nhận, theo múi giờ của người dùng |
 
+### Example (Ví dụ)
+
+```text
+Email(from       = "Lan Tran <lan@example.com>",
+      subject    = "Alpha review moved",
+      body       = "The Alpha review on Monday 28 December cannot start at 09:00. We start at 10:30 instead.",
+      receivedAt = 2026-12-24T08:30+07:00[Asia/Ho_Chi_Minh])
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ZonedDateTime`.

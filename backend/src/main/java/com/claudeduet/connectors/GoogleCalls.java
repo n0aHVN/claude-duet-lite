@@ -3,18 +3,14 @@ package com.claudeduet.connectors;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 
+import com.claudeduet.common.Backoff;
 import com.claudeduet.connectors.ConnectorException.Code;
 import com.claudeduet.persistence.OAuthCredential;
-import com.claudeduet.persistence.OAuthCredential.Status;
 import com.claudeduet.security.GoogleAccessException;
 import com.claudeduet.security.GoogleAccessException.Reason;
 import com.claudeduet.security.GoogleAccessTokens;
@@ -50,14 +46,14 @@ public class GoogleCalls {
 
 	private final Duration limit;
 
-	private final Duration retryDelay;
+	private final Backoff backoff;
 
 	public GoogleCalls(GoogleAccessTokens tokens, GoogleConnectionService connections,
 			@Value("${app.google.read-limit}") Duration limit, @Value("${app.google.retry-delay}") Duration retryDelay) {
 		this.tokens = tokens;
 		this.connections = connections;
 		this.limit = limit;
-		this.retryDelay = retryDelay;
+		this.backoff = new Backoff(retryDelay);
 	}
 
 	/**
@@ -68,21 +64,13 @@ public class GoogleCalls {
 		Instant connectedAt = connection(userId, source, scope).getConnectedAt();
 		T result = reader.apply(new Session(userId, source));
 		if (!connection(userId, source, scope).getConnectedAt().equals(connectedAt)) {
-			throw notAllowed(source);
+			throw ConnectorException.notAllowed(source);
 		}
 		return result;
 	}
 
 	private OAuthCredential connection(UUID userId, SourceType source, String scope) {
-		return connections.find(userId)
-			.filter(connection -> connection.getStatus() == Status.ACTIVE)
-			.filter(connection -> connection.getGrantedScopes().contains(scope))
-			.orElseThrow(() -> notAllowed(source));
-	}
-
-	private static ConnectorException notAllowed(SourceType source) {
-		return new ConnectorException(Code.PERMISSION_DENIED, source,
-				source.label() + " may not be read. Sign in with Google again and allow the access");
+		return connections.findUsable(userId, scope).orElseThrow(() -> ConnectorException.notAllowed(source));
 	}
 
 	/** The requests of one read. */
@@ -110,14 +98,14 @@ public class GoogleCalls {
 				}
 				catch (GoogleAccessException ex) {
 					if (ex.getReason() == Reason.REAUTH_REQUIRED) {
-						throw notAllowed(source);
+						throw ConnectorException.notAllowed(source);
 					}
 				}
 				catch (HttpResponseException ex) {
 					if (!temporary(ex)) {
 						throw permanent(ex.getStatusCode());
 					}
-					wait = retryAfter(ex.getHeaders().getRetryAfter());
+					wait = Backoff.retryAfter(ex.getHeaders().getRetryAfter());
 				}
 				catch (IOException ex) {
 					// Time limit or connection problem: try again
@@ -149,9 +137,8 @@ public class GoogleCalls {
 			if (retries == MAX_RETRIES) {
 				throw unavailable();
 			}
-			long delay = retryDelay.toMillis() << retries++;
-			Duration wait = (wanted != null) ? wanted
-					: Duration.ofMillis(delay + ThreadLocalRandom.current().nextLong(delay / 2 + 1));
+			Duration delay = backoff.delay(retries++);
+			Duration wait = (wanted != null) ? wanted : delay;
 			if (Instant.now().plus(wait).isAfter(deadline)) {
 				throw unavailable();
 			}
@@ -166,7 +153,7 @@ public class GoogleCalls {
 
 		private ConnectorException permanent(int status) {
 			return switch (status) {
-				case 401, 403 -> notAllowed(source);
+				case 401, 403 -> ConnectorException.notAllowed(source);
 				case 404 -> new ConnectorException(Code.NOT_FOUND, source, source.label() + " has no such entry");
 				default -> new ConnectorException(Code.INVALID_ARGUMENTS, source,
 						source.label() + " did not accept the request (" + status + ")");
@@ -193,21 +180,6 @@ public class GoogleCalls {
 		}
 		catch (JacksonException ex) {
 			return false;
-		}
-	}
-
-	/** Seconds or a date; null when there is no usable value. */
-	private static Duration retryAfter(String value) {
-		if (value == null) {
-			return null;
-		}
-		try {
-			Duration wait = value.matches("\\d{1,6}") ? Duration.ofSeconds(Long.parseLong(value)) : Duration
-				.between(Instant.now(), ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant());
-			return wait.isNegative() ? Duration.ZERO : wait;
-		}
-		catch (DateTimeParseException ex) {
-			return null;
 		}
 	}
 

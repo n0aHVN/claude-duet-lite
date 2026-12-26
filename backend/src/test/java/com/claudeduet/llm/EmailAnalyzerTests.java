@@ -60,11 +60,12 @@ class EmailAnalyzerTests {
 		assertThat(requests).hasSize(2);
 	}
 
+	/** Temporary failures are in {@link CheckedCallTests}. */
 	@Test
-	void doesNotRepeatAFailedCall() {
+	void doesNotRepeatARefusedCall() {
 		EmailAnalyzer analyzer = new EmailAnalyzer((messages, name, schema) -> {
 			requests.add(messages);
-			throw new ModelException(Reason.RATE_LIMITED, "Too many requests");
+			throw new ModelException(Reason.REFUSED, "The model refused to answer");
 		});
 
 		assertThatExceptionOfType(ModelException.class).isThrownBy(() -> analyzer.analyze(EMAIL, ModelCallListener.NONE));

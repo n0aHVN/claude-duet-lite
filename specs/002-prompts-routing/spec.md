@@ -110,8 +110,8 @@ selected pattern and the recorded reason with the expected ones.
 
 ### Edge Cases
 
-- The model is unavailable, too slow, refuses, or its answer is cut off: reported by cause; the call is
-  not repeated.
+- The model is unavailable, too slow, refuses, or its answer is cut off: reported by cause. Since CDL-45,
+  temporary failures are tried again first, see [spec 012](../012-reliable-model-calls/spec.md).
 - No access key or model is set: the application still starts, and a model call fails with a clear
   message.
 - A value for the prompt is missing or unexpected: it fails before any call is made.
@@ -138,8 +138,9 @@ selected pattern and the recorded reason with the expected ones.
 - **FR-004**: Each prompt MUST have a version, and the exact text used MUST be identifiable by a hash.
 - **FR-005**: Each model answer MUST pass three checks in order before use: readable form, agreed
   structure, business rules.
-- **FR-006**: An invalid answer MUST get at most one correction, with the exact errors. Failed, refused
-  and cut-off calls MUST NOT be repeated.
+- **FR-006**: An invalid answer MUST get at most one correction, with the exact errors. Refused
+  and cut-off calls MUST NOT be repeated. Temporary failures follow
+  [spec 012](../012-reliable-model-calls/spec.md) (changed by CDL-45).
 - **FR-007**: Prompt version, prompt hash, model and token counts MUST be recorded for each model call.
   For calls that belong to a run, they MUST be stored with the run.
 - **FR-008**: The access key, prompts and email text MUST NOT appear in logs or error messages. Saved

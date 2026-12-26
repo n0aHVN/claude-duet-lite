@@ -26,7 +26,7 @@ see [evaluation](../evaluation/README.md). The full list for later tickets: empt
 | Effort level | At least two levels; lowest that passes | CDL-34 |
 | Tool and argument accuracy | ≥20 labelled requests | CDL-34 |
 | pass@k and pass^k | At least 3 real runs per case | CDL-34 |
-| Retrieval | Recall@k; groundedness of answers | CDL-30 |
+| Retrieval | Recall@k; groundedness of answers | CDL-30 (idea, not measured) |
 | Automatic score against people | 30–50 briefs graded by hand, never by a model | CDL-38 |
 | Multi-agent benefit | Quality gain next to extra tokens | CDL-28 |
 
@@ -96,21 +96,74 @@ The set is small and was written together with the description, so 1.00 will pro
 | Built page in a browser with a stand-in backend: signed in and out, all problems, one request per press, markup shown as text, a reply after 25 seconds | Passed, 29 checks, run by a script that is not in the repository |
 | With the real backend and a real model | NOT RUN: the database was off; see the [quickstart](../specs/011-simple-chat/quickstart.md) |
 
-### CDL-10 Calendar read connector (2026-12-24, not finished)
+### CDL-44 Simple lookup (2026-12-25)
+| Check | Result |
+|---|---|
+| All backend tests | Passed, 553 tests with a fake model and a fake Google |
+| Whole runs over HTTP: latest email, meetings of today, an answered question of the app | Passed: one tool call each, with source lines |
+| Every other outcome: nothing found, Google fails, permission missing, invented source, wrong search values, no time left | Passed: each has its own reason and text |
+| An instruction in an email | Passed: one tool call, the other email is not read |
+| Email text, sender, question or search words in the log or trace | None found |
+| Email goes only to a provider that keeps no data | Passed, automated: the call asks for it, and fails if there is none |
+| Both prompts with the real model `upstage/solar-mini-4-5` and made-up entries, one run | 5 of 5: latest email, meetings of today in Vietnamese, emails of one person, an answer that is not there, a hidden instruction |
+| Real mailbox and calendar, by hand ([quickstart](../specs/013-simple-lookup/quickstart.md)) | Latest email and meetings of today: passed on 2026-12-26, one tool call each, no address or text in the trace. Question without a result: passed in the automated tests; the owner reports it as right by hand, but no such run is in the trace |
+
+Five questions are a check that the prompts work, not a measure of quality.
+
+### CDL-17 Lethal trifecta (2026-12-25)
+| Check | Result |
+|---|---|
+| Analysis of the three legs with the remaining risks | Written in [security](06-security.md) |
+| No tool or request that sends; exactly three read tools; the chat draws plain text | Passed, automated |
+| The other criteria of the ticket | Open, they need the agent (CDL-15) |
+
+### CDL-45 Reliable model calls (2026-12-25)
+| Check | Result |
+|---|---|
+| All backend tests | Passed, 517 tests with fake models |
+| Whole run over HTTP: 429, 429, then an answer | Passed: the run goes on, tries 1 to 3 are in the trace |
+| Whole run over HTTP: always 503 | Passed: 4 tries, then `FAILED`; the fifth failure in a row pauses the model and the next request is answered without a call; one trial call after the pause brings it back |
+| Too little time left for a call | Passed: `LIMIT_REACHED`, no call |
+| Each other failure (400, 401, 402, 404, refused, cut off, not configured) | Passed: one try |
+| Prompt, answer or key in the log or trace of a failed run | None found |
+| Reads from Google after moving the shared waiting code | Passed, no assertion changed |
+
+- **Not checked with the real provider:** a real 429 or 503 cannot be produced on purpose.
+- **Limits are starting values.** CDL-46 checks them against at least 20 real runs.
+
+### CDL-11 MCP tools (2026-12-25)
+| Check | Result |
+|---|---|
+| All backend tests | Passed, 452 tests, 43 of them new |
+| Tool list and schemas, every error code, wrong arguments and unknown tools never reach Google, no second retry, two calls at once | Passed, automated with a fake Google |
+| Caller without the secret, with a wrong one, or with only a browser session | Refused with `401`, automated |
+| One record per call, also refused ones, without search words, senders, message IDs or content | Passed, automated |
+| Only the three read requests exist in the compiled code (FR-012) | Passed, automated |
+| Same tests against a copy with five rules removed on purpose | 12 failures, so the tests notice |
+| Search for Google, OpenRouter and MCP credentials (SC-003): 417 source files, 144 logs, sessions, runs and records of the local database | None found; secrets files were not opened |
+| Live Gmail and Calendar reads again, straight through the connectors | Passed |
+| Live read through the MCP tools | NOT RUN: no run uses the tools before CDL-15 |
+| Real Google, manual checks 1, 2, 3, 5 and 6 of the [quickstart](../specs/001-connectors-mcp/quickstart.md) | Passed, reported by the owner. After check 5 the stored connection was gone and no session was signed in; Google's own list of connected apps was not reported this time |
+| Real Google: second account rejected (manual check 4) | Skipped, only one test account; passed in automated tests |
+| Stored token after signing in again | Unreadable bytes, status `ACTIVE`, both read permissions |
+
+Sample exchange with made-up data: [mcp-trace.json](evidence/mcp-trace.json).
+
+### CDL-10 Calendar read connector (2026-12-25)
 | Check | Result |
 |---|---|
 | All backend tests | Passed, 409 tests |
 | Whole-day, recurring, cancelled and other time zone events, missing fields, more than 20 attendees, empty range, limits, unfinished pages, missing Calendar permission while Gmail works | Passed, automated with a fake Calendar |
 | No event content or token in logs and messages | Passed, automated |
-| One live read of a connected calendar | NOT RUN: the owner starts it, see the [quickstart](../specs/001-connectors-mcp/quickstart.md) |
+| One live read of a connected calendar | Passed: 5 events |
 
-### CDL-9 Gmail read connector (2026-12-24, not finished)
+### CDL-9 Gmail read connector (2026-12-25)
 | Check | Result |
 |---|---|
 | All backend tests | Passed, 388 tests |
 | Search, open, limits, empty result, missing fields, Spam and Trash, retries, time limit, disconnect during a read | Passed, automated with a fake Gmail |
 | No email content, search text or token in logs and messages | Passed, automated |
-| One live read of a connected mailbox | NOT RUN: the owner starts it, see the [quickstart](../specs/001-connectors-mcp/quickstart.md) |
+| One live read of a connected mailbox | Passed: 3 emails found, 1 opened |
 
 ### CDL-43 Prompt injection evaluation (2026-12-24)
 | Check | Result |

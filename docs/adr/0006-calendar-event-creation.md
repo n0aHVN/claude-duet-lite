@@ -14,5 +14,6 @@ The event can be prepared automatically. The Daily Brief finds a meeting in an e
 - Differs from the original brief's permission matrix; this record is the reason. Constitution amended to 2.0.0.
 - Needs the wider `calendar.events` scope, requested only from CDL-29, so the user consents again then.
 - That scope also permits changes and deletion, so our code must prevent them and a test must prove it.
-- Estimated at 3 h, P1. It is third in the [cut order](../backlog.md#cut-order).
+- Estimated at 3 h, P1. It is fourth in the [cut order](../backlog.md#cut-order).
 - Emails are checked when the brief runs, not continuously.
+- Update 2026-12-26: CDL-51 (idea) would also prepare the event from the email watch and ask in the chat. The approval stays the same.

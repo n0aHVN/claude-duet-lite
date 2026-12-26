@@ -20,6 +20,13 @@
 |---|---|
 | `findByRunIdOrderByCreatedAt()` | Các bước của một run, cũ nhất trước |
 
+### Example (Ví dụ)
+
+```text
+findByRunIdOrderByCreatedAt(runId)
+→ [request-analysis, lookup-arguments, gmail_search_messages, lookup-answer]
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: Spring Data JPA, `Span`.

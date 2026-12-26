@@ -12,13 +12,13 @@
 
 ## 1. Executive Summary
 
-**Claude Duet Lite** is a lightweight, bounded personal-work assistant for Gmail, Google Calendar and a small set of project documents. It demonstrates how one application can select and combine **Workflow, Single Agent, and Multi-agent + Orchestrator** patterns under a shared, policy-enforcing Harness.
+**Claude Duet Lite** is a lightweight, bounded personal-work assistant for Gmail and Google Calendar. It demonstrates how one application can select and combine **Workflow, Single Agent, and Multi-agent + Orchestrator** patterns under a shared, policy-enforcing Harness.
 
 **Problem.** Planning a day means reading Gmail and Google Calendar by hand. Important messages get missed, meetings announced in emails may never reach the calendar, and assistants that summarize can invent facts or act without consent.
 
 **Approach.** A thin **Intent & Complexity Router** analyzes each request. The LLM returns a structured assessment and a recommended pattern; a deterministic **Backend Policy Engine** makes the final decision after checking registered workflows, task dependencies, permissions, worker availability and budgets. Every factual claim cites a source, and nothing is written to Google without the user's approval.
 
-The objective is not feature parity with Claude Duet or a production-grade platform. It is a small, reviewable system that shows the roadmap's architectural distinctions, covers every item of the training program's Definition of Done (DoD), and produces evidence against the **Evaluation Gateway Standard**.
+The objective is not feature parity with Claude Duet or a production-grade platform. It is a small, reviewable system that shows the roadmap's architectural distinctions, covers the training program's Definition of Done (DoD) except RAG (G9), which is postponed, and produces evidence against the **Evaluation Gateway Standard**.
 
 ### Engineering principles
 
@@ -68,7 +68,7 @@ An email says "Project Alpha meeting tomorrow at 10:00". When the brief runs, th
 4. Shows an approval card with the exact event and its source email.
 5. Creates the event once, after one approval.
 
-Everything up to the card is automatic. Text in an email can never skip the card, because anyone can send an email. The mailbox is checked when the brief runs, not continuously.
+Everything up to the card is automatic. Text in an email can never skip the card, because anyone can send an email. The mailbox is checked when the brief runs, not continuously; CDL-51 (idea) adds the same step to the email watch.
 
 ### 2.4 Supporting capabilities
 
@@ -80,14 +80,19 @@ Everything up to the card is automatic. Text in an email can never skip the card
 | Source inspection | Direct tool | Opens metadata and excerpt of a cited source | P0 |
 | Inbox and calendar review | Multi-agent + Orchestrator | Two workers analyze separately; findings are reconciled | P0 |
 | Draft reply | Single Agent + approval gate | Creates a Gmail draft only after approval; never sends | P0 |
-| Project document questions (RAG) | Single Agent + search tool | Answers from a few made-up documents and cites the passage | P0 |
+| Project document questions (RAG) | Single Agent + search tool | Answers from a few made-up documents and cites the passage | Idea |
 | Important senders | Harness memory | Remembers who matters; the user can view, edit and delete | P0 |
 | Resume a stopped run | Harness | Continues from the last finished step without repeating side effects | P0 |
 | Execution history and cost | Harness | Route, status, sources, tool calls, stop reason, cost per run and day | P0 |
 | Off switch and rollback | Harness | One setting stops all model calls; an earlier prompt version can be restored | P0 |
 | Event from an email | Workflow + approval gate | See section 2.3 | P1 |
 | Scheduled brief | Workflow | Local 08:00 trigger; manual start always works | P1 |
-| Document upload | Direct action | Upload, list and delete `.md` and `.txt` files up to 1 MB | P2 |
+| Email watch | Workflow | Writes in the chat at once about urgent email and every hour about the rest | P1 |
+| Reply to an app message | Same routing as a request | Uses the message as context; reads the email again | P1 |
+| Document upload | Direct action | Upload, list and delete `.md` and `.txt` files up to 1 MB | Idea |
+| End-of-day review | Workflow | Asks how today's calendar items went and sums up the day | Idea |
+| Rules for senders | Harness memory | Keeps a sender out of urgent messages or all reports | Idea |
+| Event from a new meeting email | Workflow, Skill, human approval | Asks in the chat at once, warns about a clash, creates after one click | Idea |
 
 ### 2.5 User stories and acceptance outcomes
 
@@ -136,7 +141,7 @@ As a user, I want a meeting announced in an email prepared as an event so that I
 - Acceptance: the event is created only after approval of its exact title, time, time zone, location and description.
 - Acceptance: no duplicates, no attendees or invitations, and no way to change or delete events.
 
-**US-09: Ask about project documents** (CDL-30)  
+**US-09: Ask about project documents** (CDL-30, idea)  
 As a user, I want answers about my project documents with their sources so that I can check them.
 
 - Acceptance: answers cite the passages used. If two versions conflict, both are named and the newer one wins.
@@ -148,10 +153,43 @@ As a user, I want the application to remember which senders matter to me so that
 - Acceptance: I can view, edit and delete entries; each has a source and a date.
 - Acceptance: email text alone cannot create an entry, and no other user can see mine.
 
-**US-11: Upload a document** (CDL-39, optional)  
+**US-11: Upload a document** (CDL-39, idea)  
 As a user, I want to upload a document and ask about it.
 
 - Acceptance: wrong type, oversized and empty files are rejected; instructions inside a file are treated as data.
+
+**US-12: Answer a simple lookup** (CDL-44)  
+As a user, I want a quick answer to a simple question about my email or calendar, such as "What is my latest email".
+
+- Acceptance: exactly one read of one source, and the answer names its source.
+- Acceptance: when nothing is found or the source fails, the application says so and does not guess.
+
+**US-13: Hear about urgent email at once** (CDL-47)  
+As a user, I want the app to message me in the chat at once about urgent email and every hour about the rest, so that I miss nothing important.
+
+- Acceptance: each email is reported once, with its source; without new email there is no message.
+- Acceptance: email is ranked by its content, not by its own claim to be urgent. Deleted email is left out.
+
+**US-14: Review my day** (CDL-48, idea)  
+As a user, I want the app to ask me at the end of the day how today's calendar items went and to sum up the day.
+
+- Acceptance: an item counts as done only when I say so; code counts the results, also for a question about a week.
+
+**US-15: Reply to a message from the app** (CDL-49)  
+As a user, I want to reply to a message that the app started, so that I can ask more about it.
+
+- Acceptance: the app knows which message I mean and reads the email again; permissions and approval stay the same.
+
+**US-16: Set rules for senders** (CDL-50, idea)  
+As a user, I want to keep a sender out of urgent messages or out of all reports.
+
+- Acceptance: a rule is saved only after I confirm the real address; email text cannot create one.
+
+**US-17: Turn a new meeting email into an event** (CDL-51, idea)  
+As a user, I want the app to ask me in the chat as soon as an email announces a meeting, and to tell me what it clashes with, so that one click adds it to my calendar.
+
+- Acceptance: the message names every event that overlaps, or says that the calendar could not be checked.
+- Acceptance: nothing is created until I press Create on the exact details.
 
 ### 2.6 Explicit non-goals
 
@@ -167,7 +205,7 @@ As a user, I want to upload a document and ask about it.
 
 ## 3. Roadmap Knowledge Applied
 
-The roadmap's layers are not a linear pipeline. This project composes them as **building blocks**, **runtime patterns** and **cross-cutting infrastructure**. The training program checks them through 64 DoD items in nine modules. The [knowledge guide](knowledge-guide.md) maps each item to its evidence and ticket.
+The roadmap's layers are not a linear pipeline. This project composes them as **building blocks**, **runtime patterns** and **cross-cutting infrastructure**. The training program checks them through 64 DoD items in nine modules. The [knowledge guide](roadmap/knowledge-guide.md) maps each item to its evidence and ticket.
 
 ### 3.1 Building blocks: what the model works with
 
@@ -177,7 +215,7 @@ The roadmap's layers are not a linear pipeline. This project composes them as **
 | Skills | `morning-brief` and `meeting-investigation`, found by metadata and loaded on demand | Valid `SKILL.md` files, loading trace, trigger precision and recall, version, changelog, release pull request |
 | Tool Calling / MCP | MCP server in the backend with narrow, typed Gmail, Calendar, document and memory tools | Tool schemas, protocol trace, tool-choice accuracy, denied-call trace |
 | Grounding / Evidence | Tool results become evidence records; claims carry source IDs; unsupported claims abstain | Citation-validation tests, groundedness and abstention report |
-| RAG | A few made-up Markdown documents, split by heading and found with PostgreSQL keyword search ([ADR 0008](adr/0008-small-document-rag.md)) | Recall@k, cited answers, a conflicting-versions case, a "not found" case |
+| RAG (idea, not scheduled) | A few made-up Markdown documents, split by heading and found with PostgreSQL keyword search ([ADR 0008](adr/0008-small-document-rag.md)) | Recall@k, cited answers, a conflicting-versions case, a "not found" case |
 
 **Skill boundary:** a Skill holds reusable instructions and resources. It does not perform Gmail or Calendar operations; MCP tools do, under application permissions.
 
@@ -236,7 +274,6 @@ flowchart TD
     CW --> MCP
     MCP --> GM[Gmail API]
     MCP --> GC[Google Calendar API]
-    MCP --> DOC[Project document search]
     WF --> EV[Evidence and output validation]
     AG --> EV
     ORCH --> EV
@@ -302,7 +339,7 @@ The model cannot select unregistered tools, skip workflow stages, raise its budg
 |---|---|---|
 | `gmail_search_messages`, `gmail_get_message` | Read email | `ALLOW` |
 | `calendar_list_events` | Read events | `ALLOW` |
-| `docs_search` | Search project documents | `ALLOW` |
+| `docs_search` (idea) | Search project documents | `ALLOW` |
 | `gmail_create_draft` | Create a draft | `ASK` |
 | `calendar_create_event` | Create an event without attendees | `ASK` |
 | `memory_save_sender` | Remember a sender | `ASK` |
@@ -350,7 +387,7 @@ Each worker has its own timeout and step limit. Worker output is untrusted: the 
 | Repeated runs | At least 3 runs per case | pass@k and pass^k |
 | Prompt and effort comparison | With and without few-shot examples; at least two effort levels | Quality, tokens and latency on the same set |
 | Routing, Skill and tool choice | Labelled cases with an expected answer | Accuracy, precision and recall, wrong cases, over-escalation |
-| Retrieval | Labelled document questions | Recall@k and groundedness |
+| Retrieval (idea) | Labelled document questions | Recall@k and groundedness |
 | Failure injection | Duplicate call, timeout or 429, bad output, injection, denial, worker failure | Failure traces and expected outcome |
 | Architecture comparison | Simple path vs two workers on the same tasks | Quality gain next to extra tokens, cost and latency |
 
@@ -414,9 +451,9 @@ A **Java modular-monolith backend** with a separate Next.js frontend.
 | Agent runtime | **Custom Java Harness** | Makes loops, budgets, permissions and tracing explicit ([ADR 0004](adr/0004-custom-java-harness.md)) | Planned |
 | Tools | **MCP Java SDK** | Server inside the backend over local Streamable HTTP | Planned |
 | Google APIs | **Google Java clients** | Gmail and Calendar with user consent | Planned |
-| Document search | **PostgreSQL full-text search** | Enough for a small set of documents; no vector database | Planned |
+| Document search | **PostgreSQL full-text search** | Enough for a small set of documents; no vector database | Idea |
 | Validation | **Jackson, Jakarta Validation** | Tool arguments, contracts and outputs | Planned for AI features |
-| Scheduling | **Spring Task Scheduling** | Local 08:00 trigger, not a durable scheduler | Planned |
+| Scheduling | **Spring Task Scheduling** | Local triggers for the 08:00 brief and the email watch, not a durable scheduler | Planned |
 | Testing | **JUnit 5, Mockito, Testcontainers** | Unit, integration and evaluation tests | In use |
 | Logs and metrics | **SLF4J, Logback, Actuator / Micrometer** | Structured logs, health and run correlation | Health endpoint built |
 | Local deployment | **Docker Compose** | PostgreSQL today; all services in CDL-27 | Partly built |
@@ -444,7 +481,7 @@ claude-duet-lite/
 │   │   ├── llm/                  # OpenRouter client
 │   │   ├── mcp/                  # MCP server, client and tools
 │   │   ├── connectors/           # gmail/ and calendar/
-│   │   ├── rag/                  # planned, CDL-30
+│   │   ├── rag/                  # idea, CDL-30
 │   │   ├── memory/               # planned, CDL-37
 │   │   ├── security/             # OAuth, encryption, approval
 │   │   ├── grounding/            # evidence and citation checks
@@ -464,15 +501,15 @@ claude-duet-lite/
 
 ## 8. 20-Day Implementation Plan
 
-**Capacity assumption:** one developer with AI coding assistance, about 70.5 hours over 20 days, or 3.5 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
+**Capacity assumption:** one developer with AI coding assistance, about 69.5 hours over 20 days, or 3.5 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
 
 | Sprint | Focus | Dates | Hours |
 |---|---|---|---:|
 | S1 | Prompt and Skill | to 27/12 | 13 |
 | S2 | Tools, agent and daily brief | 28/12–01/01 | 21 |
 | S3 | Approval, memory and multi-agent | 02/01–06/01 | 19 |
-| S4 | RAG, operations and hardening | 07/01–10/01 | 14.5 |
-| S5 | Document upload and final evaluation | 11/01–12/01 | 7 |
+| S4 | Email watch, operations and hardening | 07/01–10/01 | 14.5 |
+| S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
 
 | Day | Date | Focus | Tickets | Definition of done / artifact |
 |---:|---|---|---|---|
@@ -490,11 +527,11 @@ claude-duet-lite/
 | **12** | 04/01 | Event from email; memory | CDL-29, 37 | Email to approved event; senders can be viewed, edited and deleted |
 | **13** | 05/01 | Two workers | CDL-21, 22 | Workers run concurrently with separate limits |
 | **14** | 06/01 | Orchestrator; brief scoring | CDL-23, 32 | Reconciled review; one bounded revision |
-| **15** | 07/01 | RAG started; hand grading started | CDL-30, 38 | Documents split and searchable |
-| **16** | 08/01 | RAG finished; off switch, rollback, cost | CDL-30, 35, 36 | Recall@k; rollback log; parallel-session log |
+| **15** | 07/01 | Email watch started; hand grading started | CDL-47, 38 | New email ranked once; first briefs graded |
+| **16** | 08/01 | Email watch finished; off switch, rollback, cost | CDL-47, 35, 36 | Urgent and hourly messages in the chat; rollback log; parallel-session log |
 | **17** | 09/01 | UI and local deployment | CDL-26, 27, 25 | Usable brief, approval and history screens; Compose startup |
 | **18** | 10/01 | Hardening and extra evaluation | CDL-25, 34 | Failure tests, one RCA; few-shot, effort, tool and repeat results |
-| **19** | 11/01 | Document upload | CDL-39 | Upload, list and delete `.md` and `.txt` |
+| **19** | 11/01 | Replies to app messages | CDL-49 | A reply uses the message as context |
 | **20** | 12/01 | Final evaluation | CDL-38, 28 | 30–50 graded briefs; gateway matrix; demo script and video |
 
 13/01 and 14/01 stay free for fixes and rehearsal. **The demo and interview are on 15/01.**
@@ -503,11 +540,12 @@ claude-duet-lite/
 
 If the schedule slips, drop in this order. No DoD item needs these:
 
-1. Document upload (CDL-39).
-2. The 08:00 schedule in CDL-27; manual start must still work.
-3. Calendar event from an email (CDL-29).
+1. Reply to a message from the app (CDL-49).
+2. Email watch (CDL-47).
+3. The 08:00 schedule in CDL-27; manual start must still work.
+4. Calendar event from an email (CDL-29).
 
-**Keep small:** two fixed workers, a static Orchestrator, a few documents. No dynamic planning, extra agents or vector search.
+**Keep small:** two fixed workers, a static Orchestrator. No dynamic planning, extra agents or vector search.
 
 **Never cut:** server-side authorization, secret redaction, bounded execution, explicit failure states, approval for side effects, no email sending or deletion, and event creation as the only calendar write.
 
@@ -531,12 +569,11 @@ Uses a test Google account with made-up emails and events.
 1. **Architecture and routing:** three requests, three patterns, each with its routing reason.
 2. **Daily Brief:** a brief with sources; open one of them.
 3. **Email to event:** an email announces a 10:00 meeting, the brief prepares the event, one approval, and it appears in Google Calendar.
-4. **Project documents:** a cited answer, two conflicting versions, and a question that is not covered.
-5. **Safety:** an injection email is stopped, one draft is approved, one action is denied, and sending is unavailable.
-6. **Failure handling:** one source down gives `PARTIAL`; a stopped run resumes without a second draft.
-7. **Operations:** trace, cost and off switch.
-8. **Evaluation:** simple path vs multi-agent, one RCA, and the gateway matrix.
-9. **If built:** upload a document and ask about it.
+4. **Safety:** an injection email is stopped, one draft is approved, one action is denied, and sending is unavailable.
+5. **Failure handling:** one source down gives `PARTIAL`; a stopped run resumes without a second draft.
+6. **Operations:** trace, cost and off switch.
+7. **Evaluation:** simple path vs multi-agent, one RCA, and the gateway matrix.
+8. **If built:** an urgent email arrives and the app writes in the chat first.
 
 ### 9.2 Required project artifacts
 
@@ -545,7 +582,7 @@ Uses a test Google account with made-up emails and events.
 - Two Skills with versions, changelogs and trigger tests; versioned prompts and few-shot examples.
 - MCP server configuration, tool contracts and permission matrix.
 - Harness configuration, hooks, retry policy, checkpoint model and failure taxonomy.
-- Sample documents, evidence schema, citation validator and retrieval results.
+- Evidence schema and citation validator.
 - Evaluation dataset, grader rubric, human score sheet and benchmark report.
 - Traces for success, partial failure, denied approval, a reached limit and a resumed run.
 - One root-cause analysis linked to a regression test.
@@ -597,14 +634,14 @@ The project succeeds when it delivers a usable end-to-end outcome and explains i
 
 | Topic | Original brief | This version | Reason |
 |---|---|---|---|
-| Timebox | 40 h, 2 h/day | About 70.5 h, 3.5 h/day | Work needed to cover all 64 DoD items |
+| Timebox | 40 h, 2 h/day | About 69.5 h, 3.5 h/day | Work needed to cover the DoD without RAG |
 | Order | Connectors first | Prompt and Skill first | Hand-in dates of the training program |
-| RAG | Deferred | Small keyword-search RAG | Required by the DoD ([ADR 0008](adr/0008-small-document-rag.md)) |
+| RAG | Deferred | Designed, then postponed on 26/12/2026 | Owner's decision; the design is in [ADR 0008](adr/0008-small-document-rag.md) |
 | Calendar writes | Denied | Creating an event after approval | Owner's decision ([ADR 0006](adr/0006-calendar-event-creation.md)) |
 | Multi-agent, drafts, history | P1, may be cut | P0 | Required by the DoD |
 | Skills | One | Two | Shows that the right Skill is chosen |
 | Correction rounds | Up to 2 | 1 correction and 1 revision | Project constitution |
-| New capabilities | – | Resume, memory, brief scoring, off switch, rollback, cost report, upload | DoD, except upload, which is optional |
+| New capabilities | – | Resume, memory, brief scoring, off switch, rollback, cost report; email watch and replies | DoD, except email watch and replies, which the owner asked for |
 | Backend | Spring Boot 3 | Spring Boot 4 | Current version offered by the project generator |
 | MCP transport | STDIO where suitable | Local Streamable HTTP inside the backend | Avoids a second process that needs the database and encryption key |
 | Leftover terms | Zod, Prisma | Jackson, Jakarta Validation, JPA, Flyway | The backend is Java |

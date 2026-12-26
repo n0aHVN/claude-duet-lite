@@ -11,11 +11,14 @@ Jira holds ticket status, dates and assignees. [backlog.md](backlog.md) holds ti
 | 4 | Daily brief, skills, grounding, scoring | CDL-13, 16, 18, 19, 32, 33 | 26/12–06/01 |
 | 5 | Approval and email to event | CDL-24, 29 | 03/01–04/01 |
 | 6 | Memory and multi-agent | CDL-21–23, 37 | 04/01–06/01 |
-| 7 | Project documents (RAG), then upload | CDL-30, 39 | 07/01–11/01 |
+| 7 | Project documents (RAG), then upload | CDL-30, 39 | Idea, no date |
 | 8 | Evaluation: dataset, failure injection, measurements | CDL-20, 25, 34, 43 | 27/12, 28/12, 09/01–10/01 |
-| 9 | Operations, run screens, local deployment | CDL-26, 27, 35 | 08/01–09/01 |
+| 9 | Operations, run screens, local deployment | CDL-26, 27, 35, 46 | 08/01–10/01 |
 | 10 | A model for each kind of work | CDL-41 | 27/12 |
 | 11 | Simple chat page | CDL-42 | 28/12–29/12 |
+| 12 | Reliable model calls | CDL-45 | 28/12 |
+| 13 | Simple lookup with one tool call | CDL-44 | 29/12 |
+| 14 | Email watch and replies to app messages | CDL-47, 49 | 07/01–08/01, 11/01 |
 
 Spec numbers are identifiers, not the build order. Jira has the current order.
 
@@ -26,9 +29,9 @@ Check Jira for the next task with the `jira` skill: `python .claude/skills/jira/
 
 ## Per feature, in Claude Code
 1. `/speckit-specify` with the feature description and ticket IDs
-2. `/speckit-clarify` (optional)
+2. `/speckit-clarify`, required. **The project owner runs it** and answers the questions. Claude stops after step 1, says that the spec is ready, and neither runs this command nor answers for the owner
 3. `/speckit-checklist` (optional, for example security)
-4. `/speckit-plan`
+4. `/speckit-plan`, only after the owner has finished step 2
 5. `/speckit-tasks`, then add the tasks to Jira as subtasks of their ticket
 6. `/speckit-implement` for one ticket at a time
 7. `/speckit-converge` compares the code with the spec and adds what is missing
@@ -37,6 +40,7 @@ Check Jira for the next task with the `jira` skill: `python .claude/skills/jira/
 ## Rules
 - When the plan changes, check the affected Jira tickets. Update the backlog or spec first, then Jira, in the same session.
 - Spec files are made with the commands above, never by hand, and before the code.
+- The clarify step applies to every new spec from CDL-15 on, also when the spec looks complete.
 - One spec can cover several tickets. A ticket is **Done** only when its own tasks and criteria are done.
 - The commands work on the spec named in `.specify/feature.json`. Change it when going back to another spec: `specs/001-connectors-mcp` again from CDL-9.
 

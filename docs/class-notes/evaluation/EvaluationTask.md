@@ -24,6 +24,16 @@
 | `prompt()` | Prompt của loại việc này |
 | `all()` | Tạo cả ba loại: `EmailTask`, `RouteTask`, `QuestionTask` |
 
+### Example (Ví dụ)
+
+Case `route-why-moved`, "Find out why the budget meeting was moved to Friday":
+
+```text
+expected → { "pattern": "SINGLE_AGENT" }
+Model mô tả hai subtask độc lập → PolicyEngine chọn MULTI_AGENT
+Grade(right = false, result = "selected MULTI_AGENT")
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `EmailAnalyzer`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry`, `EvidenceAnswerer`.

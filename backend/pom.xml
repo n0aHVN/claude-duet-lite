@@ -62,6 +62,11 @@
 			<version>v1-rev20261201-2.9.4</version>
 		</dependency>
 		<dependency>
+			<groupId>io.modelcontextprotocol.sdk</groupId>
+			<artifactId>mcp</artifactId>
+			<version>2.2.1</version>
+		</dependency>
+		<dependency>
 			<groupId>com.networknt</groupId>
 			<artifactId>json-schema-validator</artifactId>
 			<version>3.0.9</version>

@@ -1,0 +1,56 @@
+# RunBudgets
+
+[Back to the index](../README.md)
+
+[RunBudgets.java](../../../backend/src/main/java/com/claudeduet/llm/RunBudgets.java) · `@Component` (package `llm`)
+
+## 1. Purpose
+
+- Exists to: create the budget of a run from the settings.
+- Solves: the limits are read in one place, and nobody else has to know them.
+
+## 2. Responsibilities
+
+1. Read the limits from `application.properties`.
+2. Start a budget: the time runs from that moment.
+3. Offer a budget with the default limits to programs that have no run.
+
+## 3. Key Methods
+
+| Method | What it does |
+|---|---|
+| `start()` | A new budget for one run |
+| `defaults()` | A new budget with the default limits, without Spring |
+
+### Example
+
+```properties
+app.llm.call-retries=3
+app.llm.run-retries=4
+app.llm.retry-delay=1s
+app.llm.run-limit=140s
+```
+
+`start()` at 08:00:00 gives a `RunBudget` that ends at 08:02:20.
+
+## 4. Dependencies
+
+- Uses: the settings `app.llm.call-retries`, `run-retries`, `retry-delay`, `run-limit`.
+- Called by: `RunService`; `CheckedCall` for calls without a run.
+- Collaborates with: `RunBudget`.
+
+## 5. Position in Workflow
+
+- Called when: a run starts.
+- Gets data from: the settings.
+- Gives data to: `RunService`, which passes the budget to every step.
+
+## 6. Important Notes
+
+- Business rules: the time limit must be shorter than the 150 seconds that the chat page waits.
+- Design patterns: factory.
+- Things to be careful about: call `start()` once for each run, at its beginning.
+
+## 7. My Understanding
+
+This is the counter where each run gets its wallet. The settings decide how much is in it.

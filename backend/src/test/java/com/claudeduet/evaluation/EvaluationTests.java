@@ -98,7 +98,7 @@ class EvaluationTests {
 				.filter(entry -> prompt.contains(entry.getKey()))
 				.findFirst()
 				.map(entry -> entry.getValue().poll())
-				.orElseThrow(() -> new ModelException(Reason.RATE_LIMITED, "Too many requests"));
+				.orElseThrow(() -> new ModelException(Reason.REJECTED, "Not accepted"));
 			return new Reply(content, modelName, 100, 20, new BigDecimal("0.001"));
 		};
 		return new Evaluation(model, folder, run);
@@ -170,7 +170,7 @@ class EvaluationTests {
 		answer("right", FOUND);
 
 		assertThat(run()).contains("| question | tuning | 1 of 2 | 100% (1 of 1) |",
-				"| down | RATE_LIMITED: Too many requests |");
+				"| down | REJECTED: Not accepted |");
 	}
 
 	@Test

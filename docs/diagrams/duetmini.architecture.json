@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Claude Duet Lite - High-level architecture",
+    "locale": "en",
+    "output": "duetmini-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "browser", "type": "external", "label": "User browser", "sublabel": "Chat and sign-in", "icon": "person" },
+    { "id": "web", "type": "frontend", "label": "Next.js web app", "sublabel": "Port 3000" },
+    { "id": "api", "type": "security", "label": "API and sign-in", "sublabel": "OAuth, session, CSRF", "detail": "api and security packages: RunController, ConnectionController, SecurityConfig. Google tokens are stored encrypted." },
+    { "id": "routing", "type": "backend", "label": "Run and routing", "sublabel": "Analyzer + policy", "detail": "RunService creates the run, RequestAnalyzer asks the model for an assessment, PolicyEngine selects the pattern." },
+    { "id": "lookup", "type": "backend", "label": "Direct lookup", "sublabel": "One read, no loop", "detail": "harness/DirectLookup: code picks the tool, the model fills in search values, code checks the sources." },
+    { "id": "planned", "type": "backend", "label": "Agent runtimes", "sublabel": "PLANNED", "detail": "Workflow, single agent and orchestrator with 2 workers. The packages are empty today." },
+    { "id": "llm", "type": "backend", "label": "Model client", "sublabel": "Retry, budget, breaker", "detail": "llm package: CheckedCall validates output and retries temporary failures, CircuitBreaker pauses a failing model, RunBudget limits the run time." },
+    { "id": "tools", "type": "security", "label": "Tool executor", "sublabel": "Check, allow, audit", "detail": "mcp/ToolExecutor is the only way to use a tool. The user is always the owner of the run." },
+    { "id": "mcp", "type": "backend", "label": "MCP server", "sublabel": "Gmail + Calendar tools", "detail": "Runs inside the backend and calls the connectors. Only requests with the backend's own secret are accepted." },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "Port 5433", "detail": "Users, sessions, encrypted OAuth credentials, runs, route decisions and audit spans." },
+    { "id": "google", "type": "external", "label": "Google APIs", "sublabel": "OAuth, Gmail, Calendar" },
+    { "id": "openrouter", "type": "external", "label": "OpenRouter", "sublabel": "LLM models" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Spring Boot backend (127.0.0.1:8080)", "wraps": ["api", "routing", "lookup", "planned", "llm", "tools", "mcp"] }
+  ],
+  "connections": [
+    { "id": "use", "from": "browser", "to": "web", "label": "Chat", "variant": "emphasis" },
+    { "id": "signin", "from": "browser", "to": "api", "label": "Sign in", "variant": "security" },
+    { "id": "rest", "from": "web", "to": "api", "label": "REST", "variant": "emphasis", "detail": "Server-side calls with the session cookie and CSRF token; the browser calls the backend only to sign in." },
+    { "id": "run", "from": "api", "to": "routing", "label": "Request", "variant": "emphasis" },
+    { "id": "direct", "from": "routing", "to": "lookup", "label": "DIRECT_TOOL", "variant": "emphasis" },
+    { "id": "other", "from": "routing", "to": "planned", "label": "Other modes", "variant": "dashed", "detail": "WORKFLOW, SINGLE_AGENT and MULTI_AGENT end today as FAILED with PATTERN_NOT_AVAILABLE." },
+    { "id": "analyze", "from": "routing", "to": "llm", "label": "Assess" },
+    { "id": "fill", "from": "lookup", "to": "llm", "label": "Fill, answer" },
+    { "id": "read", "from": "lookup", "to": "tools", "label": "1 tool call", "variant": "emphasis" },
+    { "id": "call", "from": "tools", "to": "mcp", "label": "MCP", "variant": "security", "detail": "HTTP to 127.0.0.1 with the backend's secret; the user id travels outside the model's arguments." },
+    { "id": "gread", "from": "mcp", "to": "google", "label": "Read only", "variant": "emphasis" },
+    { "id": "oauth", "from": "api", "to": "google", "label": "OAuth", "variant": "security" },
+    { "id": "models", "from": "llm", "to": "openrouter", "label": "Model calls" },
+    { "id": "sessions", "from": "api", "to": "db", "label": "Sessions, tokens" },
+    { "id": "runs", "from": "routing", "to": "db", "label": "Runs" },
+    { "id": "audit", "from": "tools", "to": "db", "label": "Audit" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Built today",
+      "items": [
+        "Google sign-in, routing, direct lookup, clarify and deny.",
+        "Other patterns are selected but end as PATTERN_NOT_AVAILABLE."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Trust rules",
+      "items": [
+        "The model proposes; backend code decides.",
+        "Tools go through ToolExecutor only.",
+        "In a direct lookup, no tool can be called after the read."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not in the run flow yet",
+      "items": [
+        "Planned: agent runtimes, approval gate, calendar event and draft creation, RAG, memory.",
+        "Skills and the email analyzer exist in code but only the evaluation uses them."
+      ]
+    }
+  ]
+}

@@ -24,6 +24,27 @@
 | `recommendedPattern()` | Pattern model đề xuất, chỉ để ghi lại |
 | `confidence()` | Mức tự tin của model, 0 đến 1 |
 
+### Example (Ví dụ)
+
+JSON của model và giá trị tương ứng trong Java:
+
+| JSON | Java |
+|---|---|
+| `"intent": "LOOKUP"` | `intent()` → `Intent.LOOKUP` |
+| `"required_capabilities": ["gmail"]` | `requiredCapabilities()` → `["gmail"]` |
+| `"known_workflow": "none"` | `knownWorkflow()` → `"none"` |
+| `"recommended_pattern": "DIRECT_TOOL"` | `recommendedPattern()` → `RoutePattern.DIRECT_TOOL` |
+| `"confidence": 0.95` | `confidence()` → `0.95` |
+
+Với yêu cầu có hai việc độc lập:
+
+```json
+"subtasks": [
+  { "name": "Read all emails about Alpha", "capability": "gmail", "independent": true },
+  { "name": "Read all events about Alpha", "capability": "calendar", "independent": true }
+]
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `RoutePattern`, Jackson (tên trường dạng snake_case).

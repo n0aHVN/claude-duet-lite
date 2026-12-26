@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 72 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 25/12/2026. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 85 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 25/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -11,7 +11,7 @@ Bắt đầu từ 8 class này, vì chúng tạo thành luồng chính `POST /ap
 1. [RunController](api/RunController.md): cửa vào.
 2. [RunService](routing/RunService.md): điều phối cả luồng.
 3. [RequestAnalyzer](routing/RequestAnalyzer.md): nhờ model mô tả yêu cầu.
-4. [CheckedCall](llm/CheckedCall.md): gọi model, kiểm tra, cho sửa một lần.
+4. [CheckedCall](llm/CheckedCall.md): gọi model, thử lại khi lỗi tạm thời, kiểm tra, cho sửa một lần.
 5. [OutputValidator](llm/OutputValidator.md): ba bước kiểm tra câu trả lời.
 6. [PolicyEngine](routing/PolicyEngine.md): code quyết định cách xử lý.
 7. [ModelCallRecorder](observability/ModelCallRecorder.md): ghi lại từng lần gọi model.
@@ -30,6 +30,10 @@ flowchart TD
   CC -. báo mỗi lần gọi .-> MR[ModelCallRecorder] --> SP[(Span, Run)]
   RS --> PE[PolicyEngine]
   PE --> WR[WorkflowRegistry]
+  RS -- DIRECT_TOOL --> DL[DirectLookup]
+  DL --> CC
+  DL --> TE[ToolExecutor]
+  DL --> FE[FoundEntries]
   RS --> DB[(Run, RouteDecision)]
 ```
 
@@ -51,6 +55,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
+  TE[ToolExecutor] --> MC[McpToolClient] --> MS[McpServerConfig]
+  TE --> AU[AuditTrail]
+  MS --> G & C
   G[GmailConnector] --> GC[GoogleCalls]
   C[CalendarConnector] --> GC
   GC --> AT[GoogleAccessTokens]
@@ -76,12 +83,27 @@ flowchart LR
 
 | Class | Hiện chỉ được gọi từ |
 |---|---|
-| `GmailConnector`, `CalendarConnector` và các class chỉ phục vụ chúng (`GoogleCalls`, `GoogleAccessTokens`, `GmailQuery`, `CalendarRange`, ...) | Test |
+| `GmailConnector.get()` và `MessageText` (mở cả một email) | Test |
 | `SkillService`, `SkillSession` | Test |
 | `EmailAnalyzer`, `EmailRules`, `EmailAnalysis`, `Email` | Chương trình đo trong `evaluation`, và test |
 | `SkillSelector` | `SkillTriggers`, `SkillSession`, và test |
 
-Vì vậy `RunService` kết thúc với `FAILED` / `PATTERN_NOT_AVAILABLE` cho mọi yêu cầu cần đọc dữ liệu thật. Đây là hành vi đúng ở giai đoạn này, không phải lỗi.
+App đã trả lời được câu hỏi chỉ cần đọc một nguồn một lần (`DIRECT_TOOL`, class `DirectLookup`). Ba pattern `WORKFLOW`, `SINGLE_AGENT`, `MULTI_AGENT` vẫn kết thúc với `FAILED` / `PATTERN_NOT_AVAILABLE`. Đây là hành vi đúng ở giai đoạn này, không phải lỗi.
+
+## Ví dụ mẫu
+
+Mỗi ghi chú có một ví dụ ở cuối mục 3 (`### Example`), nếu có ví dụ giúp dễ hiểu hơn: JSON mà model trả về, đầu vào và đầu ra của một hàm, hoặc một dòng trong database. Ví dụ, `RequestAnalyzer` nhận câu "What is my latest email" và model trả về:
+
+```json
+{ "intent": "LOOKUP", "required_capabilities": ["gmail"], "confidence": 0.95, "…": "…" }
+```
+
+Khi viết ghi chú mới:
+
+- Thêm ví dụ cùng lúc với ghi chú, và sửa ví dụ khi code thay đổi.
+- Giá trị phải khớp với code. Dấu `…` là phần được lược bớt.
+- Chỉ dùng dữ liệu tự đặt như `lan@example.com`, không dùng email hay lịch thật, vì repo là công khai.
+- Bỏ qua nếu ví dụ không giúp ích. Hiện 4 ghi chú không có ví dụ: `BackendApplication`, `EvaluationRun`, `OAuthCredentialRepository`, `RouteDecisionRepository`.
 
 ## Về mục 7 "My Understanding"
 
@@ -127,23 +149,32 @@ Mỗi class một file, thư mục giống package trong code.
 | [Capability](routing/Capability.md) | Liệt kê những gì một yêu cầu có thể cần: `GMAIL`, `CALENDAR` |
 | [InvalidPreviousRunException](routing/InvalidPreviousRunException.md) | Báo rằng `previousRunId` không dùng được |
 
-### `llm` (11)
+### `common` (1)
 
 | Class | Tồn tại để |
 |---|---|
-| [CheckedCall](llm/CheckedCall.md) | Gọi model với một prompt, kiểm tra câu trả lời, và cho sửa đúng một lần |
+| [Backoff](common/Backoff.md) | Say how long to wait before the next try |
+
+### `llm` (14)
+
+| Class | Tồn tại để |
+|---|---|
+| [CheckedCall](llm/CheckedCall.md) | Gọi model với một prompt, thử lại khi lỗi tạm thời, kiểm tra câu trả lời, và cho sửa đúng một lần |
 | [PromptTemplate](llm/PromptTemplate.md) | Nạp một phiên bản prompt từ file và điền giá trị vào |
 | [OutputValidator](llm/OutputValidator.md) | Kiểm tra câu trả lời của model qua ba bước: JSON, schema, luật nghiệp vụ |
 | [ModelClient](llm/ModelClient.md) | Định nghĩa cách gửi tin nhắn tới model và nhận chữ về |
 | [OpenRouterClient](llm/OpenRouterClient.md) | Gọi API OpenRouter và yêu cầu câu trả lời theo JSON schema |
 | [ModelCallListener](llm/ModelCallListener.md) | Báo cho bên ngoài về mỗi lần gọi model |
 | [ModelException](llm/ModelException.md) | Báo rằng cuộc gọi model không cho câu trả lời dùng được |
+| [RunBudget](llm/RunBudget.md) | Hold what one run may still use: extra tries and time |
+| [RunBudgets](llm/RunBudgets.md) | Create the budget of a run from the settings |
+| [CircuitBreaker](llm/CircuitBreaker.md) | Leave a model alone for a while when it keeps failing |
 | [EmailAnalyzer](llm/EmailAnalyzer.md) | Biến một email thành bản ghi đã kiểm tra |
 | [EmailRules](llm/EmailRules.md) | Kiểm tra các luật nghiệp vụ của bản ghi email |
 | [Email](llm/Email.md) | Chứa đúng những phần của email mà model được xem |
 | [EmailAnalysis](llm/EmailAnalysis.md) | Chứa những gì model tìm thấy trong một email |
 
-### `security` (10)
+### `security` (11)
 
 Luồng đăng nhập từng bước: [Authentication](../Authentication.md).
 
@@ -158,11 +189,12 @@ Luồng đăng nhập từng bước: [Authentication](../Authentication.md).
 | [GoogleAccessTokens](security/GoogleAccessTokens.md) | Cung cấp access token còn hạn, và chỉ giữ nó trong bộ nhớ |
 | [TokenCipher](security/TokenCipher.md) | Mã hóa refresh token trước khi lưu |
 | [GoogleAccessException](security/GoogleAccessException.md) | Báo rằng không lấy được access token |
+| [McpSecret](security/McpSecret.md) | Prove that a call to `/mcp` comes from this backend |
 | [AccountMismatchException](security/AccountMismatchException.md) | Báo rằng đã có một tài khoản Google khác đang kết nối |
 
 ### `connectors` (6)
 
-Đã viết và test với Google giả, nhưng chưa có run nào dùng. Tool MCP sẽ gọi chúng sau (CDL-11).
+Các tool MCP gọi chúng. Run `DIRECT_TOOL` dùng chúng qua `DirectLookup`.
 
 | Class | Tồn tại để |
 |---|---|
@@ -187,6 +219,30 @@ Luồng đăng nhập từng bước: [Authentication](../Authentication.md).
 |---|---|
 | [CalendarConnector](connectors/calendar/CalendarConnector.md) | Liệt kê sự kiện trong lịch chính của người dùng, chỉ đọc |
 | [CalendarRange](connectors/calendar/CalendarRange.md) | Mô tả khoảng thời gian cần xem lịch |
+
+### `mcp` (5)
+
+How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` uses `gmail_search_messages` and `calendar_list_events`; no run uses `gmail_get_message` yet (CDL-15).
+
+| Class | Exists to |
+|---|---|
+| [ToolExecutor](mcp/ToolExecutor.md) | Be the only way to call a tool: validate, authorize, call, record |
+| [ToolDefinitions](mcp/ToolDefinitions.md) | Be the one list of tools, with schemas and checks |
+| [McpToolClient](mcp/McpToolClient.md) | Call the tools of our own MCP server |
+| [McpServerConfig](mcp/McpServerConfig.md) | Run the MCP server inside the backend |
+| [ToolResult](mcp/ToolResult.md) | Carry the answer of one tool call, good or bad |
+
+### `harness` (1)
+
+| Class | Purpose |
+|---|---|
+| [DirectLookup](harness/DirectLookup.md) | Answers a question that needs one read of one source: search values, one tool call, answer with sources |
+
+### `grounding` (1)
+
+| Class | Purpose |
+|---|---|
+| [FoundEntries](grounding/FoundEntries.md) | The emails or events that were found: for the prompt, and as source lines for the user |
 
 ### `skills` (6)
 
@@ -219,10 +275,11 @@ Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm ho�
 | [Span](persistence/Span.md) | Ghi vết một bước của run |
 | [SpanRepository](persistence/SpanRepository.md) | Lưu và đọc các span |
 
-### `observability` (1)
+### `observability` (2)
 
 | Class | Tồn tại để |
 |---|---|
+| [AuditTrail](observability/AuditTrail.md) | Record every tool call of a run |
 | [ModelCallRecorder](observability/ModelCallRecorder.md) | Ghi lại mỗi lần gọi model của một run |
 
 ### `evaluation` (12)

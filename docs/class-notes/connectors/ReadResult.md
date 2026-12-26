@@ -22,6 +22,18 @@
 | `of()` | Tạo kết quả và tự suy ra trạng thái |
 | `moreAvailable()` | Đúng khi còn mục chưa trả về |
 
+### Example (Ví dụ)
+
+```json
+{ "status": "OK", "records": [ { "source_id": "gmail:18f2a", "…": "…" } ], "more_available": false }
+```
+
+Đọc được nhưng không có gì khớp:
+
+```json
+{ "status": "EMPTY", "records": [], "more_available": false }
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `EvidenceRecord`, Jackson (snake_case).

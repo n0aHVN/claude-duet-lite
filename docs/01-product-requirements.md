@@ -16,7 +16,7 @@ Planning a day means checking Gmail and Calendar by hand, and assistants that su
 2. Every factual claim traces to a Gmail, Calendar or project-document result.
 3. No side effect without explicit approval.
 4. Measured quality, cost and latency.
-5. Every item of the training program's DoD is shown in the project; see the [knowledge guide](knowledge-guide.md).
+5. Every item of the training program's DoD is shown in the project, except RAG (G9), which is postponed; see the [knowledge guide](roadmap/knowledge-guide.md).
 
 ## Scope
 | Capability | Pattern | Priority |
@@ -27,13 +27,18 @@ Planning a day means checking Gmail and Calendar by hand, and assistants that su
 | Source inspection | Direct tool | P0 |
 | Inbox and calendar review | Multi-agent | P0 |
 | Draft reply with approval | Single Agent + gate | P0 |
-| Ask about project documents (RAG) | Single Agent + search tool | P0 |
+| Ask about project documents (RAG) | Single Agent + search tool | Idea |
 | Remember important senders | Harness memory | P0 |
 | Resume a stopped run | Harness | P0 |
 | Execution history, cost, off switch | Harness | P0 |
 | Calendar event prepared from an email, with approval | Workflow + gate | P1 |
 | Scheduled brief | Workflow | P1 |
-| Upload project documents | Direct action | P2 |
+| Urgent email at once, the rest every hour, as chat messages | Workflow | P1 |
+| Reply to a message from the app | Same routing as a request | P1 |
+| Upload project documents | Direct action | Idea |
+| End-of-day review from the calendar | Workflow | Idea |
+| Rules for senders | Harness memory | Idea |
+| Event from a new meeting email | Workflow, Skill, human approval | Idea |
 
 ## Non-goals
 Sending or deleting email, changing or deleting calendar events, inviting attendees, browser or shell automation, visual workflow editor, multi-tenant or enterprise OAuth, mobile, high availability, vector databases, distributed queues, observability dashboards.

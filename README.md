@@ -2,7 +2,7 @@
 
 A bounded personal-work assistant for Gmail and Google Calendar that routes each request to a Workflow, a Single Agent or Multi-agent execution under one policy-enforcing harness.
 
-**Status (24/12/2026):** Google sign-in, checked model calls, request routing, the `morning-brief` Skill and an [evaluation set](evaluation/README.md) work. Reading Gmail and Calendar and the daily brief are not built yet. Demo planned for 15/01/2027.
+**Status (25/12/2026):** Google sign-in, checked model calls, request routing, simple questions about Gmail and Calendar in the chat, the `morning-brief` Skill and an [evaluation set](evaluation/README.md) work. The daily brief and the investigating agent are not built yet. Demo planned for 15/01/2027.
 
 ## Problem
 Planning a day means reading Gmail and Google Calendar by hand. Important messages get missed, meetings mentioned in emails may never reach the calendar, and assistants that summarize can invent facts or act without consent.
@@ -11,7 +11,7 @@ Planning a day means reading Gmail and Google Calendar by hand. Important messag
 
 | Input | AI does | Output |
 |---|---|---|
-| Recent emails, upcoming events, project documents | Recommends how to handle the request, ranks, summarizes, finds meetings and conflicts | A daily brief with sources, and drafts or events that wait for approval |
+| Recent emails, upcoming events | Recommends how to handle the request, ranks, summarizes, finds meetings and conflicts | A daily brief with sources, and drafts or events that wait for approval |
 
 **Success measures:** at least 90% of model outputs match their schema, every factual claim has a source, and nothing is written to Google without approval. Results will be reported from the evaluation set.
 
@@ -42,4 +42,4 @@ Open http://localhost:3000. Details: [runbook](docs/09-runbook.md).
 9. [Runbook](docs/09-runbook.md)
 10. [Release and demo](docs/10-release-and-demo.md)
 
-Also: [project summary](docs/project-summary.md) · [backlog](docs/backlog.md) · [knowledge guide](docs/knowledge-guide.md) · [Spec Kit workflow](docs/spec-workflow.md) · [ADRs](docs/adr/) · [project brief](docs/project-brief.md)
+Also: [project summary](docs/project-summary.md) · [backlog](docs/backlog.md) · [L3a roadmap](docs/roadmap/L3a-roadmap.md) · [knowledge guide](docs/roadmap/knowledge-guide.md) · [Spec Kit workflow](docs/spec-workflow.md) · [ADRs](docs/adr/) · [project brief](docs/project-brief.md)

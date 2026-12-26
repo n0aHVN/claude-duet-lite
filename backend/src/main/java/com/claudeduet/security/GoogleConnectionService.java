@@ -50,6 +50,12 @@ public class GoogleConnectionService {
 		return credentials.findById(userId);
 	}
 
+	/** The connection, if it works and Google granted {@code scope}. */
+	public Optional<OAuthCredential> findUsable(UUID userId, String scope) {
+		return find(userId).filter((credential) -> credential.getStatus() == Status.ACTIVE)
+			.filter((credential) -> credential.getGrantedScopes().contains(scope));
+	}
+
 	/** Google sends a refresh token only with consent, so ask for it when the stored one will not do. */
 	public boolean needsConsent() {
 		return current().filter((credential) -> credential.getStatus() == Status.ACTIVE)

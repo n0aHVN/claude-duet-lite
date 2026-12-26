@@ -24,6 +24,19 @@
 | `ids()` | Mã của mọi email và sự kiện đã cho |
 | `Answer.found()` | Đúng khi trạng thái là `answered` |
 
+### Example (Ví dụ)
+
+```text
+Câu hỏi: What time does the Project Alpha planning start today?
+Sự kiện: calendar:e1, "Project Alpha planning", 10:00 đến 11:00
+```
+
+```json
+{ "status": "answered", "answer": "10:00", "source_ids": ["calendar:e1"], "missing_sources": [] }
+```
+
+Nếu nêu `calendar:e9` thì bị từ chối: `source_ids names an entry that was not given`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ModelClient`, `CheckedCall`, `PromptTemplate`, `OutputValidator`.

@@ -119,7 +119,7 @@ class SkillSessionTests extends IntegrationTest {
 
 	@Test
 	void selectsNothingWhenTheModelFails() {
-		model.status = 503;
+		model.status = 401;
 		SkillSession session = start();
 
 		assertThatExceptionOfType(ModelException.class)

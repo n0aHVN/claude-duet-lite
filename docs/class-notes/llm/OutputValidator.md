@@ -23,6 +23,17 @@
 | `validate()` | Chạy ba bước, dừng ở bước sai đầu tiên |
 | `Result.valid()` | Đúng khi `failedAt` là `null` |
 
+### Example (Ví dụ)
+
+Kiểm tra câu trả lời cho prompt `request-analysis`:
+
+| Model trả về | `failedAt` | `errors` |
+|---|---|---|
+| `Sure! Here it is` | `JSON` | `The answer is not one valid JSON object` |
+| `"required_capabilities": ["slack"]` | `SCHEMA` | `does not have a value in the enumeration ["gmail", "calendar"]` |
+| `"confidence": 1.5` | `RULES` | `confidence must be from 0 to 1` |
+| JSON đúng | `null` | không có, và `value` được điền |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: thư viện `json-schema-validator`, Jackson.

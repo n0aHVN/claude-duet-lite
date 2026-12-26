@@ -21,6 +21,13 @@
 | `getName()` | Trả `userId` dạng chuỗi |
 | `userId()`, `email()` | Dữ liệu người dùng |
 
+### Example (Ví dụ)
+
+```text
+SessionUser(userId = 00000000-0000-0000-0000-000000000001, email = "minh@example.com")
+getName() → "00000000-0000-0000-0000-000000000001"
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `AuthenticatedPrincipal`, `Serializable`.

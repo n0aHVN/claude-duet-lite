@@ -20,6 +20,13 @@
 |---|---|
 | `label()` | Tên trong thông báo: "Gmail", "Google Calendar" |
 
+### Example (Ví dụ)
+
+```text
+SourceType.CALENDAR         → CALENDAR           (trong JSON)
+SourceType.CALENDAR.label() → "Google Calendar"  (trong câu cho người dùng)
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: không có.

@@ -20,6 +20,13 @@
 |---|---|
 | `findByGoogleSubject()` | Tìm theo mã ổn định của Google |
 
+### Example (Ví dụ)
+
+```text
+findByGoogleSubject("1234567890") → AppUser của Minh
+findByGoogleSubject("999")        → Optional.empty
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: Spring Data JPA, `AppUser`.

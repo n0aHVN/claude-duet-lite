@@ -24,6 +24,17 @@
 | `choose()` | Hỏi một case |
 | `score()` | Tính `Score` |
 
+### Example (Ví dụ)
+
+Một đoạn của `report.log`:
+
+```text
+right  morning-brief | What needs my attention today?
+right  none | Why was the Project Alpha meeting moved?
+should select a Skill: 10 of 10 right
+precision 1.00, recall 1.00, failed calls 0
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `SkillSelector`, `SkillLibrary`, `OpenRouterClient`.

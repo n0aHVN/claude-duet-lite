@@ -21,6 +21,17 @@
 | `id()` | Tên trong prompt và JSON |
 | `description()` | Mô tả ngắn cho model |
 
+### Example (Ví dụ)
+
+Prompt nhận hai dòng này từ enum:
+
+```text
+- gmail: search and read the user's emails
+- calendar: search and read the user's calendar events
+```
+
+Vì vậy với câu hỏi về email, model trả về `"required_capabilities": ["gmail"]`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: không có.

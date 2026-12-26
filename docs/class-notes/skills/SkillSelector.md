@@ -23,6 +23,14 @@
 | `check()` | Tên phải tồn tại hoặc là `none` |
 | `template()` | Prompt đang dùng |
 
+### Example (Ví dụ)
+
+| Yêu cầu | Model trả về |
+|---|---|
+| "What needs my attention today?" | `{ "skill": "morning-brief" }` |
+| "Why was the Project Alpha meeting moved?" | `{ "skill": "none" }` |
+| Tên không có trong danh sách | Bị từ chối: `skill must be the name of a listed skill or none` |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ModelClient`, `CheckedCall`, `PromptTemplate`, `OutputValidator`, `SkillLibrary`.

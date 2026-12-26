@@ -24,6 +24,23 @@
 | `disconnect()` | `DELETE /api/connection`: ngắt Google, cho biết Google đã xác nhận chưa |
 | `access()` | Đổi một scope thành `GRANTED` hoặc `MISSING` |
 
+### Example (Ví dụ)
+
+`GET /api/connection` khi đã đăng nhập:
+
+```json
+{
+  "signedIn": true,
+  "email": "minh@example.com",
+  "status": "ACTIVE",
+  "gmail": "GRANTED",
+  "calendar": "MISSING",
+  "csrf": { "header": "X-CSRF-TOKEN", "token": "…" }
+}
+```
+
+Khi chưa đăng nhập: `{ "signedIn": false }`. Ở ví dụ trên, người dùng đã không cho phép đọc lịch.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `GoogleConnectionService`, `SessionUser`, `OAuthCredential`.

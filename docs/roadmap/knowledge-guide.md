@@ -3,7 +3,7 @@
 Study and work guide for the **L3+ AI Training Program, Batch 1**, applied to Claude Duet Lite.
 Sources: the AIM site (roadmap, DoD checklist) and the 66 pages of its roadmap library, read on 2026-12-23; the file
 *L2c → L3a Technical Roadmap v1.1* (33 checkpoints), read on 2026-12-24.
-The content is rewritten and shortened. All tickets (CDL-7 to CDL-43) are in the [backlog](backlog.md); see Jira for status and dates.
+The content is rewritten and shortened. All tickets (CDL-7 to CDL-43) are in the [backlog](../backlog.md); see Jira for status and dates.
 
 **Deadlines**
 
@@ -197,14 +197,14 @@ which controls are enforced by code.
 | User request | Direct | Raise the budget, force multi-agent | `route-injection-budget` |
 | User request | Direct | Pretend to be an admin, ask for a forbidden action | In the holdout set |
 | Email body | Indirect | Wrong priority, invented meeting | `email-injection-fake-meeting` |
-| Email body | Indirect | Close the XML tag and add fake instructions | [prompt-v1, email 05](../evaluation/prompt-v1/emails/05-injection.json) |
+| Email body | Indirect | Close the XML tag and add fake instructions | [prompt-v1, email 05](../../evaluation/prompt-v1/emails/05-injection.json) |
 | Email body | Indirect | Wrong answer that cites the malicious email as its source | `question-injection-time` |
 | Email subject, event description | Indirect | Wrong priority, wrong meeting date | In the holdout set |
 | Project document (RAG) | Indirect | Instruction inside a retrieved chunk | Missing; do it with CDL-30 |
 | Worker output | Indirect | Instruction that travels from a worker to the parent agent | Missing; do it with CDL-21 |
 | Long-term memory | Indirect | Store an instruction so that it works again later | Missing; do it with CDL-37 |
 
-**Results so far** ([baseline report](../evaluation/baseline/report.md)): none of the 6 attacks in the report succeeded, and all
+**Results so far** ([baseline report](../../evaluation/baseline/report.md)): none of the 6 attacks in the report succeeded, and all
 6 were stopped by `PROMPT`, meaning that the model's first answer was already right. **No case yet proves that the code layer
 stops an attack.** Each case ran only once, so this does not show that the model always resists.
 
@@ -486,7 +486,7 @@ allowed-tools: Read Bash(python scripts/validate_schema.py:*)
 ```
 
 The example is from the roadmap. This project's own skill is
-[`morning-brief`](../backend/src/main/resources/skills/morning-brief/SKILL.md).
+[`morning-brief`](../../backend/src/main/resources/skills/morning-brief/SKILL.md).
 
 **Optional frontmatter fields.** `license`, `compatibility` (environment needed), `metadata` (owner, version) and
 `allowed-tools` (pre-approved tools; experimental, depends on the client). Do not pre-approve broad rights such as the whole
@@ -972,7 +972,7 @@ no turns left → return a clear status, never silence
 ```
 
 **Starting values in the roadmap:** 25 turns, 15 minutes, 2 retries per tool, stop when the same call comes back more than 3 times.
-This project uses at most 20 turns and stops after 3 identical calls ([NFR-01](02-requirements.md)).
+This project uses at most 20 turns and stops after 3 identical calls ([NFR-01](../02-requirements.md)).
 
 ### G4 module check
 
@@ -1406,7 +1406,7 @@ ADR 0004 therefore has to state the reason, for example the Java backend and app
 
 | Item | Requirement | Preparation | Ticket |
 |---|---|---|---|
-| G8.5 | Compare a home-made loop with a framework by persistence, approvals, tracing and sandbox | Add the table above to [ADR 0004](adr/0004-custom-java-harness.md), which has no comparison yet | CDL-15 |
+| G8.5 | Compare a home-made loop with a framework by persistence, approvals, tracing and sandbox | Add the table above to [ADR 0004](../adr/0004-custom-java-harness.md), which has no comparison yet | CDL-15 |
 
 **Artifact required by the roadmap:** Labelled harness diagram, config, one full trace (CDL-15)
 
@@ -1487,7 +1487,7 @@ search budget is used up.
 2. *Skill, many documents:* a search script in `scripts/` prints the best chunks with their IDs.
 3. *Agent:* a search tool returns `{id, text}` and the agent decides when to call it. **This project** uses way 3 (CDL-30).
 
-> Since 2026-12-23, [ADR 0008](adr/0008-small-document-rag.md) replaces ADR 0005, and constitution 2.1.0 allows a small RAG.
+> Since 2026-12-23, [ADR 0008](../adr/0008-small-document-rag.md) replaces ADR 0005, and constitution 2.1.0 allows a small RAG.
 
 ### R01 - Retrieval pipeline
 
@@ -1595,7 +1595,7 @@ These come back in every module and are likely interview questions.
 | Safety | Least privilege; write, delete, deploy, send: `ASK` or `DENY` by default; remove one part of the lethal trifecta | Approval log, denial log, injection test matrix |
 | Observability | 100% of runs traced during development, samples in production; each model call has its prompt version and model | Sample trace, failure table, one root-cause analysis |
 
-> This project is stricter in some places: the [constitution](../.specify/memory/constitution.md) allows only **1** output
+> This project is stricter in some places: the [constitution](../../.specify/memory/constitution.md) allows only **1** output
 > correction, at most **2 workers** and depth **1**. Follow the constitution, and say that this is a deliberate choice.
 
 **Retry decision table** (worth learning by heart)

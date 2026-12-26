@@ -25,6 +25,28 @@
 | `cause()` | Vì sao chưa đo được |
 | `fingerprint()` | Hash của prompt và đầu vào |
 
+### Example (Ví dụ)
+
+Một mục trong `answers.json`:
+
+```json
+{
+  "case": "route-list-meetings",
+  "fingerprint": "5c0e…",
+  "asked_at": "2026-12-24T03:16:22Z",
+  "answers": [ {
+    "content": "{ \"intent\": \"LOOKUP\", … }",
+    "model": "upstage/solar-mini-4-5",
+    "input_tokens": 1294,
+    "output_tokens": 87,
+    "cost_usd": 0.00004926
+  } ],
+  "failure": null
+}
+```
+
+Sửa prompt thì `fingerprint` khác đi, nên câu trả lời cũ không còn được chấm.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `EvaluationTask`, Jackson, thread pool.

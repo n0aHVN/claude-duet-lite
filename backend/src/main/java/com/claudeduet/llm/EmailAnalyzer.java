@@ -27,11 +27,16 @@ public class EmailAnalyzer {
 		this.call = new CheckedCall<>(model, template, validator);
 	}
 
+	/** For calls that belong to no run. */
 	public Outcome<EmailAnalysis> analyze(Email email, ModelCallListener listener) {
+		return analyze(email, listener, RunBudgets.defaults());
+	}
+
+	public Outcome<EmailAnalysis> analyze(Email email, ModelCallListener listener, RunBudget budget) {
 		Map<String, String> values = Map.of("received_at", RECEIVED_AT.format(email.receivedAt()), "time_zone",
 				email.receivedAt().getZone().getId(), "from", email.from(), "subject", email.subject(), "body",
 				email.body());
-		return call.run(values, analysis -> EmailRules.check(analysis, email), listener);
+		return call.run(values, analysis -> EmailRules.check(analysis, email), listener, budget);
 	}
 
 	/** Checks an answer again without calling the model. */

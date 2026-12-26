@@ -70,7 +70,8 @@ public class SkillTriggers {
 			.web(WebApplicationType.NONE)
 			.bannerMode(Banner.Mode.OFF)
 			.logStartupInfo(false)
-			.run()) {
+			// Many calls run at once here, so a pause would leave many cases unmeasured.
+			.run("--app.llm.pause-after=0")) {
 			context.getBean(OpenRouterClient.class).requireConfigured();
 			new SkillTriggers(context.getBean(SkillSelector.class), Path.of("../evaluation/skill-triggers")).run();
 		}

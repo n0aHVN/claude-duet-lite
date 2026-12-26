@@ -14,6 +14,10 @@ erDiagram
   RUN ||--o{ RUN_STEP : saves
   RUN ||--o{ FEEDBACK : receives
   APP_USER ||--o{ USER_MEMORY : keeps
+  APP_USER ||--o| EMAIL_WATCH : has
+  APP_USER ||--o{ EMAIL_TRIAGE : has
+  RUN |o--o{ EMAIL_TRIAGE : reports
+  RUN ||--o{ DAY_REVIEW_ITEM : asks
   APP_USER |o--o{ DOCUMENT : uploads
   DOCUMENT ||--o{ DOCUMENT_CHUNK : contains
 ```
@@ -28,15 +32,21 @@ erDiagram
 | `span` | run_id, type, name, sanitized_args, decision, duration_ms, error_code |
 | `evidence` | run_id, source_id, source_type, provider_id, excerpt, retrieved_at |
 | `approval` | run_id, user_id, action_fingerprint, status, expires_at |
+| `span`, type `TOOL` | one tool call, also a refused one: dates, limits and flags; only the length of search words, senders and message IDs |
 | `span`, type `MODEL_CALL` | prompt name, version and hash, model, tokens and cost of one model call; effort is planned (CDL-34) |
 | `run_step` (CDL-31) | run_id, step, status, saved_result; unique on run_id + step, used as the idempotency key |
 | `user_memory` (CDL-37) | user_id, sender, note, source, updated_at; unique on user_id + sender |
-| `document` (CDL-30) | id, user_id (empty for sample documents), title, version_date, origin |
-| `document_chunk` (CDL-30) | id, document_id, section, text, search_vector |
+| `run`, new fields (CDL-47) | schedule_key (unique per user, empty for a request of the user), read_at; `request` may be empty only with a schedule_key |
+| `email_watch` (CDL-47) | user_id, enabled, checked_until, last_error_code |
+| `email_triage` (CDL-47) | id, user_id, gmail_message_id, first_seen_at, status (`PENDING`, `DONE`, `FAILED`), attempts, priority, reported_run_id, reported_at; unique on user_id + gmail_message_id, because a Gmail ID is unique only within one mailbox |
+| `day_review_item` (idea, CDL-48) | id, question_run_id, position, source_type (`CALENDAR`, `TASKS`, `USER`), provider_id, status (`UNANSWERED`, `DONE`, `IN_PROGRESS`, `BLOCKED`, `MOVED`), note, answered_at |
+| `user_memory`, new field (idea, CDL-50) | rule: none, `NO_URGENT` or `MUTE` |
+| `document` (idea, CDL-30) | id, user_id (empty for sample documents), title, version_date, origin |
+| `document_chunk` (idea, CDL-30) | id, document_id, section, text, search_vector |
 | `feedback` (CDL-35) | run_id, rating, comment, created_at |
 
 ## Retention
-Local demo data only. Runs and spans are kept after sign-out and disconnect. Excerpts are length-capped; deleting a run deletes its spans, steps and evidence. Deleting a document deletes its chunks.
+Local demo data only. Runs and spans are kept after sign-out and disconnect. Excerpts are length-capped; deleting a run deletes its spans, steps and evidence. Deleting a document deletes its chunks. `email_triage` rows are deleted one day after their report and on disconnect; `day_review_item` rows after 30 days. A chat message can still name an email that was deleted in Gmail.
 
 ## Never stored
 Access tokens in logs or traces, plaintext refresh tokens, full mailbox copies, API keys.

@@ -19,6 +19,14 @@
 |---|---|
 | `start()` | Tạo phiên cho một `runId` |
 
+### Example (Ví dụ)
+
+```java
+SkillSession session = skillService.start(runId, recorder.forRun(runId));
+Skill skill = session.selectForWorkflow("daily-brief", "morning-brief");
+String procedure = session.load().content();
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `SkillLibrary`, `SkillSelector`, `SpanRepository`.

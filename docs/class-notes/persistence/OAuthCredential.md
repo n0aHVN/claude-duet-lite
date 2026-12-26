@@ -25,6 +25,14 @@
 | `getUpdatedAt()` | Phiên bản của kết nối |
 | `getConnectedAt()` | Lần kết nối đầu, không đổi khi gia hạn |
 
+### Example (Ví dụ)
+
+| user_id | encrypted_refresh_token | granted_scopes | status |
+|---|---|---|---|
+| `0000…0001` | các byte đã mã hóa | `email openid https://…/gmail.readonly` | `ACTIVE` |
+
+`requireReauth()` đổi `status` thành `REAUTH_REQUIRED`. Đăng nhập lại gọi `renew()`, và nó trở về `ACTIVE`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: JPA.

@@ -1,6 +1,6 @@
 # 0008. Small RAG over project documents
 
-Status: Accepted (2026-12-23). Replaces [ADR 0005](0005-defer-rag.md).
+Status: Accepted (2026-12-23), postponed (2026-12-26): CDL-30 and CDL-39 are ideas and nothing is built. The decision applies again if they are scheduled. Replaces [ADR 0005](0005-defer-rag.md).
 
 ## Context
 The training program requires retrieval to be shown in the project. Gmail and Calendar are still read live through their APIs, so they do not need an index. Questions about project plans and rules need another source.

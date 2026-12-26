@@ -14,6 +14,7 @@ import com.claudeduet.llm.EmailAnalyzer;
 import com.claudeduet.llm.ModelClient.Reply;
 import com.claudeduet.llm.ModelException;
 import com.claudeduet.llm.ModelException.Reason;
+import com.claudeduet.llm.RunBudgets;
 import com.claudeduet.persistence.AppUser;
 import com.claudeduet.persistence.AppUserRepository;
 import com.claudeduet.persistence.Run;
@@ -45,6 +46,9 @@ class ModelCallRecorderTests extends IntegrationTest {
 	private ModelCallRecorder recorder;
 
 	@Autowired
+	private RunBudgets budgets;
+
+	@Autowired
 	private AppUserRepository users;
 
 	@Autowired
@@ -68,7 +72,8 @@ class ModelCallRecorderTests extends IntegrationTest {
 	@SafeVarargs
 	private void analyze(Supplier<Reply>... replies) {
 		Deque<Supplier<Reply>> queue = new ArrayDeque<>(List.of(replies));
-		new EmailAnalyzer((messages, name, schema) -> queue.remove().get()).analyze(EMAIL, recorder.forRun(runId));
+		new EmailAnalyzer((messages, name, schema) -> queue.remove().get()).analyze(EMAIL, recorder.forRun(runId),
+				budgets.start());
 	}
 
 	private static Supplier<Reply> reply(String content, String cost) {
@@ -96,8 +101,10 @@ class ModelCallRecorderTests extends IntegrationTest {
 		assertThat(span.getErrorCode()).isNull();
 		assertThat(span.getDurationMs()).isNotNegative();
 		assertThat(span.getSanitizedArgs())
-			.containsOnlyKeys("prompt_version", "prompt_sha256", "model", "input_tokens", "output_tokens", "cost_usd")
+			.containsOnlyKeys("prompt_version", "prompt_sha256", "model", "try", "input_tokens", "output_tokens",
+					"cost_usd")
 			.containsEntry("prompt_version", "v1")
+			.containsEntry("try", 1)
 			.containsEntry("model", "test/model-2026")
 			.containsEntry("input_tokens", 100)
 			.containsEntry("output_tokens", 20);
@@ -120,14 +127,25 @@ class ModelCallRecorderTests extends IntegrationTest {
 	@Test
 	void recordsAFailedCallWithItsReason() {
 		assertThatExceptionOfType(ModelException.class)
-			.isThrownBy(() -> analyze(failure(Reason.RATE_LIMITED, null)));
+			.isThrownBy(() -> analyze(failure(Reason.REJECTED, null)));
 
 		Span span = spans.findByRunIdOrderByCreatedAt(runId).getFirst();
 		assertThat(span.getOutcome()).isEqualTo("FAILED");
-		assertThat(span.getErrorCode()).isEqualTo("RATE_LIMITED");
-		assertThat(span.getSanitizedArgs()).containsOnlyKeys("prompt_version", "prompt_sha256", "model");
+		assertThat(span.getErrorCode()).isEqualTo("REJECTED");
+		assertThat(span.getSanitizedArgs()).containsOnlyKeys("prompt_version", "prompt_sha256", "model", "try");
 		assertThat(run().getTokens()).isZero();
 		assertThat(run().getCost()).isNull();
+	}
+
+	@Test
+	void recordsEveryTryWithItsNumber() {
+		analyze(failure(Reason.RATE_LIMITED, null), reply(WRONG_QUOTE, null), failure(Reason.UNAVAILABLE, null),
+				reply(VALID, null));
+
+		assertThat(spans.findByRunIdOrderByCreatedAt(runId))
+			.extracting(Span::getOutcome, Span::getErrorCode, span -> span.getSanitizedArgs().get("try"))
+			.containsExactly(tuple("FAILED", "RATE_LIMITED", 1), tuple("INVALID", "RULES", 2),
+					tuple("FAILED", "UNAVAILABLE", 3), tuple("VALID", null, 4));
 	}
 
 	@Test

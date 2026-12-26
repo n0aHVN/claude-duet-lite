@@ -11,8 +11,9 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Giữ lý do: `NOT_CONFIGURED`, `REJECTED`, `RATE_LIMITED`, `REFUSED`, `CUT_OFF`, `UNAVAILABLE`.
+1. Giữ lý do: `NOT_CONFIGURED`, `REJECTED`, `RATE_LIMITED`, `REFUSED`, `CUT_OFF`, `UNAVAILABLE`, `CIRCUIT_OPEN` (model đang tạm nghỉ), `OUT_OF_TIME` (run không còn đủ thời gian).
 2. Giữ token và chi phí của câu trả lời hỏng, nếu có.
+3. Cho biết lỗi có tạm thời không, và nhà cung cấp yêu cầu chờ bao lâu.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -20,12 +21,27 @@
 |---|---|
 | `getReason()` | Lý do |
 | `getReply()` | Model, token, chi phí, không có nội dung; có thể `null` |
+| `isTemporary()` | Đúng với `RATE_LIMITED` và `UNAVAILABLE`: chỉ hai lỗi này được thử lại |
+| `getRetryAfter()` | Thời gian chờ mà nhà cung cấp yêu cầu; có thể `null` |
+
+### Example (Ví dụ)
+
+Nhà cung cấp trả 429 với `Retry-After: 20`:
+
+```text
+getReason()     → RATE_LIMITED
+isTemporary()   → true, nên CheckedCall được thử lại
+getRetryAfter() → 20 giây
+getMessage()    → Too many requests to the model (429)
+```
+
+`REJECTED` (ví dụ sai API key) có `isTemporary()` là `false`.
 
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ModelClient.Reply`.
-- Called by: `OpenRouterClient` ném ra.
-- Collaborates with: `CheckedCall` (báo listener rồi ném tiếp), `RunService` (kết thúc run `MODEL_FAILED`), `evaluation`.
+- Called by: `OpenRouterClient` ném ra; `CheckedCall` ném `OUT_OF_TIME`.
+- Collaborates with: `CheckedCall` (báo listener, thử lại hoặc ném tiếp), `RunService` (kết thúc run `MODEL_FAILED` hoặc `OUT_OF_TIME`), `evaluation`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 

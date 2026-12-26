@@ -24,6 +24,34 @@
 | `invalidRequest()` | Trả 400 `INVALID_REQUEST` |
 | `invalidPreviousRun()` | Trả 400 `INVALID_PREVIOUS_RUN` |
 
+### Example (Ví dụ)
+
+Yêu cầu gửi tới `POST /api/runs`:
+
+```json
+{ "request": "What is my latest email", "previousRunId": null }
+```
+
+Câu trả lời:
+
+```json
+{
+  "id": "6f1c…",
+  "status": "COMPLETED",
+  "stopReason": "ANSWERED",
+  "reply": "Your latest email is from Lan …\n\nSources:\n- Email from Lan <lan@example.com>, \"Budget\", 2026-12-25 08:30",
+  "route": {
+    "recommendedPattern": "DIRECT_TOOL",
+    "selectedPattern": "DIRECT_TOOL",
+    "workflow": null,
+    "confidence": 0.95,
+    "reason": "One read of one source is enough"
+  }
+}
+```
+
+`request` để trống thì nhận 400 `{ "code": "INVALID_REQUEST" }`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `RunService`, `SessionUser`, `Run`, `RouteDecision`.

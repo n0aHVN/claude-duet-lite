@@ -1,0 +1,56 @@
+package com.claudeduet.mcp;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.claudeduet.connectors.ConnectorException;
+import com.claudeduet.connectors.ReadResult;
+import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
+import io.modelcontextprotocol.spec.McpSchema.TextContent;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The answer of one tool call: evidence, or an error that says what went wrong. Both are JSON for the model; the form is
+ * in specs/001-connectors-mcp/contracts/mcp-tools.md.
+ */
+public record ToolResult(boolean error, JsonNode content) {
+
+	public static ToolResult of(ReadResult result) {
+		return new ToolResult(false, JsonMapper.shared().valueToTree(result));
+	}
+
+	public static ToolResult failure(ConnectorException ex) {
+		Map<String, Object> error = new LinkedHashMap<>();
+		error.put("code", ex.getCode());
+		error.put("message", ex.getMessage());
+		error.put("source", ex.getSource());
+		error.put("retryable", ex.isRetryable());
+		return new ToolResult(true, JsonMapper.shared().valueToTree(error));
+	}
+
+	/** Null when the call succeeded. */
+	public String errorCode() {
+		return error ? content.path("code").asString() : null;
+	}
+
+	/** As text only: the SDK writes structured content to the log when a tool has no schema for its result. */
+	CallToolResult toMcp() {
+		return CallToolResult.builder(List.of(TextContent.builder(content.toString()).build())).isError(error).build();
+	}
+
+	static ToolResult fromMcp(CallToolResult result) {
+		if (result.content().size() != 1 || !(result.content().getFirst() instanceof TextContent text)) {
+			throw new IllegalStateException("The tool gave no single text");
+		}
+		return new ToolResult(Boolean.TRUE.equals(result.isError()), JsonMapper.shared().readTree(text.text()));
+	}
+
+	/** Without content, so that a result in a log line reveals nothing. */
+	@Override
+	public String toString() {
+		return "ToolResult[" + (error ? errorCode() : "OK") + "]";
+	}
+
+}

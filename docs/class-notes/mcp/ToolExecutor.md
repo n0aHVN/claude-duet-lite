@@ -1,0 +1,59 @@
+# ToolExecutor
+
+[Back to the index](../README.md)
+
+[ToolExecutor.java](../../../backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java) · `@Component` (package `mcp`)
+
+## 1. Purpose
+
+- Exists to: be the only way to call a tool.
+- Solves: if every call passes one place, no call can skip a check.
+
+## 2. Responsibilities
+
+1. Refuse unknown tools and wrong arguments.
+2. Check that the run is still going and that its user allowed the access.
+3. Call the tool through MCP.
+4. Record the call, whatever happened.
+
+## 3. Key Methods
+
+| Method | What it does |
+|---|---|
+| `call()` | Validate, authorize, call, audit; returns a `ToolResult` |
+| `authorize()` | Throws `PERMISSION_DENIED` when the call is not allowed |
+
+### Example
+
+```java
+tools.call(runId, "gmail_search_messages", Map.of("max_results", 3))
+```
+
+| Case | Result | Span |
+|---|---|---|
+| All checks pass | `ToolResult[OK]` with the emails | `ALLOW`, `OK` |
+| Gmail access was not granted | `PERMISSION_DENIED` | `DENY`, `ERROR` |
+| Tool `gmail_send` | `INVALID_TOOL` | `DENY`, name `unknown_tool` |
+| Google does not answer | `CONNECTOR_UNAVAILABLE` | `ALLOW`, `ERROR` |
+
+## 4. Dependencies
+
+- Uses: `ToolDefinitions`, `McpToolClient`, `AuditTrail`, `RunRepository`, `GoogleConnectionService`.
+- Called by: `DirectLookup`; workflows and the agent later (CDL-15, CDL-16).
+- Collaborates with: `McpServerConfig`, behind the client.
+
+## 5. Position in Workflow
+
+- Called when: a workflow or the agent wants to read mail or calendar.
+- Gets data from: the run ID, tool name and arguments, often written by a model.
+- Gives data to: the caller, as `ToolResult`.
+
+## 6. Important Notes
+
+- Business rules: the user is taken from the run, never from the arguments. A refused call never reaches Google. A failure is returned, not thrown, so the model can react.
+- Design patterns: facade, gatekeeper.
+- Things to be careful about: never retry here: `GoogleCalls` already did. In the audit, `DENY` means refused before the call; `ALLOW` with an error code means the call was made and failed.
+
+## 7. My Understanding
+
+This is the guard at the only door to Gmail and Calendar. The model may ask for anything, but this code decides, and it writes down every request.

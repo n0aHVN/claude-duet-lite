@@ -24,6 +24,8 @@ public final class FakeModel {
 
 	private final Queue<String> answers = new ConcurrentLinkedQueue<>();
 
+	private final Queue<Integer> failures = new ConcurrentLinkedQueue<>();
+
 	public final List<JsonNode> requests = new CopyOnWriteArrayList<>();
 
 	public volatile int status;
@@ -39,9 +41,10 @@ public final class FakeModel {
 		server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
 		server.createContext("/chat/completions", exchange -> {
 			requests.add(JsonMapper.shared().readTree(exchange.getRequestBody().readAllBytes()));
-			String answer = answers.poll();
+			Integer failure = failures.poll();
+			String answer = (failure == null) ? answers.poll() : null;
 			// Without a prepared answer the call fails, so a test cannot pass by accident.
-			int code = (status == 200 && answer == null) ? 500 : status;
+			int code = (failure != null) ? failure : (status == 200 && answer == null) ? 500 : status;
 			byte[] body = JsonMapper.shared()
 				.writeValueAsBytes(Map.of("model", "test/model-2026", "choices",
 						List.of(Map.of("finish_reason", "stop", "message",
@@ -57,12 +60,18 @@ public final class FakeModel {
 
 	public void reset() {
 		answers.clear();
+		failures.clear();
 		requests.clear();
 		status = 200;
 	}
 
 	public void answer(String... contents) {
 		answers.addAll(List.of(contents));
+	}
+
+	/** The next calls fail with these statuses, before any prepared answer is given. */
+	public void failFirst(Integer... statuses) {
+		failures.addAll(List.of(statuses));
 	}
 
 	/** The user message of one request. */

@@ -26,6 +26,17 @@
 | `file()` | Nội dung file phụ; rỗng nếu không thuộc Skill |
 | `check()` | Mọi luật kiểm tra lúc khởi động |
 
+### Example (Ví dụ)
+
+```text
+find("morning-brief") → Skill[name=morning-brief, version=1, …]
+find("send-mail")     → Optional.empty
+file(skill, "references/priority-rubric.md")   → nội dung file
+file(skill, "../../application.properties")    → rỗng, vì file không thuộc Skill
+```
+
+Nếu `SKILL.md` ghi một tool không có, app dừng khi khởi động: `Skill morning-brief: unknown tool gmail_send`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `Skill`, SnakeYAML (`SafeConstructor`), bộ quét resource của Spring.

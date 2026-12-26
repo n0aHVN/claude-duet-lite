@@ -1,0 +1,457 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Claude Duet Lite - Target architecture",
+    "locale": "en",
+    "output": "duetmini-target-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 6,
+    "cellW": 152,
+    "cellH": 80,
+    "gapX": 60,
+    "gapY": 48
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "User browser",
+      "sublabel": "Chat and approve",
+      "icon": "person",
+      "row": 1,
+      "col": 0,
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Next.js web app",
+      "sublabel": "PARTLY BUILT",
+      "row": 2,
+      "col": 0,
+      "detail": "Chat, cards, history. The chat page is built (CDL-42). Approval card, run history and cost views are planned (CDL-24, CDL-26).",
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "api",
+      "type": "security",
+      "label": "API and sign-in",
+      "sublabel": "OAuth, session, CSRF",
+      "row": 1,
+      "col": 1,
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "routing",
+      "type": "backend",
+      "label": "Run and routing",
+      "sublabel": "Analyzer + policy",
+      "row": 2,
+      "col": 1,
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "schedule",
+      "type": "backend",
+      "label": "Schedule",
+      "sublabel": "PLANNED CDL-27",
+      "icon": "clock",
+      "row": 3,
+      "col": 1,
+      "size": [
+        156,
+        80
+      ],
+      "detail": "Daily at 08:00."
+    },
+    {
+      "id": "lookup",
+      "type": "backend",
+      "label": "Direct lookup",
+      "sublabel": "One read, no loop",
+      "row": 1,
+      "col": 2,
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "workflow",
+      "type": "backend",
+      "label": "Brief workflow",
+      "sublabel": "PLANNED CDL-16",
+      "row": 2,
+      "col": 2,
+      "detail": "Workflow + Skill. Deterministic pipeline that uses the morning-brief Skill. The Skill and email analyzer exist and are used only by the evaluation today.",
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Single agent",
+      "sublabel": "PLANNED CDL-15",
+      "row": 3,
+      "col": 2,
+      "size": [
+        156,
+        80
+      ],
+      "detail": "Bounded loop."
+    },
+    {
+      "id": "multi",
+      "type": "backend",
+      "label": "Multi-agent",
+      "sublabel": "PLANNED CDL-23",
+      "row": 4,
+      "col": 2,
+      "detail": "Email + calendar workers. Two fixed workers (CDL-21, CDL-22), depth 1, no recursive delegation.",
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "backend",
+      "label": "Model client",
+      "sublabel": "Retry, budget, breaker",
+      "row": 1,
+      "col": 3,
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "harness",
+      "type": "security",
+      "label": "Harness",
+      "sublabel": "PARTLY BUILT",
+      "row": 2,
+      "col": 3,
+      "detail": "Permissions and budgets. Wraps every runtime. Built: ToolExecutor with validation and audit, run time limit. Planned: ALLOW, ASK, DENY, turn and token limits, checkpoints (CDL-15, CDL-17, CDL-31).",
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "Evidence gate",
+      "sublabel": "PLANNED CDL-18",
+      "row": 3,
+      "col": 3,
+      "size": [
+        156,
+        80
+      ],
+      "detail": "Citations, completion."
+    },
+    {
+      "id": "approval",
+      "type": "security",
+      "label": "Approval",
+      "sublabel": "PLANNED CDL-24",
+      "row": 4,
+      "col": 3,
+      "detail": "Exact action, expiry. Bound to user, run, exact action and expiry. Needed for a Gmail draft or a new calendar event (CDL-24, CDL-29).",
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "MCP server",
+      "sublabel": "PARTLY BUILT",
+      "row": 2,
+      "col": 4,
+      "detail": "Read and write tools. Built: Gmail and Calendar read tools. Planned: document search, memory, Gmail draft, calendar event. No send, delete, change or invite.",
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "backend",
+      "label": "Document search",
+      "sublabel": "PLANNED CDL-30",
+      "row": 3,
+      "col": 4,
+      "size": [
+        156,
+        80
+      ],
+      "detail": "Small RAG, keywords."
+    },
+    {
+      "id": "memory",
+      "type": "backend",
+      "label": "Memory",
+      "sublabel": "PLANNED CDL-37",
+      "row": 4,
+      "col": 4,
+      "size": [
+        156,
+        80
+      ],
+      "detail": "Important senders."
+    },
+    {
+      "id": "openrouter",
+      "type": "external",
+      "label": "OpenRouter",
+      "sublabel": "LLM models",
+      "row": 1,
+      "col": 5,
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google APIs",
+      "sublabel": "OAuth, Gmail, Calendar",
+      "row": 2,
+      "col": 5,
+      "size": [
+        156,
+        80
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Runs, sessions",
+      "row": 3,
+      "col": 0,
+      "detail": "Built: users, sessions, encrypted tokens, runs, route decisions, spans. Planned: checkpoints, approvals, memory, document chunks.",
+      "size": [
+        156,
+        80
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Backend (Spring)",
+      "wraps": [
+        "api",
+        "routing",
+        "schedule",
+        "lookup",
+        "workflow",
+        "agent",
+        "multi",
+        "llm",
+        "harness",
+        "gate",
+        "approval",
+        "mcp",
+        "rag",
+        "memory"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "use",
+      "from": "browser",
+      "to": "web",
+      "label": "Use",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rest",
+      "from": "web",
+      "to": "api",
+      "label": "REST",
+      "variant": "emphasis"
+    },
+    {
+      "id": "run",
+      "from": "api",
+      "to": "routing",
+      "label": "Request",
+      "variant": "emphasis"
+    },
+    {
+      "id": "direct",
+      "from": "routing",
+      "to": "lookup",
+      "label": "Lookup",
+      "variant": "emphasis"
+    },
+    {
+      "id": "known",
+      "from": "routing",
+      "to": "workflow",
+      "label": "Known task",
+      "variant": "dashed"
+    },
+    {
+      "id": "dynamic",
+      "from": "routing",
+      "to": "agent",
+      "label": "Dynamic",
+      "variant": "dashed"
+    },
+    {
+      "id": "parallel",
+      "from": "routing",
+      "to": "multi",
+      "label": "Parallel",
+      "variant": "dashed"
+    },
+    {
+      "id": "timer",
+      "from": "schedule",
+      "to": "routing",
+      "label": "Start",
+      "variant": "dashed"
+    },
+    {
+      "id": "h1",
+      "from": "lookup",
+      "to": "harness",
+      "variant": "emphasis"
+    },
+    {
+      "id": "h2",
+      "from": "workflow",
+      "to": "harness",
+      "variant": "dashed"
+    },
+    {
+      "id": "h3",
+      "from": "agent",
+      "to": "harness",
+      "variant": "dashed"
+    },
+    {
+      "id": "h4",
+      "from": "multi",
+      "to": "harness",
+      "variant": "dashed"
+    },
+    {
+      "id": "model",
+      "from": "harness",
+      "to": "llm",
+      "label": "Model"
+    },
+    {
+      "id": "models",
+      "from": "llm",
+      "to": "openrouter",
+      "label": "Calls"
+    },
+    {
+      "id": "tool",
+      "from": "harness",
+      "to": "mcp",
+      "label": "Tools",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gapi",
+      "from": "mcp",
+      "to": "google",
+      "label": "APIs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "docs",
+      "from": "mcp",
+      "to": "rag",
+      "label": "Search",
+      "variant": "dashed"
+    },
+    {
+      "id": "mem",
+      "from": "mcp",
+      "to": "memory",
+      "variant": "dashed"
+    },
+    {
+      "id": "check",
+      "from": "harness",
+      "to": "gate",
+      "label": "Results",
+      "variant": "dashed"
+    },
+    {
+      "id": "ask",
+      "from": "gate",
+      "to": "approval",
+      "label": "Writes",
+      "variant": "dashed"
+    },
+    {
+      "id": "signin",
+      "from": "browser",
+      "to": "api",
+      "label": "Sign in"
+    },
+    {
+      "id": "store",
+      "from": "routing",
+      "to": "db",
+      "label": "Save"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "How to read",
+      "items": [
+        "Boxes without PARTLY BUILT or PLANNED are built today; CDL numbers are backlog tickets.",
+        "Dashed arrows are planned paths.",
+        "Arrows left out for clarity: routing and lookup also call the Model client; other modules also write to PostgreSQL."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Writes need approval",
+      "items": [
+        "After approval the Harness runs the exact action once, through the same tool executor.",
+        "Only a Gmail draft and a new calendar event without invitees. No send, delete or change."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Also planned, not drawn",
+      "items": [
+        "Off switch, cost report, monitoring, brief scoring, evaluation extras and document upload."
+      ]
+    }
+  ]
+}

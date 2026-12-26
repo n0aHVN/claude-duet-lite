@@ -20,6 +20,18 @@
 |---|---|
 | `complete()` | Gửi một lần, trả câu trả lời chưa kiểm tra |
 | `modelId()` | Model sẽ được hỏi cho schema này; mặc định `"unknown"` |
+| `longestAttempt()` | Một lần gọi có thể kéo dài tối đa bao lâu; mặc định 0 |
+
+### Example (Ví dụ)
+
+```text
+complete(
+  [ Message("system", "<role> …"), Message("user", "<instructions> …") ],
+  "request_analysis",
+  schema)
+→ Reply(content = "{ \"intent\": \"LOOKUP\", … }", modelId = "upstage/solar-mini-4-5",
+        inputTokens = 1294, outputTokens = 87, costUsd = 0.00004926)
+```
 
 ## 4. Dependencies (Phụ thuộc)
 
@@ -35,7 +47,7 @@
 
 ## 6. Important Notes
 
-- Business rules: chỉ thử một lần; bên gọi quyết định có thử lại không.
+- Business rules: chỉ thử một lần; `CheckedCall` quyết định có thử lại không.
 - Design patterns: Strategy, đồng thời là "port" cho dịch vụ bên ngoài.
 - Things to be careful about: `costUsd` là `null` khi nhà cung cấp không báo; `null` khác 0.
 

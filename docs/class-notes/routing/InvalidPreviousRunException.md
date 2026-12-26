@@ -19,6 +19,13 @@
 |---|---|
 | Constructor | Đặt thông báo cố định |
 
+### Example (Ví dụ)
+
+```text
+POST /api/runs { "request": "email", "previousRunId": "<id của một run đã trả lời xong>" }
+→ 400 { "code": "INVALID_PREVIOUS_RUN" }
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `RuntimeException`.

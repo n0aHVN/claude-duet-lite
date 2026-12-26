@@ -18,10 +18,11 @@ public interface ModelCallListener {
 
 	/**
 	 * {@code errorCode} is null for a valid answer. {@code reply} is null when the provider sent none; it can
-	 * hold email text, so it must not be stored or logged as a whole.
+	 * hold email text, so it must not be stored or logged as a whole. {@code number} counts the tries of one checked
+	 * call from 1, with its correction.
 	 */
 	record ModelCall(PromptTemplate prompt, String model, Reply reply, Status status, String errorCode,
-			long durationMs) {
+			long durationMs, int number) {
 	}
 
 	void onCall(ModelCall call);

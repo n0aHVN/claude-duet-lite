@@ -14,21 +14,48 @@
 1. Chọn model theo loại việc, từ cấu hình.
 2. Gửi request với schema, giới hạn token và timeout.
 3. Đọc nội dung, token, chi phí.
-4. Đổi mọi lỗi thành `ModelException` an toàn.
+4. Đổi mọi lỗi thành `ModelException` an toàn, kèm `Retry-After` nếu có.
+5. Giữ một `CircuitBreaker` cho mỗi model, và không gọi model đang tạm nghỉ.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
 | Method | Chức năng |
 |---|---|
-| `complete()` | Gọi `/chat/completions` một lần |
-| `modelId()` | Routing và chọn Skill dùng model riêng, email có thể dùng model riêng, còn lại dùng mặc định |
+| `complete()` | Hỏi `CircuitBreaker`, gọi một lần, rồi báo kết quả cho nó |
+| `send()` | Gọi `/chat/completions` một lần |
+| `longestAttempt()` | Timeout kết nối cộng timeout đọc |
+| `modelId()` | Routing, chọn Skill và tra cứu đơn giản dùng model riêng, email có thể dùng model riêng, còn lại dùng mặc định |
 | `requireConfigured()` | Dừng sớm nếu thiếu API key hoặc model |
 | `read()` | Đọc câu trả lời; phát hiện bị cắt, bị từ chối, rỗng |
 | `failure()` | Đổi mã HTTP thành lý do lỗi |
 
+### Example (Ví dụ)
+
+Phần chính của request gửi tới `/chat/completions`:
+
+```json
+{
+  "model": "upstage/solar-mini-4-5",
+  "messages": [ { "role": "system", "content": "…" }, { "role": "user", "content": "…" } ],
+  "max_tokens": 4000,
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": { "name": "lookup_answer", "strict": true, "schema": { "…": "…" } }
+  },
+  "provider": { "require_parameters": true, "zdr": true, "data_collection": "deny" }
+}
+```
+
+`zdr` và `data_collection` chỉ có ở `lookup_answer`, vì prompt đó chứa nội dung email.
+
+| Prompt | Model mặc định |
+|---|---|
+| `request_analysis`, `skill_selection`, `lookup_arguments`, `lookup_answer` | `upstage/solar-mini-4-5` |
+| `email_analysis` | model riêng nếu có đặt, không thì model mặc định |
+
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `RestClient`, các cài đặt `app.llm.*`, `ModelException`.
+- Uses: `RestClient`, các cài đặt `app.llm.*`, `ModelException`, `CircuitBreaker`, `Backoff` (đọc `Retry-After`).
 - Called by: `CheckedCall`, qua `ModelClient`; các chương trình trong `evaluation`.
 - Collaborates with: dịch vụ OpenRouter.
 
@@ -40,7 +67,7 @@
 
 ## 6. Important Notes
 
-- Business rules: chỉ cấu hình chọn model, không phải yêu cầu hay câu trả lời (ADR 0009). Cuộc gọi lỗi không được chuyển sang model khác.
+- Business rules: chỉ cấu hình chọn model, không phải yêu cầu hay câu trả lời (ADR 0009). Cuộc gọi lỗi không được chuyển sang model khác. Model này tạm nghỉ không chặn model kia. Prompt có nội dung email thật (`lookup_answer`) chỉ được gửi tới nhà cung cấp không giữ dữ liệu; nếu không có thì báo lỗi, không gửi. Lỗi như 400 hay 401 cho thấy model vẫn liên lạc được, nên không tính vào chuỗi lỗi.
 - Design patterns: Adapter cho API bên ngoài.
 - Things to be careful about: OpenRouter có thể báo lỗi bên trong một response 200. Không đưa nội dung lỗi gốc vào thông báo, vì nó có thể lặp lại prompt. App vẫn khởi động khi thiếu key; lỗi chỉ xuất hiện khi gọi.
 

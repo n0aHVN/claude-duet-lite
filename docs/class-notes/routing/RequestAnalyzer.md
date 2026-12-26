@@ -19,10 +19,37 @@
 
 | Method | Chức năng |
 |---|---|
-| `analyze()` | Gọi model và trả `Outcome<RequestAnalysis>` |
+| `analyze()` | Gọi model và trả `Outcome<RequestAnalysis>`. `RunService` truyền thêm `RunBudget` của run |
 | `check(String)` | Kiểm tra lại một câu trả lời đã lưu, không gọi model |
 | `check(RequestAnalysis)` | Các luật nghiệp vụ, trả danh sách lỗi |
+| `conversation()` | Ghép các tin nhắn trước thành chữ cho prompt; `DirectLookup` cũng nhận đoạn này |
 | `template()` | Prompt đang dùng |
+
+### Example (Ví dụ)
+
+Yêu cầu "What is my latest email" cho ra JSON này từ model:
+
+```json
+{
+  "intent": "LOOKUP",
+  "required_capabilities": ["gmail"],
+  "subtasks": [],
+  "known_workflow": "none",
+  "requires_dynamic_execution": false,
+  "separate_requests": 1,
+  "question": "none",
+  "recommended_pattern": "DIRECT_TOOL",
+  "confidence": 0.95
+}
+```
+
+Các câu trả lời bị từ chối:
+
+| Model trả về | Sai ở | Lỗi |
+|---|---|---|
+| `"intent": "UNCLEAR"` mà `"question": "none"` | luật | `question must be given when intent is UNCLEAR` |
+| `"confidence": 1.5` | luật | `confidence must be from 0 to 1` |
+| `"required_capabilities": ["slack"]` | schema | `does not have a value in the enumeration ["gmail", "calendar"]` |
 
 ## 4. Dependencies (Phụ thuộc)
 

@@ -163,8 +163,8 @@ class RunTests extends IntegrationTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "429,429", "503,503", "402,credit" })
-	void reportsWhyTheModelFailed(int status, String cause) {
+	@CsvSource({ "429,429,4", "503,503,4", "402,credit,1" })
+	void reportsWhyTheModelFailed(int status, String cause, int tries) {
 		model.status = status;
 
 		JsonNode run = start("Prepare my daily brief", null);
@@ -173,11 +173,11 @@ class RunTests extends IntegrationTest {
 		assertThat(run.path("stopReason").asString()).isEqualTo("MODEL_FAILED");
 		assertThat(run.path("reply").asString()).contains(cause);
 		assertThat(run.path("route").isNull()).isTrue();
-		assertThat(model.requests).singleElement()
-			.satisfies(request -> assertThat(request.path("model").asString()).isEqualTo("test/routing"));
-		assertThat(jdbc.queryForObject("SELECT outcome FROM span", String.class)).isEqualTo("FAILED");
-		assertThat(jdbc.queryForObject("SELECT sanitized_args::jsonb ->> 'model' FROM span", String.class))
-			.isEqualTo("test/routing");
+		assertThat(model.requests).hasSize(tries)
+			.allSatisfy(request -> assertThat(request.path("model").asString()).isEqualTo("test/routing"));
+		assertThat(jdbc.queryForList("SELECT outcome FROM span", String.class)).hasSize(tries).containsOnly("FAILED");
+		assertThat(jdbc.queryForList("SELECT sanitized_args::jsonb ->> 'model' FROM span", String.class))
+			.containsOnly("test/routing");
 	}
 
 	@ParameterizedTest

@@ -44,7 +44,7 @@ class SkillTriggersTests {
 				.orElseThrow()
 				.getValue();
 			if (answer.equals("down")) {
-				throw new ModelException(Reason.UNAVAILABLE, "No answer");
+				throw new ModelException(Reason.REJECTED, "No answer");
 			}
 			return new Reply("{\"skill\":\"" + answer + "\"}", "test/model", 1, 1, null);
 		}, new SkillLibrary());
@@ -59,7 +59,7 @@ class SkillTriggersTests {
 		assertThat(score).isEqualTo(new Score(2, 2, 2, 0.5, 1.0 / 3));
 		assertThat(folder.resolve("report.log")).content()
 			.contains("right  morning-brief | brief 1", "WRONG  morning-brief | brief 2", "chose none; case: why",
-					"FAILED morning-brief | brief 3", "UNAVAILABLE", "FAILED none | other 3",
+					"FAILED morning-brief | brief 3", "REJECTED", "FAILED none | other 3",
 					"both answers were invalid", "should select a Skill: 1 of 3 right",
 					"should select none: 1 of 3 right", "precision 0.50, recall 0.33, failed calls 2",
 					"models test/model");

@@ -26,6 +26,19 @@
 | `hasWorker()` | Kiểm tra subtask có worker thật không |
 | `isSingleRead()` | Kiểm tra chỉ cần đọc một nguồn một lần |
 
+### Example (Ví dụ)
+
+Cùng là đề xuất `DIRECT_TOOL` của model, nhưng code chọn khác nhau tùy mô tả:
+
+| Mô tả của model | `selected` | `reason` |
+|---|---|---|
+| 1 nguồn, confidence 0.95 | `DIRECT_TOOL` | One read of one source is enough |
+| 1 nguồn, confidence 0.5 | `CLARIFY` | Confidence 0.5 is below 0.7 |
+| `NOT_SUPPORTED` | `DENY` | The app never does what is asked for |
+| `known_workflow` là `daily-brief` | `WORKFLOW` | The registered workflow daily-brief does this |
+| 2 nguồn, không có subtask độc lập | `SINGLE_AGENT` | No workflow does this and one read is not enough |
+| `requires_dynamic_execution` là `true` | `SINGLE_AGENT` | The next step depends on what is found |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `WorkflowRegistry`, `RequestAnalysis`, `RoutePattern`, `Capability`.

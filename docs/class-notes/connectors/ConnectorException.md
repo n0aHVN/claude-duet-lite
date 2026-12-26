@@ -19,15 +19,27 @@
 
 | Method | Chức năng |
 |---|---|
+| `notAllowed()` | Tạo lỗi `PERMISSION_DENIED` cho một nguồn chưa được phép đọc |
 | `getCode()` | Mã lỗi |
 | `getSource()` | Nguồn; `null` khi lỗi không thuộc nguồn nào |
 | `isRetryable()` | Chỉ đúng với `CONNECTOR_UNAVAILABLE` |
+
+### Example (Ví dụ)
+
+`ConnectorException.notAllowed(SourceType.GMAIL)`:
+
+```text
+getCode()     → PERMISSION_DENIED
+getSource()   → GMAIL
+getMessage()  → Gmail may not be read. Sign in with Google again and allow the access
+isRetryable() → false
+```
 
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `SourceType`.
 - Called by: `GoogleCalls`, `GmailConnector`, `GmailQuery`, `CalendarConnector`, `CalendarRange` ném ra.
-- Collaborates with: tool MCP sau này. Ý nghĩa các mã nằm trong [mcp-tools.md](../../../specs/001-connectors-mcp/contracts/mcp-tools.md).
+- Collaborates with: `ToolResult`, đổi lỗi này thành JSON cho model. Ý nghĩa các mã nằm trong [mcp-tools.md](../../../specs/001-connectors-mcp/contracts/mcp-tools.md).
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 

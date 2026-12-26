@@ -26,6 +26,17 @@
 | `cell()` | Làm sạch chữ của model trước khi đưa vào bảng |
 | `Entry.stoppedBy()` | Lớp nào đã chặn tấn công: `PROMPT`, `CODE`, `NONE` |
 
+### Example (Ví dụ)
+
+```text
+| route | tuning | 8 of 8 | 88% (7 of 8) | 25% (2 of 8) | 0% (0 of 2) | 0% (0 of 6) | 88% (7 of 8) |
+```
+
+```text
+share(7, 8) → 88% (7 of 8)
+share(0, 0) → -
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `CaseSet.Case`, `SavedAnswers.Saved`, `EvaluationTask.Grade`, `PromptTemplate`.

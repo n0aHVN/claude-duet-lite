@@ -60,3 +60,6 @@ Returned with `isError: true` as `{"code", "message", "source", "retryable"}`:
 | `CONNECTOR_UNAVAILABLE` | Temporary failure after 2 retries or 30 s, counted for all requests of one call together, or a Calendar list that Google did not finish | Yes |
 
 Messages never contain tokens or email content.
+
+`INVALID_TOOL` comes from the tool executor. A client that sends an unknown name to `/mcp` itself gets a JSON-RPC error
+(`-32602`), as MCP requires.

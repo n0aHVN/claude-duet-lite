@@ -1,0 +1,128 @@
+package com.claudeduet.mcp;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BiFunction;
+
+import com.claudeduet.connectors.ConnectorException;
+import com.claudeduet.connectors.ConnectorException.Code;
+import com.claudeduet.connectors.ReadResult;
+import com.claudeduet.connectors.calendar.CalendarConnector;
+import com.claudeduet.connectors.calendar.CalendarRange;
+import com.claudeduet.connectors.gmail.GmailConnector;
+import com.claudeduet.connectors.gmail.GmailQuery;
+import com.claudeduet.mcp.ToolDefinitions.Definition;
+import com.claudeduet.security.McpSecret;
+import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.McpStatelessSyncServer;
+import io.modelcontextprotocol.server.transport.HttpServletStatelessServerTransport;
+import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
+import io.modelcontextprotocol.spec.McpSchema.ServerCapabilities;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.web.servlet.ServletRegistrationBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * The MCP server inside the backend (ADR 0007). {@code SecurityConfig} lets in only requests with {@link McpSecret}, so
+ * the user that a request names can be trusted.
+ */
+@Configuration(proxyBeanMethods = false)
+public class McpServerConfig {
+
+	/** Key in {@code _meta} for the user. Never an argument, because a model writes the arguments. */
+	static final String USER = "com.claudeduet/user-id";
+
+	private static final int MAX_REQUEST_BYTES = 64 * 1024;
+
+	private static final int DEFAULT_RESULTS = 10;
+
+	private static final Logger log = LoggerFactory.getLogger(McpServerConfig.class);
+
+	/** Runs a tool for a user. The arguments have been checked. */
+	private interface Reader extends BiFunction<UUID, Map<String, Object>, ReadResult> {
+
+	}
+
+	@Bean
+	HttpServletStatelessServerTransport mcpTransport() {
+		return HttpServletStatelessServerTransport.builder()
+			.messageEndpoint(McpSecret.PATH)
+			.maxRequestSize(MAX_REQUEST_BYTES)
+			.build();
+	}
+
+	@Bean
+	ServletRegistrationBean<HttpServletStatelessServerTransport> mcpServlet(
+			HttpServletStatelessServerTransport transport) {
+		return new ServletRegistrationBean<>(transport, McpSecret.PATH);
+	}
+
+	/**
+	 * The SDK's own check of arguments is off, because its messages do not follow our contract and are written to the log.
+	 * {@link Definition#check} does the same work.
+	 */
+	@Bean(destroyMethod = "close")
+	McpStatelessSyncServer mcpServer(HttpServletStatelessServerTransport transport, ToolDefinitions definitions,
+			GmailConnector gmail, CalendarConnector calendar) {
+		Map<String, Reader> readers = Map.of(ToolDefinitions.GMAIL_SEARCH,
+				(user, arguments) -> gmail.search(user,
+						GmailQuery.of((String) arguments.get("keywords"), (String) arguments.get("sender"),
+								time(arguments, "from"), time(arguments, "to"),
+								Boolean.TRUE.equals(arguments.get("unread_only")), Instant.now()),
+						maxResults(arguments)),
+				ToolDefinitions.GMAIL_GET, (user, arguments) -> gmail.get(user, (String) arguments.get("message_id")),
+				ToolDefinitions.CALENDAR_LIST,
+				(user, arguments) -> calendar.list(user,
+						CalendarRange.of(time(arguments, "from"), time(arguments, "to"), Instant.now()),
+						maxResults(arguments)));
+		var server = McpServer.sync(transport)
+			.serverInfo("claude-duet-lite", "1.0.0")
+			.capabilities(ServerCapabilities.builder().tools(false).build())
+			.validateToolInputs(false)
+			.immediateExecution(true);
+		for (Definition definition : definitions.all()) {
+			Reader reader = readers.get(definition.name());
+			server.toolCall(definition.tool(), (context, request) -> call(definition, request, reader).toMcp());
+		}
+		return server.build();
+	}
+
+	private static ToolResult call(Definition definition, CallToolRequest request, Reader reader) {
+		try {
+			Map<String, Object> arguments = (request.arguments() != null) ? request.arguments() : Map.of();
+			definition.check(arguments);
+			return ToolResult.of(reader.apply(user(definition, request), arguments));
+		}
+		catch (ConnectorException ex) {
+			return ToolResult.failure(ex);
+		}
+		catch (RuntimeException ex) {
+			// Only the type: the message could repeat content
+			log.warn("Tool {} failed with {}", definition.name(), ex.getClass().getName());
+			return ToolResult.failure(new ConnectorException(Code.CONNECTOR_UNAVAILABLE, definition.source(),
+					"The tool failed. Try again later"));
+		}
+	}
+
+	private static UUID user(Definition definition, CallToolRequest request) {
+		try {
+			return UUID.fromString(String.valueOf((request.meta() != null) ? request.meta().get(USER) : null));
+		}
+		catch (IllegalArgumentException ex) {
+			throw new ConnectorException(Code.PERMISSION_DENIED, definition.source(), "The call names no user");
+		}
+	}
+
+	private static Instant time(Map<String, Object> arguments, String name) {
+		return (arguments.get(name) instanceof String text) ? OffsetDateTime.parse(text).toInstant() : null;
+	}
+
+	private static int maxResults(Map<String, Object> arguments) {
+		return (arguments.get("max_results") instanceof Number number) ? number.intValue() : DEFAULT_RESULTS;
+	}
+
+}

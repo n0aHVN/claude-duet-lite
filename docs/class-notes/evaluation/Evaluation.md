@@ -26,6 +26,15 @@
 | `report()` | Chấm và ghi báo cáo, không gọi model |
 | `runName()` | Lấy và kiểm tra tên của lần chạy |
 
+### Example (Ví dụ)
+
+| Tham số | `runName()` | Kết quả lưu ở |
+|---|---|---|
+| không có | `""` | `evaluation/baseline/` |
+| `solar continue` | `solar` | `evaluation/baseline-solar/`, chỉ hỏi các case chưa đo |
+| `solar grade` | `solar` | như trên, không gọi model |
+| `../x` | lỗi | `Give at most one run name, with a-z, 0-9 and - only: [../x]` |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `CaseSet`, `EvaluationTask`, `SavedAnswers`, `EvaluationReport`, `OpenRouterClient`.

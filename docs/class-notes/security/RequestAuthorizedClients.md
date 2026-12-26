@@ -23,6 +23,15 @@
 | `removeAuthorizedClient()` | Xóa khỏi request |
 | `get()` | Lối đọc ngắn cho `GoogleSignInHandler` |
 
+### Example (Ví dụ)
+
+```text
+Trong một request đăng nhập:
+Spring              → saveAuthorizedClient(token của Google)
+GoogleSignInHandler → get(request) → lấy token, mã hóa rồi lưu
+Hết request         → token trong bộ nhớ của request biến mất
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: Servlet API, Spring Security OAuth2.

@@ -22,6 +22,15 @@
 | `requiredTools()` | Tool mà Skill cần, chỉ để thông tin |
 | `Text.lines()` | Số dòng của nội dung |
 
+### Example (Ví dụ)
+
+```text
+Skill(name          = "morning-brief",
+      description   = "Prepares an overview of the user's own day …",
+      version       = "1",
+      requiredTools = [gmail_search_messages, gmail_get_message, calendar_list_events])
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: không có.

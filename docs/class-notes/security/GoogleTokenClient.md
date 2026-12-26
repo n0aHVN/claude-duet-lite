@@ -23,6 +23,17 @@
 | `revoke()` | Đúng khi token chắc chắn không còn dùng được |
 | `errorCode()` | Đọc mã lỗi trong response của Google |
 
+### Example (Ví dụ)
+
+```text
+POST https://oauth2.googleapis.com/token
+grant_type=refresh_token&refresh_token=<refresh token>&client_id=…&client_secret=…
+
+200 { "access_token": "<access token>", "expires_in": 3599 }  → AccessToken, hết hạn sau khoảng 1 giờ
+400 { "error": "invalid_grant" }                               → GoogleAccessException REAUTH_REQUIRED
+503                                                            → GoogleAccessException UNAVAILABLE
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `RestClient`, `ClientRegistrationRepository`, cài đặt `app.google.revoke-uri`.

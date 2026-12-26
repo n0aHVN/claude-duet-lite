@@ -27,13 +27,17 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 |---|---|
 | Task list | Past runs; this is the run history |
 | Conversation (CDL-42) | One request, one result; no follow-up memory, except that the user can answer a question from the app |
+| Message from the app (CDL-47) | Appears in the conversation with the label Urgent or Hourly update, its time and its sources. Never changes typed text. Unread ones are shown when the page is opened |
+| Reply to a message (CDL-49) | The user picks a message; the next request answers it |
+| End-of-day review (idea, CDL-48) | A numbered list of today's calendar items; the user answers in plain words |
+| Proposed event (idea, CDL-51) | A message with the exact event, the events that overlap and the source email; buttons Create and Skip |
 | Progress | Polls the run about once a second; streaming only if time allows |
 | Source tags | Open the excerpt |
 | Approval card | Inline: draft or event preview, expiry, **Approve** / **Deny**. An event prepared from an email shows its source and marks a default end time |
 | Run details | Recommended and selected pattern, reason, tool calls, stop reason, cost |
 | Memory page | Remembered senders with source and date; edit and delete (CDL-37) |
 | Cost and feedback | Cost per run and per day; rate a result (CDL-35) |
-| Documents page | Upload `.md` or `.txt`, list, delete (CDL-39, first to drop) |
+| Documents page | Upload `.md` or `.txt`, list, delete (idea, CDL-39) |
 
 ## Event from an email (CDL-29)
 ```text

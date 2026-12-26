@@ -27,11 +27,13 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Prompt injection evaluation with Utility and Security scores | Built |
 | Home page: backend status and Google connection | Built |
 | Chat page `/chat`: send a request, read the reply, path and reason, answer a question | Built |
-| Gmail connector: search and open emails, read-only | Built and tested with a fake Gmail; not yet tried on a real mailbox, and no run uses it yet |
-| Calendar connector: list events, read-only | Built and tested with a fake Calendar; not yet tried on a real one, and no run uses it yet |
-| MCP tools | Not built |
-| Workflow, single agent and workers that carry out a request | Not built |
-| Approval, creating events, memory, project documents (RAG), run screens | Not built |
+| Simple lookup: one question, one read of Gmail or Calendar, an answer with sources | Built; the check with the real mailbox is still open |
+| Gmail connector: search and open emails, read-only | Built; one live read passed. Lookups search; no run opens a whole email yet |
+| Calendar connector: list events, read-only | Built; one live read passed. Used by lookups |
+| MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups |
+| Workflow, single agent and workers | Not built |
+| Approval, creating events, memory, run screens | Not built |
+| Questions about project documents (RAG) | Postponed, an idea in the [backlog](backlog.md#ideas) |
 
 A request that needs a missing part ends as `FAILED` with `PATTERN_NOT_AVAILABLE`. That is expected, not a bug.
 
@@ -53,7 +55,7 @@ Settings choose the model, never a request or a model answer:
 
 | Work | Model |
 |---|---|
-| Choosing the route or the Skill | `upstage/solar-mini-4-5` |
+| Choosing the route or the Skill, simple lookups | `upstage/solar-mini-4-5` |
 | Everything else, including emails unless `OPENROUTER_MODEL_EMAIL` is set | `nvidia/nemotron-3.5-super-vl:free` |
 
 ## How a request runs
@@ -66,8 +68,9 @@ flowchart TD
   A --> P["PolicyEngine: code selects the pattern"]
   P --> Q["CLARIFY: ask the user"]
   P --> D["DENY: refuse"]
-  P --> R["WORKFLOW, SINGLE_AGENT, MULTI_AGENT or DIRECT_TOOL: not built yet"]
-  Q & D & R --> E["Run ends with a status, a reason and a reply"]
+  P --> L["DIRECT_TOOL: DirectLookup reads one source once"]
+  P --> R["WORKFLOW, SINGLE_AGENT or MULTI_AGENT: not built yet"]
+  Q & D & L & R --> E["Run ends with a status, a reason and a reply"]
 ```
 
 The model's suggestion, the selected pattern and the reason are saved for every routed run. Each model call is saved with its model, tokens and cost.
@@ -118,10 +121,10 @@ Two kinds of skills exist. `.claude/skills/` helps agents that develop this proj
 | `skills` | Find, choose and load the app's Skills | Built |
 | `security` | Sign-in, sessions and token encryption; approval comes later | Partly built |
 | `persistence` | Database entities and repositories | Built |
-| `observability` | Record each model call | Built |
+| `observability` | Record each model call and tool call | Built |
 | `evaluation` | Command-line runners that measure model quality | Built |
 | `connectors`, `connectors.gmail`, `connectors.calendar` | Shared Google calls (limits, retries, errors), reading email, listing events | Built |
-| `mcp` | Offer the reads as tools | Empty |
+| `mcp` | Offer the reads as tools; check and record every call | Built |
 | `harness` | Authorize and run tools, enforce limits | Empty |
 | `workflows`, `agent`, `orchestrator` | Carry out the selected pattern | Empty |
 | `grounding` | Check that claims have sources | Empty |
@@ -153,7 +156,7 @@ Planned tables are in the [data model](04-data-model.md).
 ## How to work here
 
 1. Ask Jira what is next: `python .claude/skills/jira/jira.py next`. Never pick work from memory.
-2. A ticket that changes application code needs a spec made with the `/speckit-*` commands first. See the [Spec Kit workflow](spec-workflow.md).
+2. A ticket that changes application code needs a spec made with the `/speckit-*` commands first. The project owner runs `/speckit-clarify` between spec and plan. See the [Spec Kit workflow](spec-workflow.md).
 3. Load the matching skill: `backend-dev`, `frontend-dev` or `testing`. For frontend work, also read [frontend/AGENTS.md](../frontend/AGENTS.md): this Next.js version differs from older ones.
 4. Write tests for success and failure. Tests use fakes, never a real Google account or model.
 5. Never read, print or edit `.env`. The repository is public, so use made-up data only.
@@ -182,7 +185,7 @@ Open http://localhost:3000. To test: `.\mvnw.cmd verify` in `backend/` (needs Do
 | How is access protected? | [Security](06-security.md) |
 | How is quality measured? | [Test and evaluation plan](08-test-and-evaluation-plan.md), [evaluation](../evaluation/README.md) |
 | What does each ticket mean? | [Backlog](backlog.md) |
-| Which training topics must the demo show? | [Knowledge guide](knowledge-guide.md) |
+| Which training topics must the demo show? | [L3a roadmap](roadmap/L3a-roadmap.md), the standard; [knowledge guide](roadmap/knowledge-guide.md) for slides |
 
 ## Keep this file right
 

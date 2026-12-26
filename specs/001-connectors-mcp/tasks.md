@@ -127,18 +127,18 @@ and the fake Google server; no Google account is needed.
 
 **Independent Test**: List the tools, call each with valid and invalid arguments, save the exchange
 
-- [ ] T047 [US4] Add the MCP Java SDK 2.2.1 to `backend/pom.xml`
-- [ ] T048 [P] [US4] Write executor tests (invalid arguments and unknown tools never reach Google, authorization, no second retry, one sanitized span per call, including refused calls) in `backend/src/test/java/com/claudeduet/mcp/ToolExecutorTests.java`
-- [ ] T049 [P] [US4] Write protocol tests (exactly the expected tools, three for now, schemas, each error code, no send or delete tool, caller without the secret gets `401`) in `backend/src/test/java/com/claudeduet/mcp/McpProtocolTests.java`; CDL-24, 29, 30 and 37 each add their tool to the expected list
-- [ ] T050 [P] [US4] Define the three tools, their schemas and untrusted-data notes in `backend/src/main/java/com/claudeduet/mcp/ToolDefinitions.java`, per contracts/mcp-tools.md
-- [ ] T051 [P] [US4] Implement the audit writer in `backend/src/main/java/com/claudeduet/observability/AuditTrail.java`, per data-model.md `span.sanitized_args`
-- [ ] T052 [US4] Implement the tool handlers and MCP server at `/mcp`, with the start-up secret, in `backend/src/main/java/com/claudeduet/mcp/McpServerConfig.java`, and allow that path in `backend/src/main/java/com/claudeduet/security/SecurityConfig.java`, per R9
-- [ ] T053 [US4] Implement the MCP client in `backend/src/main/java/com/claudeduet/mcp/McpToolClient.java`, per R9
-- [ ] T054 [US4] Implement the single entry point (validate, authorize, call, audit) in `backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java`
-- [ ] T055 [US4] Save a sample exchange with synthetic data in `docs/evidence/mcp-trace.json`
-- [ ] T056 [US4] Record the MCP transport decision in `docs/adr/0007-mcp-inside-the-backend.md` and the search fields in `docs/05-api-spec.md`
-- [ ] T061 [US4] Explain MCP roles, transports and primitives on one page in `docs/mcp.md` (G3.2)
-- [ ] T057 [US4] Last, after T058 to T061: tick the CDL-11 criteria in `docs/backlog.md` and update the ticket in Jira
+- [X] T047 [US4] Add the MCP Java SDK 2.2.1 to `backend/pom.xml`
+- [X] T048 [P] [US4] Write executor tests (invalid arguments and unknown tools never reach Google, authorization, no second retry, one sanitized span per call, including refused calls) in `backend/src/test/java/com/claudeduet/mcp/ToolExecutorTests.java`
+- [X] T049 [P] [US4] Write protocol tests (exactly the expected tools, three for now, schemas, each error code, no send or delete tool, caller without the secret gets `401`) in `backend/src/test/java/com/claudeduet/mcp/McpProtocolTests.java`; CDL-24, 29, 30 and 37 each add their tool to the expected list
+- [X] T050 [P] [US4] Define the three tools, their schemas and untrusted-data notes in `backend/src/main/java/com/claudeduet/mcp/ToolDefinitions.java`, per contracts/mcp-tools.md
+- [X] T051 [P] [US4] Implement the audit writer in `backend/src/main/java/com/claudeduet/observability/AuditTrail.java`, per data-model.md `span.sanitized_args`
+- [X] T052 [US4] Implement the tool handlers and MCP server at `/mcp`, with the start-up secret, in `backend/src/main/java/com/claudeduet/mcp/McpServerConfig.java`, and allow that path in `backend/src/main/java/com/claudeduet/security/SecurityConfig.java`, per R9
+- [X] T053 [US4] Implement the MCP client in `backend/src/main/java/com/claudeduet/mcp/McpToolClient.java`, per R9
+- [X] T054 [US4] Implement the single entry point (validate, authorize, call, audit) in `backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java`
+- [X] T055 [US4] Save a sample exchange with synthetic data in `docs/evidence/mcp-trace.json`
+- [X] T056 [US4] Record the MCP transport decision in `docs/adr/0007-mcp-inside-the-backend.md` and the search fields in `docs/05-api-spec.md`
+- [X] T061 [US4] Explain MCP roles, transports and primitives on one page in `docs/mcp.md` (G3.2)
+- [X] T057 [US4] Last, after T058 to T061: tick the CDL-11 criteria in `docs/backlog.md` and update the ticket in Jira
 
 **Checkpoint**: All four tickets work through one path
 
@@ -146,9 +146,9 @@ and the fake Google server; no Google account is needed.
 
 ## Phase 7: Polish and cross-cutting checks
 
-- [ ] T058 [P] Write a test that no send, delete or calendar-write call exists in the backend code (FR-012) in `backend/src/test/java/com/claudeduet/security/ReadOnlyTests.java` (CDL-29 must narrow this test to allow only event creation after approval)
-- [ ] T059 Search logs, the database and saved files for credentials and real content (SC-003), and record the result in `docs/08-test-and-evaluation-plan.md`
-- [ ] T060 Run all of `specs/001-connectors-mcp/quickstart.md` once more and fix any step that is out of date
+- [X] T058 [P] Write a test that no send, delete or calendar-write call exists in the backend code (FR-012) in `backend/src/test/java/com/claudeduet/security/ReadOnlyTests.java` (CDL-29 must narrow this test to allow only event creation after approval)
+- [X] T059 Search logs, the database and saved files for credentials and real content (SC-003), and record the result in `docs/08-test-and-evaluation-plan.md`
+- [X] T060 Run all of `specs/001-connectors-mcp/quickstart.md` once more and fix any step that is out of date (check 4 skipped by the owner; covered by automated tests)
 
 ---
 

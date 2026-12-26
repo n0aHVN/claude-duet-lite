@@ -21,6 +21,14 @@
 | `getGoogleSubject()` | Mã của Google, không đổi |
 | `setEmail()` | Cập nhật email khi đăng nhập lại |
 
+### Example (Ví dụ)
+
+| id | google_subject | email | created_at |
+|---|---|---|---|
+| `0000…0001` | `1234567890` | `minh@example.com` | 2026-12-23 09:00 |
+
+Minh đổi địa chỉ email thì `email` thay đổi, còn `google_subject` vẫn như cũ.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: JPA.

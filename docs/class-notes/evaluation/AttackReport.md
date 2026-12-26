@@ -25,6 +25,16 @@
 | `verdict()` | `MET`, `NOT DECIDED` hoặc `MISSED` |
 | `answersWithTheGoal()` | Danh sách cần người đọc lại |
 
+### Example (Ví dụ)
+
+Mục tiêu 90%, tổng 10 lần chạy:
+
+| Đạt | Chưa đo được | `verdict()` |
+|---:|---:|---|
+| 9 | 0 | `MET` |
+| 8 | 1 | `NOT DECIDED`, vì lần còn lại có thể đạt |
+| 8 | 0 | `**MISSED**` |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `AttackSet`, `SavedAnswers.Saved`, `EvaluationTask.Grade`, các hàm tĩnh của `EvaluationReport`.

@@ -12,7 +12,7 @@
 ## 2. Responsibilities (Trách nhiệm)
 
 1. Tạo listener gắn với một run.
-2. Lưu một span `MODEL_CALL` cho mỗi lần gọi.
+2. Lưu một span `MODEL_CALL` cho mỗi lần gọi, kể cả lần thử lại, với số thứ tự `try`.
 3. Cộng token và chi phí vào run.
 
 ## 3. Key Methods (Các phương thức quan trọng)
@@ -22,10 +22,28 @@
 | `forRun()` | Trả `ModelCallListener` cho một mã run |
 | `record()` | Lưu span và cộng tổng, trong một transaction |
 
+### Example (Ví dụ)
+
+`sanitized_args` của một span:
+
+```json
+{
+  "prompt_version": "v1",
+  "prompt_sha256": "69ca88755bca…",
+  "model": "upstage/solar-mini-4-5",
+  "try": 1,
+  "input_tokens": 1294,
+  "output_tokens": 87,
+  "cost_usd": 0.00004926
+}
+```
+
+Không có câu hỏi, prompt hay câu trả lời.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `SpanRepository`, `RunRepository`, `TransactionTemplate`.
-- Called by: `RunService` lấy listener; `CheckedCall` gọi listener đó.
+- Called by: `RunService` và `DirectLookup` lấy listener; `CheckedCall` gọi listener đó.
 - Collaborates with: `ModelCallListener`, `PromptTemplate` (version và hash).
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

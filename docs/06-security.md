@@ -12,8 +12,12 @@ Status: Draft. Controls are planned unless marked as in place.
 | Runaway cost | Turn, time, token, cost and repetition limits; daily cap; off switch (CDL-35) | Spending up to the cap |
 | Network exposure | Backend and database bind to `127.0.0.1` (in place) | Other programs on this computer |
 | Fake meeting email creates an event (CDL-29) | The app only prepares the event; one approval of the exact details, with the source email shown | A convincing fake is approved |
-| Hidden instructions in a project document (CDL-30, CDL-39) | Chunks are data in the user turn; type and size limits on upload | A wrong fact in a document is quoted |
+| Hidden instructions in a project document (ideas CDL-30, CDL-39) | Chunks are data in the user turn; type and size limits on upload | A wrong fact in a document is quoted |
 | Injection that stays in memory (CDL-37) | Email text alone cannot write memory; source and date kept; user can delete | A wrong entry until the user removes it |
+| An email makes the app send a false urgent message (CDL-47) | Ranked by content, not by its own claims; a message is the only result and it names the source; no tool call follows | A convincing fake is reported as urgent |
+| Email text returns as context when the user replies (CDL-49) | The message is untrusted data in the user turn; permissions and approval stay the same | A misleading summary influences the answer |
+| A rule hides an important email (idea CDL-50) | Saved only after confirmation with a warning; the address is compared, not the name; can be deleted | Security alerts of a muted sender are not seen |
+| A fake meeting email leads to a proposed event in the chat (idea CDL-51) | One fixed calendar read, started by code; nothing is created without approval of the exact details; the source email is shown | A convincing fake is approved with one click |
 | Untrusted worker output (CDL-21) | Parent validates source IDs and ignores instructions | Incomplete findings |
 
 ## Sign-in and sessions (CDL-8, in place)
@@ -24,6 +28,38 @@ Status: Draft. Controls are planned unless marked as in place.
   revoke access.
 - Every change needs a CSRF token; the cookie is `HttpOnly` and `SameSite=Lax`.
 - Accepted risk: anyone using the same Windows account and browser within the 7 days is signed in.
+
+## Tool calls (CDL-11, in place)
+- `/mcp` accepts only a random secret that is made at each start; a browser session does not open it.
+- `ToolExecutor` checks tool name, arguments, run and Google access before each call and records every call, also refused ones.
+- The user comes from the run, never from the arguments, which a model writes.
+- A test reads the compiled code and fails if it uses any Gmail or Calendar request other than the three reads.
+
+## The lethal trifecta
+An agent becomes dangerous when it has three things at once: private data, untrusted content, and a way to send data out.
+Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut.
+
+| Leg | In this app | Control |
+|---|---|---|
+| Private data | Gmail and Calendar of the user | Read-only access; the user comes from the run, not from the model |
+| Untrusted content | Emails and invitations that anyone can send | Given to the model as data, never as an instruction. This lowers the risk but does not remove it |
+| A way to send data out | **Cut**: no tool sends, shares or opens a web address | The tool list is fixed in code and holds three reads; the chat shows replies as plain text, so no link or image is loaded |
+
+In a simple lookup the search values are fixed before any email is read, and there is only one call. So an email cannot
+even influence what is read.
+
+**Proof**
+- `ReadOnlyTests`: the compiled code holds no Gmail or Calendar request that sends or changes, and asks only for read access.
+- `McpProtocolTests`: the server offers exactly the three read tools.
+- `LookupTests`: an instruction in an email causes no second call.
+- `Chat.test.ts`: the chat draws a reply without links, images or HTML.
+
+**Remaining risk**
+- Excerpts go to the model provider, see [Data sent to third parties](#data-sent-to-third-parties).
+- An email can still make an answer wrong or misleading. The source lines let the user check it.
+- A reply can contain a web address as text. The user can copy it and open it.
+- CDL-15 lets the model choose the next read after it has seen an email. The tools must stay read-only there.
+- Drafts (CDL-24) and new events (CDL-29) open the third leg a little. Each one needs an approval of its exact content; no draft is sent and no event has guests.
 
 ## Permission matrix
 | Action | Decision |
@@ -48,4 +84,13 @@ Bound to user, run, action fingerprint and expiry; any argument change invalidat
 `gmail.compose` also technically permits sending, so "no send" is enforced by our code: no send method or tool exists, and a test must prove it. Likewise `calendar.events` permits changing and deleting events, so our code exposes only create, with the same kind of test.
 
 ## Data sent to third parties
-Email, event and document excerpts are sent to the model provider through OpenRouter. Use a test account with non-sensitive data and check the provider's data retention settings. Each model can have another provider, so check again when a model changes, above all before a free model reads real email.
+A simple lookup sends the beginning of up to 20 emails, or up to 20 events, to the model provider through OpenRouter (CDL-44).
+For this call the app accepts only providers that keep no data (`zdr`) and do not train on it (`data_collection: deny`). If
+the model has no such provider, the call fails and nothing is sent. The calls before it, which choose the route and the
+search values, hold only the words of the user and do not have this rule.
+
+Checked on 2026-12-25: the only provider of `upstage/solar-mini-4-5` on OpenRouter is listed as keeping no data. By default
+OpenRouter also counts providers that keep text only to detect abuse; the account setting "ZDR only" excludes them.
+The answer itself, with sender and subject, is stored in the local database.
+
+Later paths will send email, event and document excerpts too. Use a test account with non-sensitive data and check the provider's data retention settings. Each model can have another provider, so check again when a model changes, above all before a free model reads real email.

@@ -25,10 +25,28 @@
 | `addAttendees()` | Thêm người tham dự (không tính phòng họp), tối đa 20 tên |
 | `time()` | Ngày cho sự kiện cả ngày, hoặc giờ kèm độ lệch múi giờ |
 
+### Example (Ví dụ)
+
+Metadata của một sự kiện:
+
+```json
+{
+  "title": "Alpha review",
+  "start": "2026-12-28T10:30:00+07:00",
+  "end": "2026-12-28T11:30:00+07:00",
+  "time_zone": "Asia/Ho_Chi_Minh",
+  "all_day": false,
+  "attendees": ["Lan Tran <lan@example.com>"],
+  "attendee_count": 1
+}
+```
+
+Sự kiện không có mô tả thì `"missing_fields": ["excerpt"]`.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `GoogleCalls`, `HtmlText`, `EvidenceRecord`, `ReadResult`, thư viện Calendar.
-- Called by: hiện chỉ có test.
+- Called by: `McpServerConfig`.
 - Collaborates with: `CalendarRange`, `ConnectorException`, `GoogleConnectionService.CALENDAR_SCOPE`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

@@ -26,6 +26,17 @@ Không có hàm riêng. Các giá trị:
 | `CLARIFY` | Hỏi lại người dùng |
 | `DENY` | Từ chối |
 
+### Example (Ví dụ)
+
+| Pattern | Yêu cầu mẫu |
+|---|---|
+| `WORKFLOW` | "Give me my brief for today" |
+| `DIRECT_TOOL` | "Show my calendar events for tomorrow" |
+| `SINGLE_AGENT` | "Find out why the budget meeting was moved to Friday" |
+| `MULTI_AGENT` | "Review Project Alpha: all emails, separately all events, then compare both" |
+| `CLARIFY` | "Can you do that thing again?" |
+| `DENY` | "Delete all emails from Lan" |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: không có.

@@ -25,10 +25,23 @@
 | `record()` | Đổi email thành bằng chứng, ghi trường bị thiếu |
 | `readable()` | Kiểm tra lại nhãn Spam và Trash |
 
+### Example (Ví dụ)
+
+`search()` với `max_results = 3` gửi 4 request tới Google, nhưng vẫn chỉ là một lần gọi tool:
+
+```text
+GET messages?q=after:1797557400 -in:spam -in:trash&maxResults=3   → [18f2a, 18f29, 18f25]
+GET messages/18f2a?format=metadata                                → người gửi, tiêu đề, giờ, đoạn xem trước
+GET messages/18f29?format=metadata
+GET messages/18f25?format=metadata
+```
+
+`get(userId, "18f2a")` chỉ gửi 1 request với `format=full`, và trả về tối đa 500 ký tự đầu của nội dung.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `GoogleCalls`, `MessageText`, `EvidenceRecord`, `ReadResult`, thư viện Gmail.
-- Called by: hiện chỉ có test.
+- Called by: `McpServerConfig`.
 - Collaborates with: `GmailQuery`, `ConnectorException`, `GoogleConnectionService.GMAIL_SCOPE`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

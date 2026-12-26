@@ -21,6 +21,13 @@
 | `all()` | Mọi workflow, dùng để điền prompt |
 | `find()` | Tìm theo tên, trả `Optional` |
 
+### Example (Ví dụ)
+
+```text
+find("daily-brief") → Workflow[name=daily-brief, capabilities=[GMAIL, CALENDAR], skill=morning-brief, …]
+find("send-mail")   → Optional.empty
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `Capability`.

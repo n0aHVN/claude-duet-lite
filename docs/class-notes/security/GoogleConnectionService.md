@@ -22,16 +22,29 @@
 |---|---|
 | `connect()` | Lưu hoặc gia hạn kết nối |
 | `find()` | Lấy kết nối của một người dùng |
+| `findUsable()` | Như `find()`, nhưng chỉ khi kết nối còn dùng được và Google đã cấp quyền cần thiết |
 | `needsConsent()` | Đúng khi khóa đã lưu không dùng được hoặc thiếu quyền |
 | `refreshToken()` | Giải mã khóa; rỗng nếu không giải mã được |
 | `requireReauth()` | Đánh dấu cần đăng nhập lại |
 | `disconnect()` | Xóa tại chỗ trước, rồi hủy ở Google |
 | `revokeUnused()` | Hủy quyền của tài khoản bị từ chối |
 
+### Example (Ví dụ)
+
+Kết quả của `connect()`:
+
+| Đang lưu | Người đăng nhập | Kết quả |
+|---|---|---|
+| Chưa có gì | `minh@example.com` | Tạo `AppUser` và `OAuthCredential` |
+| Kết nối của Minh | Minh, Google không gửi refresh token | Giữ khóa cũ, cập nhật scope |
+| Kết nối của Minh | `lan@example.com` | `AccountMismatchException` |
+
+`findUsable(userId, GMAIL_SCOPE)` rỗng nếu Minh đã không cho phép đọc Gmail.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `AppUserRepository`, `OAuthCredentialRepository`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
-- Called by: `ConnectionController`, `GoogleSignInHandler`, `SecurityConfig`, `GoogleAccessTokens`, `GoogleCalls`.
+- Called by: `ConnectionController`, `GoogleSignInHandler`, `SecurityConfig`, `GoogleAccessTokens`, `GoogleCalls`, `ToolExecutor`.
 - Collaborates with: `AccountMismatchException`; các connector dùng hằng `GMAIL_SCOPE` và `CALENDAR_SCOPE`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

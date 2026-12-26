@@ -22,10 +22,20 @@
 | `of()` | Tạo khoảng; đầu nào cũng có thể `null` |
 | `check()` | Chỉ nhận năm 1970 đến 9998 |
 
+### Example (Ví dụ)
+
+Lúc `2026-12-25T01:30:00Z`:
+
+| `from` | `to` | Kết quả |
+|---|---|---|
+| `null` | `null` | 25/12 01:30Z đến 01/01 01:30Z |
+| `null` | 31/12 00:00Z | 24/12 00:00Z đến 31/12 00:00Z |
+| 25/12 01:30Z | 25/12 01:30Z | Lỗi `from must be before to` |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ConnectorException`, `SourceType`.
-- Called by: `CalendarConnector` đọc nó; hiện chỉ test tạo nó.
+- Called by: `McpServerConfig` tạo nó, `CalendarConnector` đọc nó; `DirectLookup` dùng nó để kiểm tra khoảng thời gian.
 - Collaborates with: không có.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

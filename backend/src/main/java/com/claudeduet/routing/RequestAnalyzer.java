@@ -13,6 +13,8 @@ import com.claudeduet.llm.ModelClient;
 import com.claudeduet.llm.OutputValidator;
 import com.claudeduet.llm.OutputValidator.Result;
 import com.claudeduet.llm.PromptTemplate;
+import com.claudeduet.llm.RunBudget;
+import com.claudeduet.llm.RunBudgets;
 import com.claudeduet.routing.RequestAnalysis.Intent;
 import com.claudeduet.routing.RequestAnalysis.Subtask;
 import org.springframework.stereotype.Component;
@@ -43,11 +45,17 @@ public class RequestAnalyzer {
 		this.workflows = workflows;
 	}
 
-	/** {@code earlier} is empty unless the request answers a question from the app; oldest first. */
+	/** For calls that belong to no run. */
 	public Outcome<RequestAnalysis> analyze(String request, List<Earlier> earlier, ModelCallListener listener) {
+		return analyze(request, earlier, listener, RunBudgets.defaults());
+	}
+
+	/** {@code earlier} is empty unless the request answers a question from the app; oldest first. */
+	public Outcome<RequestAnalysis> analyze(String request, List<Earlier> earlier, ModelCallListener listener,
+			RunBudget budget) {
 		Map<String, String> values = Map.of("capabilities", capabilities(), "workflows", workflows(),
-				"earlier_messages", earlier.isEmpty() ? NONE : conversation(earlier), "request", request);
-		return call.run(values, this::check, listener);
+				"earlier_messages", conversation(earlier), "request", request);
+		return call.run(values, this::check, listener, budget);
 	}
 
 	/** Checks an answer again without calling the model. */
@@ -107,8 +115,9 @@ public class RequestAnalyzer {
 			.collect(Collectors.joining("\n"));
 	}
 
-	private static String conversation(List<Earlier> earlier) {
-		return earlier.stream()
+	/** The earlier messages as text for a prompt, or "none". */
+	static String conversation(List<Earlier> earlier) {
+		return earlier.isEmpty() ? NONE : earlier.stream()
 			.map(exchange -> "User: " + exchange.request() + "\nAssistant: " + exchange.question())
 			.collect(Collectors.joining("\n"));
 	}

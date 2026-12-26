@@ -25,6 +25,18 @@
 | `decode()` | Thử UTF-8 trước, rồi bảng mã được khai báo |
 | `charset()` | Đọc bảng mã trong `Content-Type` |
 
+### Example (Ví dụ)
+
+Email có hai phần:
+
+```text
+multipart/alternative
+├─ text/plain  "Meeting at 10:00"
+└─ text/html   "<p>Meeting at <b>10:00</b></p>"
+```
+
+`of()` trả về `"Meeting at 10:00"` từ phần `text/plain`. Nếu chỉ có phần HTML thì các thẻ được bỏ đi.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `HtmlText`, `GmailConnector.header`.

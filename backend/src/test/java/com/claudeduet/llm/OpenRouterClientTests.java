@@ -24,6 +24,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 class OpenRouterClientTests {
@@ -35,6 +36,8 @@ class OpenRouterClientTests {
 	private HttpServer server;
 
 	private int status = 200;
+
+	private String retryAfter;
 
 	private String response;
 
@@ -58,6 +61,9 @@ class OpenRouterClientTests {
 			request = JsonMapper.shared().readTree(exchange.getRequestBody().readAllBytes());
 			byte[] body = response.getBytes(StandardCharsets.UTF_8);
 			exchange.getResponseHeaders().add("Content-Type", "application/json");
+			if (retryAfter != null) {
+				exchange.getResponseHeaders().add("Retry-After", retryAfter);
+			}
 			if (stallAfter == 0) {
 				stall();
 			}
@@ -91,7 +97,7 @@ class OpenRouterClientTests {
 
 	private OpenRouterClient client(String key) {
 		return new OpenRouterClient("http://localhost:" + server.getAddress().getPort(), key, "test/model", "test/routing", " ",
-				500, Duration.ofMillis(300));
+				500, Duration.ofMillis(300), 5, Duration.ofMillis(200));
 	}
 
 	private Reply call() {
@@ -129,7 +135,8 @@ class OpenRouterClientTests {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "401,REJECTED", "402,REJECTED", "404,REJECTED", "400,REJECTED", "429,RATE_LIMITED", "503,UNAVAILABLE" })
+	@CsvSource({ "401,REJECTED", "402,REJECTED", "404,REJECTED", "400,REJECTED", "429,RATE_LIMITED", "408,UNAVAILABLE",
+			"503,UNAVAILABLE" })
 	void explainsAFailedCallWithoutRepeatingItOrLeakingText(int code, Reason reason) {
 		status = code;
 		response = "{\"error\":{\"message\":\"secret email text " + KEY + "\"}}";
@@ -188,7 +195,7 @@ class OpenRouterClientTests {
 
 	@ParameterizedTest
 	@CsvSource({ "request_analysis,test/routing", "skill_selection,test/routing", "email_analysis,test/model",
-			"evidence_answer,test/model" })
+			"evidence_answer,test/model", "lookup_arguments,test/routing", "lookup_answer,test/routing" })
 	void asksTheModelOfThePrompt(String schemaName, String model) {
 		response = answer("stop", "{\"content\":\"{}\"}");
 
@@ -199,9 +206,28 @@ class OpenRouterClientTests {
 	}
 
 	@Test
+	void sendsPrivateTextOnlyToAProviderThatKeepsNothing() {
+		response = answer("stop", "{\"content\":\"{}\"}");
+
+		client(KEY).complete(List.of(), "lookup_answer", SCHEMA);
+		assertThat(request.at("/provider/zdr").asBoolean()).isTrue();
+		assertThat(request.at("/provider/data_collection").asString()).isEqualTo("deny");
+		assertThat(request.at("/provider/require_parameters").asBoolean()).isTrue();
+
+		client(KEY).complete(List.of(), "lookup_arguments", SCHEMA);
+		assertThat(request.at("/provider/zdr").isMissingNode()).isTrue();
+
+		status = 404;
+		assertThatExceptionOfType(ModelException.class)
+			.isThrownBy(() -> client(KEY).complete(List.of(), "lookup_answer", SCHEMA))
+			.withMessageContaining("promises to keep no data")
+			.satisfies(ex -> assertThat(ex.getReason()).isEqualTo(Reason.REJECTED));
+	}
+
+	@Test
 	void anOwnModelForEmailChangesOnlyEmail() {
 		OpenRouterClient client = new OpenRouterClient("http://localhost", KEY, "test/model", "test/routing",
-				"test/email", 500, Duration.ofMillis(300));
+				"test/email", 500, Duration.ofMillis(300), 5, Duration.ofMillis(200));
 
 		assertThat(client.modelId("email_analysis")).isEqualTo("test/email");
 		assertThat(client.modelId("request_analysis")).isEqualTo("test/routing");
@@ -225,7 +251,7 @@ class OpenRouterClientTests {
 	void needsAModelOnlyForThePromptThatRuns() {
 		response = answer("stop", "{\"content\":\"{}\"}");
 		OpenRouterClient client = new OpenRouterClient("http://localhost:" + server.getAddress().getPort(), KEY, "",
-				"test/routing", "", 500, Duration.ofMillis(300));
+				"test/routing", "", 500, Duration.ofMillis(300), 5, Duration.ofMillis(200));
 
 		client.complete(List.of(), "request_analysis", SCHEMA);
 		ModelException failure = catchThrowableOfType(ModelException.class,
@@ -234,6 +260,57 @@ class OpenRouterClientTests {
 		assertThat(failure.getReason()).isEqualTo(Reason.NOT_CONFIGURED);
 		assertThat(failure).hasMessageContaining("OPENROUTER_MODEL");
 		assertThat(calls).isEqualTo(1);
+	}
+
+	@Test
+	void passesTheWaitOfTheProviderOn() {
+		status = 429;
+		response = "{}";
+		assertThat(failure().getRetryAfter()).isNull();
+
+		retryAfter = "12";
+		assertThat(failure().getRetryAfter()).isEqualTo(Duration.ofSeconds(12));
+	}
+
+	@Test
+	void knowsHowLongOneAttemptCanTake() {
+		assertThat(client(KEY).longestAttempt()).isEqualTo(Duration.ofMillis(5300));
+	}
+
+	private static Reason reasonOf(OpenRouterClient client, String schemaName) {
+		return catchThrowableOfType(ModelException.class, () -> client.complete(List.of(), schemaName, SCHEMA)).getReason();
+	}
+
+	@Test
+	void leavesAModelAloneAfterFiveFailuresAndTriesOnceLater() throws InterruptedException {
+		status = 503;
+		response = "{}";
+		OpenRouterClient client = client(KEY);
+		for (int i = 0; i < 5; i++) {
+			assertThat(reasonOf(client, "request_analysis")).isEqualTo(Reason.UNAVAILABLE);
+		}
+
+		assertThat(reasonOf(client, "request_analysis")).isEqualTo(Reason.CIRCUIT_OPEN);
+		assertThat(calls).isEqualTo(5);
+		assertThat(reasonOf(client, "answer")).as("another model").isEqualTo(Reason.UNAVAILABLE);
+
+		Thread.sleep(250);
+		status = 200;
+		response = answer("stop", "{\"content\":\"{}\"}");
+		client.complete(List.of(), "request_analysis", SCHEMA);
+		client.complete(List.of(), "request_analysis", SCHEMA);
+		assertThat(calls).isEqualTo(8);
+	}
+
+	@Test
+	void aRejectedRequestIsNoReasonForAPause() {
+		response = "{}";
+		OpenRouterClient client = client(KEY);
+		for (int i = 0; i < 12; i++) {
+			status = (i % 4 == 3) ? 400 : 503;
+			assertThat(reasonOf(client, "answer")).isNotEqualTo(Reason.CIRCUIT_OPEN);
+		}
+		assertThat(calls).isEqualTo(12);
 	}
 
 	@Test

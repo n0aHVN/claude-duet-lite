@@ -4,6 +4,9 @@
 JDK 21, Node 20.9+ (the repo pins 24.3.0 in `frontend/.nvmrc`), Docker Desktop. Maven is not needed; use the wrapper.
 
 ## Run (PowerShell, from the repository root)
+`.\dev.cmd` starts the database, then the backend and the frontend in their own windows. Run it again to
+start only the parts that are not running. Docker Desktop must be open. By hand it is:
+
 ```powershell
 docker compose up -d                              # PostgreSQL on localhost:5433
 cd backend;  .\mvnw.cmd spring-boot:run           # terminal 1, http://localhost:8080
@@ -126,7 +129,7 @@ Not built yet. This section will hold tested commands for:
 - owner, pinned model, monitoring and feedback
 
 ## Stop
-`Ctrl+C` in each terminal, then `docker compose down` (`-v` also deletes the database).
+`Ctrl+C` in each terminal (or close the windows), then `docker compose down` (`-v` also deletes the database).
 
 ## Troubleshooting
 | Symptom | Fix |
@@ -137,5 +140,6 @@ Not built yet. This section will hold tested commands for:
 | `Client id of registration 'google' must not be empty` | Fill in the Google values in `.env` |
 | `TOKEN_ENCRYPTION_KEY must be 32 random bytes` | Create the key as shown above |
 | `CALL FAILED REJECTED ... (404)` in the samples | Choose a model that supports structured outputs |
+| "The model failed several times in a row and is paused" | Wait 30 seconds and ask again. If it returns, check the status page of OpenRouter or choose another model |
 | Google says `redirect_uri_mismatch` | Register `http://localhost:8080/login/oauth2/code/google` exactly |
 | Database authentication fails | Make sure `DB_PORT` is 5433, not a locally installed PostgreSQL on 5432 |

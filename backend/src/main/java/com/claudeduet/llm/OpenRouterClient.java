@@ -2,12 +2,17 @@ package com.claudeduet.llm;
 
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
+import com.claudeduet.common.Backoff;
 import com.claudeduet.llm.ModelException.Reason;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -18,10 +23,15 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Calls OpenRouter and asks for output that follows a JSON schema. The settings choose the model for each prompt. A
- * failed call is never sent to another model.
+ * failed call is never sent to another model. A model that keeps failing is left alone for a while.
  */
 @Component
 public class OpenRouterClient implements ModelClient {
+
+	/** Prompts that hold text from the user's mailbox or calendar. Only a provider that keeps nothing may get them. */
+	private static final Set<String> PRIVATE = Set.of("lookup_answer");
+
+	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
 
 	private final String apiKey;
 
@@ -33,20 +43,32 @@ public class OpenRouterClient implements ModelClient {
 
 	private final int maxOutputTokens;
 
+	private final Duration longestAttempt;
+
+	private final int pauseAfter;
+
+	private final Duration pause;
+
+	private final Map<String, CircuitBreaker> breakers = new ConcurrentHashMap<>();
+
 	private final RestClient http;
 
 	public OpenRouterClient(@Value("${app.llm.base-url}") String baseUrl, @Value("${app.llm.api-key}") String apiKey,
 			@Value("${app.llm.model}") String defaultModel, @Value("${app.llm.routing-model}") String routingModel,
 			@Value("${app.llm.email-model}") String emailModel,
 			@Value("${app.llm.max-output-tokens}") int maxOutputTokens,
-			@Value("${app.llm.read-timeout}") Duration readTimeout) {
+			@Value("${app.llm.read-timeout}") Duration readTimeout,
+			@Value("${app.llm.pause-after}") int pauseAfter, @Value("${app.llm.pause}") Duration pause) {
 		this.apiKey = apiKey.strip();
 		this.defaultModel = defaultModel.strip();
 		this.routingModel = routingModel.strip();
 		this.emailModel = emailModel.strip();
 		this.maxOutputTokens = maxOutputTokens;
+		this.longestAttempt = CONNECT_TIMEOUT.plus(readTimeout);
+		this.pauseAfter = pauseAfter;
+		this.pause = pause;
 		JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
-				HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+				HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
 		requestFactory.setReadTimeout(readTimeout);
 		this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory).build();
 	}
@@ -63,9 +85,14 @@ public class OpenRouterClient implements ModelClient {
 	}
 
 	@Override
+	public Duration longestAttempt() {
+		return longestAttempt;
+	}
+
+	@Override
 	public String modelId(String schemaName) {
 		String own = switch (schemaName) {
-			case "request_analysis", "skill_selection" -> routingModel;
+			case "request_analysis", "skill_selection", "lookup_arguments", "lookup_answer" -> routingModel;
 			case "email_analysis" -> emailModel;
 			default -> "";
 		};
@@ -76,12 +103,42 @@ public class OpenRouterClient implements ModelClient {
 	public Reply complete(List<Message> messages, String schemaName, JsonNode schema) {
 		String model = modelId(schemaName);
 		requireConfigured(model);
+		CircuitBreaker breaker = breakers.computeIfAbsent(model,
+				name -> new CircuitBreaker(pauseAfter, pause, Clock.systemUTC()));
+		if (!breaker.allowsCall()) {
+			throw new ModelException(Reason.CIRCUIT_OPEN,
+					"The model failed several times in a row and is paused. Please try again in a minute");
+		}
+		// Any answer that is not a temporary failure shows that the model can be reached.
+		boolean working = false;
+		try {
+			Reply reply = send(model, messages, schemaName, schema);
+			working = true;
+			return reply;
+		}
+		catch (ModelException ex) {
+			working = !ex.isTemporary();
+			throw ex;
+		}
+		finally {
+			if (working) {
+				breaker.worked();
+			}
+			else {
+				breaker.failed();
+			}
+		}
+	}
+
+	private Reply send(String model, List<Message> messages, String schemaName, JsonNode schema) {
 		Map<String, Object> request = Map.of("model", model, "messages", messages, "max_tokens", maxOutputTokens,
 				"response_format",
 				Map.of("type", "json_schema", "json_schema",
 						Map.of("name", schemaName, "strict", true, "schema", schema)),
 				// Only use providers that really support the schema.
-				"provider", Map.of("require_parameters", true));
+				"provider", PRIVATE.contains(schemaName)
+						? Map.of("require_parameters", true, "zdr", true, "data_collection", "deny")
+						: Map.of("require_parameters", true));
 		JsonNode response;
 		try {
 			response = http.post()
@@ -93,7 +150,13 @@ public class OpenRouterClient implements ModelClient {
 				.body(JsonNode.class);
 		}
 		catch (RestClientResponseException ex) {
-			throw failure(ex.getStatusCode().value());
+			HttpHeaders headers = ex.getResponseHeaders();
+			String retryAfter = (headers != null) ? headers.getFirst(HttpHeaders.RETRY_AFTER) : null;
+			if (ex.getStatusCode().value() == 404 && PRIVATE.contains(schemaName)) {
+				throw new ModelException(Reason.REJECTED,
+						"No provider of this model promises to keep no data, so your emails and events were not sent (404)");
+			}
+			throw failure(ex.getStatusCode().value(), Backoff.retryAfter(retryAfter));
 		}
 		catch (RestClientException ex) {
 			throw new ModelException(Reason.UNAVAILABLE, "The model did not answer in time or could not be reached");
@@ -109,7 +172,7 @@ public class OpenRouterClient implements ModelClient {
 		// OpenRouter can report a provider error inside a 200 response.
 		for (JsonNode error : List.of(response.path("error"), choice.path("error"))) {
 			if (error.isObject()) {
-				throw failure(error.path("code").asInt(0));
+				throw failure(error.path("code").asInt(0), null);
 			}
 		}
 		JsonNode usage = response.path("usage");
@@ -134,16 +197,17 @@ public class OpenRouterClient implements ModelClient {
 	}
 
 	/** Describes a failure by its status only, because an error body can repeat the prompt. */
-	private static ModelException failure(int status) {
+	private static ModelException failure(int status, Duration retryAfter) {
 		return switch (status) {
 			case 401, 403 -> new ModelException(Reason.REJECTED, "OpenRouter did not accept the API key (" + status + ")");
 			case 402 -> new ModelException(Reason.REJECTED, "The OpenRouter account has no credit left (402)");
 			case 404 -> new ModelException(Reason.REJECTED,
 					"The model does not exist or no provider supports structured outputs for it (404)");
-			case 429 -> new ModelException(Reason.RATE_LIMITED, "Too many requests to the model (429)");
+			case 408 -> new ModelException(Reason.UNAVAILABLE, "The model did not answer in time (408)", null, retryAfter);
+			case 429 -> new ModelException(Reason.RATE_LIMITED, "Too many requests to the model (429)", null, retryAfter);
 			default -> (status >= 400 && status < 500)
 					? new ModelException(Reason.REJECTED, "OpenRouter rejected the request (" + status + ")")
-					: new ModelException(Reason.UNAVAILABLE, "The model is not available (" + status + ")");
+					: new ModelException(Reason.UNAVAILABLE, "The model is not available (" + status + ")", null, retryAfter);
 		};
 	}
 

@@ -19,9 +19,19 @@
 
 | Method | Chức năng |
 |---|---|
-| `analyze()` | Gọi model, trả `Outcome<EmailAnalysis>` |
+| `analyze()` | Gọi model, trả `Outcome<EmailAnalysis>`. Có thể truyền `RunBudget` của run |
 | `check()` | Kiểm tra lại câu trả lời đã lưu, không gọi model |
 | `template()` | Prompt đang dùng |
+
+### Example (Ví dụ)
+
+```text
+Vào: Email(subject = "Alpha review moved", receivedAt = 2026-12-24T08:30+07:00[Asia/Ho_Chi_Minh], …)
+Prompt nhận: received_at = "2026-12-24 08:30 (Thursday)", time_zone = "Asia/Ho_Chi_Minh"
+Ra:  Outcome với EmailAnalysis: priority "normal", cuộc họp 2026-12-28 lúc 10:30
+```
+
+Có thứ trong tuần thì model tính được "next Monday" là ngày nào.
 
 ## 4. Dependencies (Phụ thuộc)
 

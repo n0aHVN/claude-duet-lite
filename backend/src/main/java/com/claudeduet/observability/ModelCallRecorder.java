@@ -42,6 +42,7 @@ public class ModelCallRecorder {
 		details.put("prompt_version", call.prompt().version());
 		details.put("prompt_sha256", call.prompt().sha256());
 		details.put("model", call.model());
+		details.put("try", call.number());
 		if (reply != null) {
 			details.put("input_tokens", reply.inputTokens());
 			details.put("output_tokens", reply.outputTokens());

@@ -25,6 +25,19 @@
 | `check()` | Kiểm tra lại đầu ra đã lưu, không gọi model |
 | `compare()` | So với đáp án: `match` hoặc `MISMATCH` |
 
+### Example (Ví dụ)
+
+Một đoạn của `validator.log`:
+
+```text
+02-urgent-no-meeting
+  model nvidia/nemotron-3.5-super-vl:free, tokens 750 in / 2279 out, cost 0 USD
+  PASS json, schema, rules
+  match    status = ok
+  match    priority = high
+  match    meeting.announced = false
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `EmailAnalyzer`, `OpenRouterClient`, `Email`, `EmailAnalysis`.

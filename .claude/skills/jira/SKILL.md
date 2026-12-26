@@ -25,7 +25,8 @@ Subtasks of spec 001 are named `T031`; later specs add their number, such as `00
 ## Before work
 1. Run `next`. Take the first ticket that is In Progress, otherwise the first one that is ready.
 2. If the user asks for something else, say which ticket it belongs to. If there is none, propose one.
-3. If the ticket changes application code and has no spec, start with `/speckit-specify`.
+3. If the ticket changes application code and has no spec, start with `/speckit-specify`. Then stop:
+   the user runs `/speckit-clarify` before `/speckit-plan`.
 4. Move the ticket to In Progress.
 
 ## After work

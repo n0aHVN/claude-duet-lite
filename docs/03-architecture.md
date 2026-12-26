@@ -41,6 +41,36 @@ flowchart LR
 ```
 Everything up to the approval card is automatic. The email's text can never skip the card.
 
+## Email watch (CDL-47)
+```mermaid
+flowchart LR
+  T[Timer, 5 min] --> R[Read new email]
+  R -->|nothing new| N[Stop, no model call]
+  R --> C[Rank each email once]
+  C -->|high| L[Read again from Gmail] --> M[Chat message now]
+  C -->|normal, low, unknown| W[Wait]
+  H[Timer, 1 hour] --> D[Read waiting email again] --> S[One chat message]
+  W -.-> H
+```
+A fixed workflow: the model ranks and writes, code decides what is reported and when. Reads go through `ToolExecutor`.
+
+- Every check that calls the model, and every message, is a `run` with a `schedule_key`, so its cost and trace are recorded. A check that found nothing urgent has an empty reply and is not shown in the chat.
+- The key, such as `email-digest:2027-01-07T11`, is unique per user, so a period never runs twice. A failed period is not repeated; its email goes into the next hourly message.
+- The timer starts these workflows. They are not in the list that the router can choose from.
+- Only email IDs and priorities are stored. Text is read from Gmail when a message is written, so deleted email is left out.
+- The chat page asks for new messages about every 10 seconds.
+
+**Meeting email (idea, CDL-51).** One more branch of the same check, with fixed steps:
+
+1. The classification marks an email that announces a meeting.
+2. The app loads the Skill `meeting-proposal`. Code loads it by name; the model does not choose it here.
+3. The model pulls out title, date, time and time zone. Code checks the values.
+4. Code reads the calendar for that time through `ToolExecutor` and compares the times: free, overlap or already there.
+5. The model writes the question with the Skill; code adds the overlapping events and the source.
+6. Create goes to the approval step of CDL-29. Skip ends it.
+
+The Skill explains the procedure and what counts as a clash. It never decides that a time is free, reads the calendar or creates an event.
+
 ## Module boundaries
 Packages under `com.claudeduet`:
 
@@ -49,9 +79,10 @@ Packages under `com.claudeduet`:
 | `api` | REST | contain business rules |
 | `routing` | analyze and select mode | execute tools |
 | `workflows`, `agent`, `orchestrator` | runtime patterns | call Google APIs directly |
-| `harness` | authorize and execute tools, enforce limits | be bypassed |
-| `mcp`, `connectors.*` | external access | decide permissions |
-| `rag` (new, CDL-30) | split, index and search project documents | answer questions or call Google |
+| `harness` | decide `ALLOW`, `ASK` or `DENY`, run tools through `mcp`, enforce limits | be bypassed |
+| `mcp` | the tools and the one checked way to call them (`ToolExecutor`) | be bypassed, or let a model choose the user |
+| `connectors.*` | read from Google | be called except by a tool |
+| `rag` (idea, CDL-30) | split, index and search project documents | answer questions or call Google |
 | `memory` (new, CDL-37) | important senders per user | be written from email text alone |
 | `llm` | model calls; settings choose the model for each kind of work ([ADR 0009](adr/0009-model-per-task.md)) | run tools |
 | `skills` | find, check, choose and load written procedures | grant permissions or run tools |
@@ -76,6 +107,36 @@ The analyzer returns an assessment, never a plan:
 ```
 
 Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14). A selected pattern that is not built yet ends the run as `FAILED` with `PATTERN_NOT_AVAILABLE`. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
+
+## Simple lookup
+Built in `harness` (CDL-44). `DIRECT_TOOL` answers a question that needs one read of one source, without a loop.
+
+| Step | Who | What |
+|---|---|---|
+| 1 | Code | Chooses the tool from the source: `gmail_search_messages` or `calendar_list_events` |
+| 2 | Model | Fills in search values only; code checks them. Without a period: the last 7 days of email, the next 7 days of the calendar |
+| 3 | Code | Calls the tool once through `ToolExecutor` |
+| 4 | Model | Writes a short answer and names the entries it used |
+| 5 | Code | Checks that these entries were read, then adds the source lines |
+
+After the read no step can call a tool, so text in an email cannot start another one. The lookup sees only the beginning
+of each email; a question that needs a second read belongs to the agent (CDL-15). Outcomes and texts:
+[lookup contract](../specs/013-simple-lookup/contracts/lookup.md).
+
+## When a model call fails
+Built in `llm` (CDL-45). One class repeats model calls: `CheckedCall`. Reads from Google have their own limits in `GoogleCalls`.
+
+| Case | What happens |
+|---|---|
+| Too many requests, provider not available, timeout | At most 3 more tries for one call and 4 for one run, after growing random waits or the wait that the provider asks for |
+| Not configured, rejected, refused, cut off | Reported at once |
+| Answer breaks the schema or a rule | One correction with the list of errors; this is not a retry |
+| 5 temporary failures in a row | The model is not called for 30 s (circuit breaker), then one trial call decides. Other models are not affected |
+| The next call may not end within 140 s of the start of the run | It is not started; the run ends `LIMIT_REACHED`, `OUT_OF_TIME` |
+
+A failed call never moves to another model ([ADR 0009](adr/0009-model-per-task.md)). The settings are the `app.llm.*` lines in
+`application.properties`; the run limit must stay below the 150 s that the chat page waits. Details:
+[settings and trace](../specs/012-reliable-model-calls/contracts/settings-and-trace.md).
 
 ## Worker contracts
 | Worker | Tools | Returns |
