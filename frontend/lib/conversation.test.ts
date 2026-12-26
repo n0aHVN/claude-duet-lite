@@ -3,8 +3,10 @@ import { describe, test } from "node:test";
 import {
   charactersOver,
   type Conversation,
+  isAsked,
   isSendable,
   newConversation,
+  openConversation,
   pathText,
   type ProblemCode,
   problemFrom,
@@ -15,14 +17,14 @@ import {
 } from "./conversation.ts";
 
 const run = (changes: Partial<RunReply> = {}): RunReply => ({
-  id: "run-1",
+  conversationId: "c1",
   status: "COMPLETED",
   stopReason: null,
   reply: "Here is the answer.",
   route: { selectedPattern: "SINGLE_AGENT", workflow: null, reason: "The next step depends on what is found" },
   ...changes,
 });
-const question = (id: string) => run({ id, stopReason: "CLARIFICATION_ASKED", reply: "Which meeting?" });
+const question = (conversationId: string) => run({ conversationId, stopReason: "CLARIFICATION_ASKED", reply: "Which meeting?" });
 
 const write = (state: Conversation, draft: string) => reduce(state, { type: "write", draft });
 const send = (state: Conversation, text: string) => reduce(write(state, text), { type: "send" });
@@ -38,8 +40,8 @@ describe("sending", () => {
   });
 
   test("keeps messages and replies in order", () => {
-    let state = receive(send(newConversation, "one"), run({ id: "a", reply: "first" }));
-    state = receive(send(state, "two"), run({ id: "b", reply: "second" }));
+    let state = receive(send(newConversation, "one"), run({ reply: "first" }));
+    state = receive(send(state, "two"), run({ reply: "second" }));
     assert.deepEqual(
       state.messages.map((message) => message.text),
       ["one", "first", "two", "second"],
@@ -78,10 +80,18 @@ describe("sending", () => {
 
 describe("path", () => {
   test("names every pattern", () => {
-    const texts = ["WORKFLOW", "SINGLE_AGENT", "MULTI_AGENT", "DIRECT_TOOL", "CLARIFY", "DENY"].map((selectedPattern) =>
-      pathText({ selectedPattern, workflow: null, reason: "" }),
+    const texts = ["WORKFLOW", "SINGLE_AGENT", "MULTI_AGENT", "DIRECT_TOOL", "CLARIFY", "DENY", "ANSWER_FROM_CONTEXT"].map(
+      (selectedPattern) => pathText({ selectedPattern, workflow: null, reason: "" }),
     );
-    assert.deepEqual(texts, ["Workflow", "Single agent", "Multi-agent", "Direct lookup", "Ask back", "Decline"]);
+    assert.deepEqual(texts, [
+      "Workflow",
+      "Single agent",
+      "Multi-agent",
+      "Direct lookup",
+      "Ask back",
+      "Decline",
+      "From the conversation",
+    ]);
   });
 
   test("adds the name of the workflow and passes on unknown patterns", () => {
@@ -98,48 +108,76 @@ describe("path", () => {
   });
 });
 
-describe("open question", () => {
-  const asked = receive(send(newConversation, "Check the meeting"), question("q1"));
+describe("conversation", () => {
+  const asked = receive(send(newConversation, "Check the meeting"), question("c1"));
 
-  test("stays open while the answer is on its way and closes with the reply", () => {
-    assert.equal(asked.openQuestionId, "q1");
-    const answering = send(asked, "Monday");
-    assert.equal(answering.openQuestionId, "q1");
-    assert.equal(receive(answering, run()).openQuestionId, null);
+  test("starts without an ID and goes on with the one of the first reply", () => {
+    assert.equal(send(newConversation, "one").conversationId, null);
+    assert.equal(asked.conversationId, "c1");
+    assert.equal(send(asked, "Monday").conversationId, "c1");
   });
 
-  test("is replaced by the next question", () => {
-    assert.equal(receive(send(asked, "Monday"), question("q2")).openQuestionId, "q2");
-  });
-
-  test("can be left, which keeps the messages and the text", () => {
-    const left = reduce(write(asked, "Something else"), { type: "leaveQuestion" });
-    assert.equal(left.openQuestionId, null);
-    assert.equal(left.draft, "Something else");
-    assert.equal(left.messages, asked.messages);
-  });
-
-  test("cannot be left while the answer is on its way", () => {
-    const answering = send(asked, "Monday");
-    assert.equal(reduce(answering, { type: "leaveQuestion" }), answering);
-  });
-
-  test("stays open when the answer was not delivered", () => {
-    for (const code of ["UNREACHABLE", "SIGNED_OUT", "NO_REPLY", "NOT_ACCEPTED", "BACKEND_FAILED"] as const) {
-      assert.equal(fail(send(asked, "Monday"), code).openQuestionId, "q1");
+  test("waits for an answer only after a question", () => {
+    assert.equal(isAsked(newConversation), false);
+    assert.equal(isAsked(asked), true);
+    assert.equal(isAsked(send(asked, "Monday")), false);
+    assert.equal(isAsked(receive(send(newConversation, "hi"), run({ stopReason: "HANDED_OVER" }))), true);
+    for (const stopReason of [null, "DECLINED", "PATTERN_NOT_AVAILABLE", "MODEL_FAILED"]) {
+      assert.equal(isAsked(receive(send(asked, "Monday"), run({ stopReason }))), false);
     }
   });
 
-  test("closes when the app no longer accepts it", () => {
-    const state = fail(send(asked, "Monday"), "QUESTION_CLOSED");
-    assert.equal(state.openQuestionId, null);
+  test("can be started anew, which keeps only the text in the box", () => {
+    const state = reduce(write(asked, "Something else"), { type: "new" });
+    assert.deepEqual(state, { ...newConversation, draft: "Something else" });
+  });
+
+  test("cannot be started anew while a reply is on its way", () => {
+    const waiting = send(asked, "Monday");
+    assert.equal(reduce(waiting, { type: "new" }), waiting);
+  });
+
+  test("goes on when a message was not delivered", () => {
+    for (const code of ["UNREACHABLE", "SIGNED_OUT", "NO_REPLY", "NOT_ACCEPTED", "BACKEND_FAILED"] as const) {
+      const state = fail(send(asked, "Monday"), code);
+      assert.equal(state.conversationId, "c1");
+      assert.equal(isAsked(state), true);
+    }
+  });
+
+  test("ends when the app no longer accepts it", () => {
+    const state = fail(send(asked, "Monday"), "CONVERSATION_CLOSED");
+    assert.equal(state.conversationId, null);
     assert.equal(state.draft, "Monday");
   });
+});
 
-  test("is only opened by a question", () => {
-    for (const stopReason of [null, "DECLINED", "PATTERN_NOT_AVAILABLE", "MODEL_FAILED"]) {
-      assert.equal(receive(send(newConversation, "hi"), run({ stopReason })).openQuestionId, null);
-    }
+describe("loading the page", () => {
+  const saved = { request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null };
+
+  test("without a conversation shows an empty one", () => {
+    assert.equal(openConversation(null), newConversation);
+  });
+
+  test("shows saved messages like the ones that just arrived", () => {
+    const route = { selectedPattern: "ANSWER_FROM_CONTEXT", workflow: null, reason: "The saved details answer this" };
+    const arrived = receive(send(newConversation, "one"), run({ conversationId: "c1", reply: "first", route }));
+    assert.deepEqual(openConversation({ id: "c1", messages: [{ ...saved, route }] }), arrived);
+  });
+
+  test("still waits for the answer to a question", () => {
+    const state = openConversation({ id: "c1", messages: [{ ...saved, stopReason: "CLARIFICATION_ASKED" }] });
+    assert.equal(isAsked(state), true);
+  });
+
+  test("shows a message without a reply", () => {
+    const open = { request: "two", reply: null, status: null, stopReason: null, route: null };
+    const state = openConversation({ id: "c1", messages: [saved, open] });
+    assert.deepEqual(
+      state.messages.map((message) => (message.kind === "reply" ? message.label : message.text)),
+      ["one", "Done", "two", "No reply"],
+    );
+    assert.equal(isSendable(write(state, "two")), true);
   });
 });
 
@@ -155,11 +193,21 @@ describe("states", () => {
       ["WAITING_APPROVAL", null, "Waiting for approval"],
       ["FAILED", "MODEL_FAILED", "Failed"],
       ["RUNNING", null, "RUNNING"],
+      ["LIMIT_REACHED", "STEP_LIMIT", "Stopped: too many steps"],
+      ["LIMIT_REACHED", "TOKEN_LIMIT", "Stopped: too much to read"],
+      ["LIMIT_REACHED", "COST_LIMIT", "Stopped: too expensive"],
+      ["LIMIT_REACHED", "OUT_OF_TIME", "Stopped: took too long"],
+      ["LIMIT_REACHED", "NO_PROGRESS", "Stopped: found nothing new"],
+      ["PARTIAL", "SOURCE_MISSING", "Partly answered"],
+      ["PARTIAL", "SOURCE_CUT", "Email only partly read"],
+      ["FAILED", "NO_DECISION", "Not understood"],
     ];
     for (const [status, stopReason, label] of cases) {
       assert.equal(replyLabel(status, stopReason).label, label);
     }
     assert.equal(new Set(cases.map((row) => row[2])).size, cases.length);
+    // Both ask the user, so they look the same
+    assert.deepEqual(replyLabel("COMPLETED", "HANDED_OVER"), replyLabel("COMPLETED", "CLARIFICATION_ASKED"));
   });
 
   test("show only real failures as errors", () => {
@@ -197,7 +245,7 @@ describe("problems", () => {
   test("come from the answer of the backend", () => {
     assert.equal(problemFrom(401, undefined), "SIGNED_OUT");
     assert.equal(problemFrom(400, "INVALID_REQUEST"), "NOT_ACCEPTED");
-    assert.equal(problemFrom(400, "INVALID_PREVIOUS_RUN"), "QUESTION_CLOSED");
+    assert.equal(problemFrom(400, "INVALID_CONVERSATION"), "CONVERSATION_CLOSED");
     for (const status of [400, 403, 404, 500, 503]) {
       assert.equal(problemFrom(status, undefined), "BACKEND_FAILED");
     }

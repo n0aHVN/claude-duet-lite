@@ -40,7 +40,11 @@ public class Run {
 
 	private String stopReason;
 
-	/** The run whose question this request answers. */
+	/** Null for runs from before conversations were saved. */
+	@Column(updatable = false)
+	private UUID conversationId;
+
+	/** The message before this one that got a reply. Set by code, null for the first one. */
 	@Column(updatable = false)
 	private UUID previousRunId;
 
@@ -64,12 +68,13 @@ public class Run {
 	}
 
 	public Run(UUID userId, String request) {
-		this(userId, request, null);
+		this(userId, request, null, null);
 	}
 
-	public Run(UUID userId, String request, UUID previousRunId) {
+	public Run(UUID userId, String request, UUID conversationId, UUID previousRunId) {
 		this.userId = userId;
 		this.request = request;
+		this.conversationId = conversationId;
 		this.previousRunId = previousRunId;
 	}
 
@@ -101,6 +106,10 @@ public class Run {
 
 	public String getStopReason() {
 		return stopReason;
+	}
+
+	public UUID getConversationId() {
+		return conversationId;
 	}
 
 	public UUID getPreviousRunId() {

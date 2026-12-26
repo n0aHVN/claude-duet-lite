@@ -3,8 +3,12 @@ package com.claudeduet.routing;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
+import com.claudeduet.connectors.SourceType;
+import com.claudeduet.conversation.KnownItem;
 import com.claudeduet.persistence.RoutePattern;
+import com.claudeduet.routing.RequestAnalysis.Detail;
 import com.claudeduet.routing.RequestAnalysis.Intent;
 import com.claudeduet.routing.RequestAnalysis.Subtask;
 import com.claudeduet.routing.WorkflowRegistry.Workflow;
@@ -24,6 +28,10 @@ public class PolicyEngine {
 
 	private static final int MIN_INDEPENDENT_SUBTASKS = 2;
 
+	/** The last resort, when the model wrote no question. */
+	private static final String ANYTHING = "I can look in your email and your calendar. What should I find or prepare, and"
+			+ " for which day, person or meeting?";
+
 	/** What this run may use for a multi-agent path. Code fills it in, never a request or a model answer. */
 	public record Resources(Set<Capability> workers, boolean budgetForWorkers) {
 
@@ -42,11 +50,14 @@ public class PolicyEngine {
 		this.workflows = workflows;
 	}
 
-	/** {@code analysis} is null when the model gave no valid description. */
-	public Route select(RequestAnalysis analysis, Resources resources) {
+	/**
+	 * {@code analysis} is null when the model gave no valid description. {@code named} are the known emails and events that
+	 * it refers to.
+	 */
+	public Route select(RequestAnalysis analysis, List<KnownItem> named, Resources resources) {
 		if (analysis == null) {
 			return new Route(null, RoutePattern.CLARIFY, null, null, "The model gave no valid description of the request",
-					"I could not work out what you need. What should I find or prepare, and for which day, person or meeting?");
+					"I could not work out what you need. " + ANYTHING);
 		}
 		if (analysis.intent() == Intent.NOT_SUPPORTED) {
 			return route(analysis, RoutePattern.DENY, "The app never does what is asked for");
@@ -55,6 +66,16 @@ public class PolicyEngine {
 		if (doubt.isPresent()) {
 			return new Route(analysis.recommendedPattern(), RoutePattern.CLARIFY, null, analysis.confidence(),
 					doubt.get(), question(analysis));
+		}
+		if (analysis.vagueReference() && named.size() > 1 && !analysis.presentState()) {
+			return new Route(analysis.recommendedPattern(), RoutePattern.CLARIFY, null, analysis.confidence(),
+					"Several emails or events of this conversation fit", whichOne(analysis, named));
+		}
+		// How things are now can only be read again.
+		if (!named.isEmpty() && !analysis.presentState()) {
+			return areSaved(analysis.details(), named)
+					? route(analysis, RoutePattern.ANSWER_FROM_CONTEXT, "The saved details answer this")
+					: route(analysis, RoutePattern.SINGLE_AGENT, "An email or event of this conversation has to be read again");
 		}
 		Optional<Workflow> workflow = workflows.find(analysis.knownWorkflow());
 		if (workflow.isPresent()) {
@@ -84,8 +105,29 @@ public class PolicyEngine {
 						: "No workflow does this and one read is not enough") + whyNotMultiAgent);
 	}
 
+	/** The route after the saved details did not answer the request after all. */
+	public Route withoutContext(Route route) {
+		return new Route(route.recommended(), RoutePattern.SINGLE_AGENT, null, route.confidence(),
+				"The saved details did not answer this", null);
+	}
+
+	private static boolean areSaved(List<Detail> details, List<KnownItem> named) {
+		return named.stream().map(item -> item.evidence().getSourceType()).allMatch(source -> details.stream()
+			.allMatch(detail -> isSaved(detail, source)));
+	}
+
+	/** A detail that the source did not have counts as saved: reading it again would not help. */
+	private static boolean isSaved(Detail detail, SourceType source) {
+		return switch (detail) {
+			case SENDER, SUBJECT -> source == SourceType.GMAIL;
+			case TIME -> true;
+			case TITLE, START, END -> source == SourceType.CALENDAR;
+			case CONTENT -> false;
+		};
+	}
+
 	private static Optional<String> doubt(RequestAnalysis analysis) {
-		if (analysis.intent() == Intent.UNCLEAR || analysis.recommendedPattern() == RoutePattern.CLARIFY) {
+		if (analysis.intent() == Intent.UNCLEAR) {
 			return Optional.of("The request is unclear");
 		}
 		if (analysis.separateRequests() > 1) {
@@ -94,6 +136,13 @@ public class PolicyEngine {
 		// Written this way round, so that a value that is not a number is a doubt too.
 		if (!(analysis.confidence() >= MIN_CONFIDENCE)) {
 			return Optional.of("Confidence " + analysis.confidence() + " is below " + MIN_CONFIDENCE);
+		}
+		// A wider task looks in several sources anyway.
+		if (!analysis.sourceClear() && analysis.intent() == Intent.LOOKUP) {
+			return Optional.of("The request names no source");
+		}
+		if (analysis.recommendedPattern() == RoutePattern.CLARIFY) {
+			return Optional.of("The request is unclear");
 		}
 		return Optional.empty();
 	}
@@ -109,9 +158,20 @@ public class PolicyEngine {
 		return switch (analysis.intent()) {
 			case DAILY_BRIEF -> "Do you want an overview of today's meetings and emails, or something else?";
 			case MEETING_INVESTIGATION -> "Which meeting do you mean, and what do you want to know about it?";
-			case LOOKUP -> "What should I list: emails or meetings, and for which day or person?";
-			default -> "What should I find or prepare, and for which day, person or meeting?";
+			case LOOKUP -> "Where should I look: in your email or in your calendar?";
+			default -> ANYTHING;
 		};
+	}
+
+	private static String whichOne(RequestAnalysis analysis, List<KnownItem> named) {
+		if (!analysis.question().equals(NONE)) {
+			return analysis.question();
+		}
+		return "Which one do you mean?" + named.stream()
+			.map(item -> (item.evidence().getSourceType() == SourceType.GMAIL) ? item.evidence().getSubject()
+					: item.evidence().getTitle())
+			.map(name -> "\n- " + ((name == null) ? "(without a title)" : name))
+			.collect(Collectors.joining());
 	}
 
 	private static boolean hasWorker(Subtask subtask, Resources resources) {

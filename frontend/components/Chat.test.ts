@@ -14,6 +14,11 @@ describe("a reply", () => {
     assert.match(view, /<p className="[^"]*">\{message\.text\}<\/p>/);
   });
 
+  test("comes from the saved conversation after a reload", () => {
+    assert.match(read("../app/chat/page.tsx"), /<Chat [^>]*latest=\{latest\}/);
+    assert.match(read("./Chat.tsx"), /useReducer\(reduce, latest, openConversation\)/);
+  });
+
   test("never becomes HTML", () => {
     for (const folder of ["./", "../app/", "../app/chat/"]) {
       for (const file of readdirSync(new URL(folder, import.meta.url)).filter((name) => name.endsWith(".tsx"))) {

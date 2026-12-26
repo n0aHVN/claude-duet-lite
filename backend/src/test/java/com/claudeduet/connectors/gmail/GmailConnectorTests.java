@@ -47,7 +47,7 @@ class GmailConnectorTests extends IntegrationTest {
 	}
 
 	private ReadResult search(int maxResults) {
-		return gmail.search(user, GmailQuery.of("alpha", null, null, null, false, Instant.now()), maxResults);
+		return gmail.search(user, GmailQuery.of("alpha", null, null, null, null, false, Instant.now()), maxResults);
 	}
 
 	private EvidenceRecord open(Map<String, Object> body) {
@@ -145,7 +145,7 @@ class GmailConnectorTests extends IntegrationTest {
 
 	@Test
 	void shortensALongBody() {
-		assertThat(open(FakeGoogle.part("text/plain", "word ".repeat(10_000))).excerpt()).hasSizeLessThanOrEqualTo(500)
+		assertThat(open(FakeGoogle.part("text/plain", "word ".repeat(10_000))).excerpt()).hasSizeBetween(9_990, 10_000)
 			.startsWith("word word");
 	}
 
@@ -194,12 +194,12 @@ class GmailConnectorTests extends IntegrationTest {
 	@Test
 	void writesNoContentAndNoTokenToTheLog(CapturedOutput output) {
 		google.addMessage("a1", LAN, "Private subject", List.of(), FakeGoogle.part("text/plain", "Private body"));
-		gmail.search(user, GmailQuery.of("privateword", null, null, null, false, Instant.now()), 5);
+		gmail.search(user, GmailQuery.of("privateword", null, null, null, null, false, Instant.now()), 5);
 		gmail.get(user, "a1");
 		google.readFailures.addAll(List.of(new Failure(503, "x", null), new Failure(503, "x", null),
 				new Failure(503, "x", null)));
 		ConnectorException failure = failure(() -> gmail.search(user,
-				GmailQuery.of("privateword", null, null, null, false, Instant.now()), 5));
+				GmailQuery.of("privateword", null, null, null, null, false, Instant.now()), 5));
 
 		assertThat(failure.getMessage()).doesNotContain("privateword");
 		assertThat(output.getAll()).doesNotContain("Private subject", "Private body", "privateword")

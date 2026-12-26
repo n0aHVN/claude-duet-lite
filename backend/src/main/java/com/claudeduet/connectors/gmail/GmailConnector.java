@@ -94,7 +94,8 @@ public class GmailConnector {
 				throw new ConnectorException(Code.NOT_FOUND, SourceType.GMAIL, "Gmail has no such entry");
 			}
 			String text = MessageText.of(message.getPayload());
-			return ReadResult.of(List.of(record(message, !text.isBlank() ? text : preview(message))), false);
+			String found = !text.isBlank() ? text : preview(message);
+			return ReadResult.of(List.of(record(message, found).opened(found)), false);
 		});
 	}
 

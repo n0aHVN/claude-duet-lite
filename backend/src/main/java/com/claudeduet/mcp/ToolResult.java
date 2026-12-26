@@ -30,6 +30,11 @@ public record ToolResult(boolean error, JsonNode content) {
 		return new ToolResult(true, JsonMapper.shared().valueToTree(error));
 	}
 
+	/** A call that was refused by a rule of the agent. {@code message} is for the model and holds no content. */
+	public static ToolResult refusal(String code, String message) {
+		return new ToolResult(true, JsonMapper.shared().valueToTree(Map.of("code", code, "message", message)));
+	}
+
 	/** Null when the call succeeded. */
 	public String errorCode() {
 		return error ? content.path("code").asString() : null;

@@ -1,7 +1,7 @@
 package com.claudeduet.persistence;
 
 import java.math.BigDecimal;
-import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,7 +10,11 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface RunRepository extends JpaRepository<Run, UUID> {
 
-	Optional<Run> findByIdAndUserId(UUID id, UUID userId);
+	/** The newest messages of a conversation that got a reply, newest first. */
+	List<Run> findTop50ByConversationIdAndStatusIsNotNullOrderByStartedAtDesc(UUID conversationId);
+
+	/** The newest messages of a conversation, also those without a reply, newest first. */
+	List<Run> findTop50ByConversationIdOrderByStartedAtDesc(UUID conversationId);
 
 	/**
 	 * Adds one model call to the totals. Tokens are null before the first call. The cost becomes and stays null

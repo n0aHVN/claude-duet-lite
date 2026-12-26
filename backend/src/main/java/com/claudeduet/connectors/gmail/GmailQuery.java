@@ -3,7 +3,9 @@ package com.claudeduet.connectors.gmail;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import com.claudeduet.connectors.ConnectorException;
@@ -14,7 +16,33 @@ import com.claudeduet.connectors.SourceType;
  * What to search for. Every field except {@code from} is optional. Gmail has a search language, so every word is put in
  * quotes: an operator that somebody types into a field is then plain text.
  */
-public record GmailQuery(String keywords, String sender, Instant from, Instant to, boolean unreadOnly) {
+public record GmailQuery(String keywords, String sender, Mailbox mailbox, Instant from, Instant to, boolean unreadOnly) {
+
+	/** Which email counts. Drafts, spam and trash never do. An email to oneself counts as sent. */
+	public enum Mailbox {
+
+		RECEIVED("-in:sent -in:drafts"), SENT("in:sent"), ALL("-in:drafts");
+
+		private final String search;
+
+		Mailbox(String search) {
+			this.search = search;
+		}
+
+		/** The name in tools and prompts. */
+		public String id() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+
+		/** Null means received email. */
+		public static Mailbox of(String id) {
+			return (id == null) ? RECEIVED : Arrays.stream(values())
+				.filter(mailbox -> mailbox.id().equals(id))
+				.findFirst()
+				.orElseThrow(() -> invalid("mailbox must be received, sent or all"));
+		}
+
+	}
 
 	private static final Duration DEFAULT_RANGE = Duration.ofDays(7);
 
@@ -34,13 +62,13 @@ public record GmailQuery(String keywords, String sender, Instant from, Instant t
 	}
 
 	/** Any argument can be null. Without a range it searches the 7 days before {@code now}. */
-	public static GmailQuery of(String keywords, String sender, Instant from, Instant to, boolean unreadOnly,
-			Instant now) {
+	public static GmailQuery of(String keywords, String sender, Mailbox mailbox, Instant from, Instant to,
+			boolean unreadOnly, Instant now) {
 		Instant start = (from != null) ? from : ((to != null) ? to : now).minus(DEFAULT_RANGE);
 		if (to == null && !start.isBefore(now)) {
 			throw invalid("from must be in the past when to is not given");
 		}
-		return new GmailQuery(keywords, sender, start, to, unreadOnly);
+		return new GmailQuery(keywords, sender, (mailbox != null) ? mailbox : Mailbox.RECEIVED, start, to, unreadOnly);
 	}
 
 	/** The search text for Gmail. Dates are seconds, because Gmail reads a plain date in its own time zone. */
@@ -59,6 +87,7 @@ public record GmailQuery(String keywords, String sender, Instant from, Instant t
 		if (unreadOnly) {
 			parts.add("is:unread");
 		}
+		parts.add(mailbox.search);
 		parts.add("-in:spam");
 		parts.add("-in:trash");
 		return String.join(" ", parts);

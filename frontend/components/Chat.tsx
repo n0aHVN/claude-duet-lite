@@ -4,12 +4,14 @@ import { type FormEvent, type KeyboardEvent, useEffect, useReducer, useRef } fro
 import { sendRequestAction } from "@/app/actions";
 import {
   charactersOver,
+  isAsked,
   isSendable,
   MAX_REQUEST_LENGTH,
   type Message,
-  newConversation,
+  openConversation,
   PROBLEMS,
   reduce,
+  type SavedConversation,
   type SendResult,
   type Tone,
 } from "@/lib/conversation";
@@ -21,12 +23,13 @@ const LABEL_COLORS: Record<Tone, string> = {
   error: "bg-red-600/15 text-red-800 dark:text-red-300",
 };
 
-/** One conversation, kept only in the memory of this page. */
-export function Chat({ signInUrl }: { signInUrl: string }) {
-  const [state, dispatch] = useReducer(reduce, newConversation);
+/** Starts with the latest conversation. The backend keeps it; this page only shows it. */
+export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedConversation | null }) {
+  const [state, dispatch] = useReducer(reduce, latest, openConversation);
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const over = charactersOver(state.draft);
+  const asked = isAsked(state);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -38,7 +41,7 @@ export function Chat({ signInUrl }: { signInUrl: string }) {
     box.current?.focus();
     let result: SendResult;
     try {
-      result = await sendRequestAction(state.draft, state.openQuestionId);
+      result = await sendRequestAction(state.draft, state.conversationId);
     } catch {
       result = { problem: "NO_REPLY" };
     }
@@ -60,11 +63,24 @@ export function Chat({ signInUrl }: { signInUrl: string }) {
 
   return (
     <>
+      <div className="flex justify-end pt-3">
+        <button
+          type="button"
+          disabled={state.sending || state.messages.length === 0}
+          onClick={() => {
+            dispatch({ type: "new" });
+            box.current?.focus();
+          }}
+          className="text-sm underline underline-offset-4 disabled:opacity-40"
+        >
+          New conversation
+        </button>
+      </div>
       <div className="flex-1 overflow-y-auto py-6">
         {state.messages.length === 0 && !state.sending && (
           <p className="text-sm opacity-70">
-            Ask about your meetings and emails, for example “Prepare my daily brief”. The conversation is gone when you
-            reload the page.
+            Ask about your meetings and emails, for example “What is my latest email?”. Then you can ask on, for example
+            “Who sent it?”.
           </p>
         )}
         <ol role="log" aria-label="Conversation" className="flex flex-col gap-5">
@@ -91,19 +107,9 @@ export function Chat({ signInUrl }: { signInUrl: string }) {
             )}
           </p>
         )}
-        {state.openQuestionId && !state.sending && (
-          <p id="question-hint" className="flex flex-wrap items-center gap-x-3 text-sm">
-            Your next message answers the question above.
-            <button
-              type="button"
-              onClick={() => {
-                dispatch({ type: "leaveQuestion" });
-                box.current?.focus();
-              }}
-              className="underline underline-offset-4"
-            >
-              Ask something else
-            </button>
+        {asked && (
+          <p id="question-hint" className="text-sm">
+            Answer the question above, or ask something else.
           </p>
         )}
         <div className="flex items-end gap-2 rounded-xl border border-current/25 p-2 focus-within:border-current/60">
@@ -112,7 +118,7 @@ export function Chat({ signInUrl }: { signInUrl: string }) {
             aria-label="Your request"
             aria-describedby="question-hint length-hint"
             aria-invalid={over > 0}
-            placeholder={state.openQuestionId ? "Your answer…" : "Ask anything…"}
+            placeholder={asked ? "Your answer…" : "Ask anything…"}
             rows={2}
             value={state.draft}
             onChange={(event) => dispatch({ type: "write", draft: event.target.value })}

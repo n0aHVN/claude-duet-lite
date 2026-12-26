@@ -36,9 +36,9 @@ export async function disconnectAction() {
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Can be called without the page, so it checks its input again. The backend checks the session and the rest. */
-export async function sendRequestAction(request: unknown, previousRunId: unknown): Promise<SendResult> {
+export async function sendRequestAction(request: unknown, conversationId: unknown): Promise<SendResult> {
   if (typeof request !== "string" || !isAllowed(request)) return { problem: "NOT_ACCEPTED" };
-  if (previousRunId === null) return startRun(request.trim(), null);
-  if (typeof previousRunId !== "string" || !UUID.test(previousRunId)) return { problem: "QUESTION_CLOSED" };
-  return startRun(request.trim(), previousRunId);
+  if (conversationId === null) return startRun(request.trim(), null);
+  if (typeof conversationId !== "string" || !UUID.test(conversationId)) return { problem: "CONVERSATION_CLOSED" };
+  return startRun(request.trim(), conversationId);
 }

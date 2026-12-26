@@ -37,6 +37,19 @@ class EvidenceRecordTests {
 	}
 
 	@Test
+	void anOpenedEmailHasMoreTextAndSaysWhetherItGoesOn() {
+		EvidenceRecord whole = record("").opened(" a  b " + "x".repeat(9_000));
+		assertThat(whole.excerpt()).hasSize(9_004);
+		assertThat(whole.truncated()).isFalse();
+
+		EvidenceRecord cut = record("").opened("x".repeat(9_999) + "\uD83D\uDE00");
+		assertThat(cut.excerpt()).isEqualTo("x".repeat(9_999));
+		assertThat(cut.truncated()).isTrue();
+
+		assertThat(JsonMapper.shared().<JsonNode>valueToTree(whole).get("truncated").asBoolean(true)).isFalse();
+	}
+
+	@Test
 	void anEmptyResultIsNotAFailure() {
 		assertThat(ReadResult.of(List.of(), false).status()).isEqualTo(ReadResult.Status.EMPTY);
 	}

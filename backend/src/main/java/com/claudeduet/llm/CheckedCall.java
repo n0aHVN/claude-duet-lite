@@ -1,22 +1,20 @@
 package com.claudeduet.llm;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 
-import com.claudeduet.llm.ModelCallListener.ModelCall;
-import com.claudeduet.llm.ModelCallListener.Status;
 import com.claudeduet.llm.ModelClient.Message;
 import com.claudeduet.llm.ModelClient.Reply;
-import com.claudeduet.llm.ModelException.Reason;
+import com.claudeduet.llm.ModelClient.Request;
+import com.claudeduet.llm.ModelClient.Tool;
+import com.claudeduet.llm.ModelClient.ToolChoice;
 import com.claudeduet.llm.OutputValidator.Result;
 
 /**
- * Calls the model with one prompt and checks the answer. An invalid answer is sent back once with its errors. This is
- * the only place that repeats a model call: after a temporary failure, within the budget of the run.
+ * Calls the model with one prompt and checks the answer. An invalid answer is sent back once with its errors, when the
+ * budget of the run still allows it.
  */
 public class CheckedCall<T> {
 
@@ -62,101 +60,44 @@ public class CheckedCall<T> {
 	/** {@code rules} returns the errors of an answer that already follows the schema. */
 	public Outcome<T> run(Map<String, String> values, Function<T, List<String>> rules, ModelCallListener listener,
 			RunBudget budget) {
-		return new Execution(rules, listener, budget).run(new ArrayList<>(template.render(values)));
+		return run(new Request(template.render(values), schemaName(), template.schema(), List.of(), ToolChoice.NONE, 0), rules,
+				new BudgetedCall(model, template, listener, budget, false));
 	}
 
-	/** One use of the prompt, with its retries and its correction. */
-	private final class Execution {
-
-		private final String schemaName = template.name().replace('-', '_');
-
-		private final Function<T, List<String>> rules;
-
-		private final ModelCallListener listener;
-
-		private final RunBudget budget;
-
-		private int tries;
-
-		private Execution(Function<T, List<String>> rules, ModelCallListener listener, RunBudget budget) {
-			this.rules = rules;
-			this.listener = listener;
-			this.budget = budget;
-		}
-
-		private Outcome<T> run(List<Message> messages) {
-			if (!budget.hasTimeFor(model.longestAttempt())) {
-				throw new ModelException(Reason.OUT_OF_TIME, "There was not enough time left to ask the model");
-			}
-			List<Attempt<T>> attempts = new ArrayList<>();
-			while (true) {
-				Attempt<T> attempt = answer(List.copyOf(messages));
-				attempts.add(attempt);
-				if (attempt.validation().valid() || attempts.size() == MAX_ATTEMPTS
-						|| !budget.hasTimeFor(model.longestAttempt())) {
-					return new Outcome<>(List.copyOf(attempts));
-				}
-				messages.add(new Message("assistant", attempt.reply().content()));
-				messages.add(new Message("user", "A program checked your answer and found these errors:\n- "
-						+ String.join("\n- ", attempt.validation().errors())
-						+ "\nReturn the whole corrected JSON object. The rules and the data have not changed."));
-			}
-		}
-
-		/** Tries again after temporary failures. When no try is left, the last failure is reported. */
-		private Attempt<T> answer(List<Message> messages) {
-			int retries = 0;
-			while (true) {
-				try {
-					return call(messages);
-				}
-				catch (ModelException ex) {
-					Optional<Duration> wait = ex.isTemporary()
-							? budget.takeRetry(retries++, ex.getRetryAfter(), model.longestAttempt()) : Optional.empty();
-					if (wait.isEmpty() || !pause(wait.get())) {
-						throw ex;
-					}
-				}
-			}
-		}
-
-		private Attempt<T> call(List<Message> messages) {
-			tries++;
-			long start = System.nanoTime();
-			Reply reply;
-			try {
-				reply = model.complete(messages, schemaName, template.schema());
-			}
-			catch (ModelException ex) {
-				String modelId = (ex.getReply() != null) ? ex.getReply().modelId() : model.modelId(schemaName);
-				listener.onCall(new ModelCall(template, modelId, ex.getReply(), Status.FAILED, ex.getReason().name(),
-						millisSince(start), tries));
-				throw ex;
-			}
-			long duration = millisSince(start);
-			Result<T> validation = validator.validate(reply.content(), rules);
-			listener.onCall(new ModelCall(template, reply.modelId(), reply,
-					validation.valid() ? Status.VALID : Status.INVALID,
-					validation.valid() ? null : validation.failedAt().name(), duration, tries));
-			return new Attempt<>(reply, validation);
-		}
-
+	/**
+	 * The last answer of an agent: the prompt comes after what was said and read before, and its rules replace the first
+	 * message. The model keeps the list of tools, but may not use it.
+	 */
+	public Outcome<T> runAfter(List<Message> history, List<Tool> tools, int maxOutputTokens, Map<String, String> values,
+			Function<T, List<String>> rules, ModelCallListener listener, RunBudget budget) {
+		List<Message> prompt = template.render(values);
+		List<Message> messages = new ArrayList<>(history);
+		messages.set(0, prompt.getFirst());
+		messages.addAll(prompt.subList(1, prompt.size()));
+		return run(new Request(messages, schemaName(), template.schema(), tools, ToolChoice.NONE, maxOutputTokens), rules,
+				new BudgetedCall(model, template, listener, budget, true));
 	}
 
-	/** False when the thread was asked to stop. */
-	private static boolean pause(Duration wait) {
-		try {
-			Thread.sleep(wait);
-			return true;
-		}
-		catch (InterruptedException ex) {
-			Thread.currentThread().interrupt();
-			return false;
-		}
+	private String schemaName() {
+		return template.name().replace('-', '_');
 	}
 
-	private static long millisSince(long start) {
-		return Duration.ofNanos(System.nanoTime() - start).toMillis();
+	private Outcome<T> run(Request first, Function<T, List<String>> rules, BudgetedCall call) {
+		List<Attempt<T>> attempts = new ArrayList<>();
+		Request request = first;
+		while (true) {
+			Attempt<T> attempt = call.ask(request, reply -> validator.validate(reply.content(), rules));
+			attempts.add(attempt);
+			List<Message> messages = new ArrayList<>(request.messages());
+			messages.add(new Message("assistant", attempt.reply().content()));
+			messages.add(new Message("user", "A program checked your answer and found these errors:\n- "
+					+ String.join("\n- ", attempt.validation().errors())
+					+ "\nReturn the whole corrected JSON object. The rules and the data have not changed."));
+			request = request.with(messages);
+			if (attempt.validation().valid() || attempts.size() == MAX_ATTEMPTS || call.blocked(request).isPresent()) {
+				return new Outcome<>(List.copyOf(attempts));
+			}
+		}
 	}
 
 }

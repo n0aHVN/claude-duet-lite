@@ -135,7 +135,7 @@ class ToolExecutorTests extends IntegrationTest {
 				arguments(SEARCH, Map.of("from", "secretvalue"), "from"),
 				arguments(SEARCH, Map.of("from", "2026-12-24"), "from"),
 				arguments(SEARCH, Map.of("to", "2026-12-24T10:00:00"), "to"),
-				arguments(SEARCH, Map.of("secretvalue", "x"), "keywords, sender, from, to, unread_only, max_results"),
+				arguments(SEARCH, Map.of("secretvalue", "x"), "keywords, sender, mailbox, from, to, unread_only, max_results"),
 				arguments(OPEN, Map.of(), "message_id"),
 				arguments(OPEN, Map.of("message_id", "../secretvalue"), "message_id"),
 				arguments(EVENTS, Map.of("max_results", 2.5), "max_results"));

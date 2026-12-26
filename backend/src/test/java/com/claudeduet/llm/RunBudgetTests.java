@@ -1,7 +1,15 @@
 package com.claudeduet.llm;
 
+import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
+import com.claudeduet.llm.ModelClient.Reply;
+import com.claudeduet.llm.ModelException.Reason;
+import com.claudeduet.llm.RunBudget.Limits;
 import com.claudeduet.support.TestClock;
 import org.junit.jupiter.api.Test;
 
@@ -73,6 +81,69 @@ class RunBudgetTests {
 		assertThat(budget.hasTimeFor(ATTEMPT)).isFalse();
 	}
 
+	private static Reply reply(int tokens, String cost) {
+		return new Reply("", "test/model", tokens, 0, (cost != null) ? new BigDecimal(cost) : null);
+	}
+
+	private RunBudget limited(int steps, int tokens, String cost) {
+		return new RunBudget(3, 4, Duration.ofSeconds(1), Duration.ofSeconds(140), new Limits(steps, tokens, new BigDecimal(cost), 2),
+				clock);
+	}
+
+	@Test
+	void countsTheStepsOfAnAgentOnly() {
+		RunBudget two = limited(2, 1000, "1");
+		assertThat(two.takeStep()).isEqualTo(1);
+
+		assertThat(two.blocks(1, 0, true)).isEmpty();
+		assertThat(two.blocks(2, 0, true)).contains(Reason.STEP_LIMIT);
+		assertThat(two.blocks(2, 0, false)).isEmpty();
+	}
+
+	@Test
+	void countsTheTokensOfEveryCall() {
+		RunBudget small = limited(20, 1000, "1");
+		small.charge(reply(600, null));
+
+		assertThat(small.blocks(1, 400, false)).isEmpty();
+		assertThat(small.blocks(1, 401, false)).contains(Reason.TOKEN_LIMIT);
+	}
+
+	@Test
+	void expectsTheNextCallToCostAsMuchAsTheMostExpensiveOne() {
+		RunBudget cheap = limited(20, 1000, "0.02");
+		cheap.charge(reply(1, "0.008"));
+		assertThat(cheap.blocks(1, 1, false)).isEmpty();
+		assertThat(cheap.blocks(2, 1, false)).contains(Reason.COST_LIMIT);
+
+		cheap.charge(reply(1, "0.005"));
+		assertThat(cheap.blocks(1, 1, false)).contains(Reason.COST_LIMIT);
+		assertThat(cheap.used().costUsd()).isEqualByComparingTo("0.013");
+	}
+
+	@Test
+	void neverRunsMoreBranchesAtOnceThanAllowed() {
+		AtomicInteger running = new AtomicInteger();
+		AtomicInteger most = new AtomicInteger();
+		List<CompletableFuture<Void>> work = IntStream.range(0, 5).mapToObj(i -> CompletableFuture.runAsync(() -> budget.inBranch(() -> {
+			most.accumulateAndGet(running.incrementAndGet(), Math::max);
+			pause();
+			return running.decrementAndGet();
+		}), Thread::startVirtualThread)).toList();
+		work.forEach(CompletableFuture::join);
+
+		assertThat(most).hasValue(2);
+	}
+
+	private static void pause() {
+		try {
+			Thread.sleep(50);
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
 	@Test
 	void theDefaultsAreTheDocumentedOnes() {
 		RunBudget defaults = RunBudgets.defaults();
@@ -80,6 +151,7 @@ class RunBudgetTests {
 		assertThat(defaults.hasTimeFor(Duration.ofSeconds(139))).isTrue();
 		assertThat(defaults.hasTimeFor(Duration.ofSeconds(141))).isFalse();
 		assertThat(defaults.takeRetry(3, null, ATTEMPT)).isEmpty();
+		assertThat(Limits.DEFAULT).isEqualTo(new Limits(20, 50_000, new BigDecimal("0.02"), 2));
 	}
 
 }

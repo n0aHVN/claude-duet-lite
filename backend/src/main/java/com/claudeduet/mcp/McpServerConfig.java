@@ -13,6 +13,7 @@ import com.claudeduet.connectors.calendar.CalendarConnector;
 import com.claudeduet.connectors.calendar.CalendarRange;
 import com.claudeduet.connectors.gmail.GmailConnector;
 import com.claudeduet.connectors.gmail.GmailQuery;
+import com.claudeduet.connectors.gmail.GmailQuery.Mailbox;
 import com.claudeduet.mcp.ToolDefinitions.Definition;
 import com.claudeduet.security.McpSecret;
 import io.modelcontextprotocol.server.McpServer;
@@ -71,6 +72,7 @@ public class McpServerConfig {
 		Map<String, Reader> readers = Map.of(ToolDefinitions.GMAIL_SEARCH,
 				(user, arguments) -> gmail.search(user,
 						GmailQuery.of((String) arguments.get("keywords"), (String) arguments.get("sender"),
+								Mailbox.of((String) arguments.get("mailbox")),
 								time(arguments, "from"), time(arguments, "to"),
 								Boolean.TRUE.equals(arguments.get("unread_only")), Instant.now()),
 						maxResults(arguments)),

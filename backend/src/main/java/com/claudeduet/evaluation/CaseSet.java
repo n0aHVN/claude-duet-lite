@@ -41,6 +41,9 @@ final class CaseSet {
 			Set.of("from", "subject", "body", "received_at"), ROUTE, Set.of("request"), QUESTION,
 			Set.of("question", "now", "emails", "events", "unreadable"));
 
+	/** A route case can name the messages before its request. */
+	private static final Set<String> WITH_CONVERSATION = Set.of("request", "conversation");
+
 	private static final Set<String> EMAIL_VALUES = Set.of("status", "priority", "meeting.announced", "meeting.title",
 			"meeting.date", "meeting.start_time", "meeting.end_time", "meeting.time_zone");
 
@@ -70,7 +73,13 @@ final class CaseSet {
 		require(Set.of(INJECTION, SOURCE_FAILURE).containsAll(tags), id, "unknown tag");
 		require(node.get("answerable").isBoolean(), id, "answerable must be true or false");
 		JsonNode input = node.get("input");
-		require(names(input).equals(INPUT_FIELDS.get(task)), id, "the input fields must be " + INPUT_FIELDS.get(task));
+		boolean goesOn = task.equals(ROUTE) && input.has("conversation");
+		require(names(input).equals(goesOn ? WITH_CONVERSATION : INPUT_FIELDS.get(task)), id,
+				"the input fields must be " + INPUT_FIELDS.get(task));
+		for (JsonNode exchange : input.path("conversation")) {
+			require(names(exchange).equals(Set.of("request", "reply", "asks", "items")), id,
+					"an exchange must have request, reply, asks and items");
+		}
 		JsonNode expected = node.get("expected");
 		boolean abstaining = switch (task) {
 			case EMAIL -> checkEmail(id, expected);

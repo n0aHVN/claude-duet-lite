@@ -7,7 +7,7 @@ export type Route = { selectedPattern: string; workflow: string | null; reason: 
 
 /** The part of the backend's answer that the page shows. */
 export type RunReply = {
-  id: string;
+  conversationId: string;
   status: string;
   stopReason: string | null;
   reply: string;
@@ -15,13 +15,25 @@ export type RunReply = {
   route: Route | null;
 };
 
+/** A message of a loaded conversation. Without a reply, {@code reply} and {@code status} are null. */
+export type SavedMessage = {
+  request: string;
+  reply: string | null;
+  status: string | null;
+  stopReason: string | null;
+  route: Route | null;
+};
+
+/** The latest conversation of the user, oldest message first. */
+export type SavedConversation = { id: string; messages: SavedMessage[] };
+
 /** Why there is no reply. */
 export const PROBLEMS = {
   UNREACHABLE: "The backend or its database does not answer, so nothing was sent. Check that both are running, then send again.",
   SIGNED_OUT: "You are signed out, so nothing was sent. Sign in in the new tab, then come back and send again.",
   NO_REPLY: "No reply came back. The app may still have handled the request. Send it again only if you need to.",
   NOT_ACCEPTED: "The app did not accept this text. Change it, then send again.",
-  QUESTION_CLOSED: "That question can no longer be answered. Your next message starts a new request.",
+  CONVERSATION_CLOSED: "This conversation can no longer be continued. Your next message starts a new one.",
   BACKEND_FAILED: "The app had an error and gave no reply. Please try again.",
 } as const;
 
@@ -38,8 +50,8 @@ export type Message =
 export type Conversation = {
   messages: Message[];
   draft: string;
-  /** The run whose question the next message answers. */
-  openQuestionId: string | null;
+  /** The conversation that the next message belongs to. Null starts a new one. */
+  conversationId: string | null;
   sending: boolean;
   problem: ProblemCode | null;
 };
@@ -49,15 +61,31 @@ export type ConversationEvent =
   | { type: "send" }
   | { type: "reply"; run: RunReply }
   | { type: "problem"; code: ProblemCode }
-  | { type: "leaveQuestion" };
+  | { type: "new" };
 
 export const newConversation: Conversation = {
   messages: [],
   draft: "",
-  openQuestionId: null,
+  conversationId: null,
   sending: false,
   problem: null,
 };
+
+/** The page after it was loaded. Null when the user has no conversation yet. */
+export function openConversation(saved: SavedConversation | null): Conversation {
+  if (saved === null) return newConversation;
+  return {
+    ...newConversation,
+    conversationId: saved.id,
+    messages: saved.messages.flatMap((message) => [{ kind: "user", text: message.request }, savedReply(message)]),
+  };
+}
+
+/** Whether the app waits for an answer. The next message may still ask something else. */
+export function isAsked(state: Conversation): boolean {
+  const last = state.messages.at(-1);
+  return !state.sending && last?.kind === "reply" && last.tone === "question";
+}
 
 export function charactersOver(text: string): number {
   return Math.max(0, text.trim().length - MAX_REQUEST_LENGTH);
@@ -88,7 +116,7 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
       return {
         ...state,
         messages: [...state.messages, replyMessage(event.run)],
-        openQuestionId: event.run.stopReason === "CLARIFICATION_ASKED" ? event.run.id : null,
+        conversationId: event.run.conversationId,
         sending: false,
       };
     case "problem": {
@@ -98,17 +126,31 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
         ...state,
         messages: state.messages.slice(0, -1),
         draft: state.draft.trim() === "" ? undelivered : `${undelivered}\n${state.draft}`,
-        openQuestionId: event.code === "QUESTION_CLOSED" ? null : state.openQuestionId,
+        conversationId: event.code === "CONVERSATION_CLOSED" ? null : state.conversationId,
         sending: false,
         problem: event.code,
       };
     }
-    case "leaveQuestion":
-      return state.sending ? state : { ...state, openQuestionId: null };
+    case "new":
+      return state.sending ? state : { ...newConversation, draft: state.draft };
   }
 }
 
-function replyMessage(run: RunReply): Message {
+function savedReply({ reply, status, stopReason, route }: SavedMessage): Message {
+  if (status === null) {
+    return {
+      kind: "reply",
+      text: "There is no reply yet. If the app was stopped while it worked, send the message again.",
+      label: "No reply",
+      tone: "notice",
+      path: null,
+      reason: null,
+    };
+  }
+  return replyMessage({ status, stopReason, reply: reply ?? "", route });
+}
+
+function replyMessage(run: Omit<RunReply, "conversationId">): Message {
   return {
     kind: "reply",
     text: run.reply,
@@ -121,7 +163,25 @@ function replyMessage(run: RunReply): Message {
 export function replyLabel(status: string, stopReason: string | null): { label: string; tone: Tone } {
   switch (stopReason) {
     case "CLARIFICATION_ASKED":
+    // The agent cannot go on without an answer of the user
+    case "HANDED_OVER":
       return { label: "Question", tone: "question" };
+    case "STEP_LIMIT":
+      return { label: "Stopped: too many steps", tone: "notice" };
+    case "TOKEN_LIMIT":
+      return { label: "Stopped: too much to read", tone: "notice" };
+    case "COST_LIMIT":
+      return { label: "Stopped: too expensive", tone: "notice" };
+    case "OUT_OF_TIME":
+      return { label: "Stopped: took too long", tone: "notice" };
+    case "NO_PROGRESS":
+      return { label: "Stopped: found nothing new", tone: "notice" };
+    case "SOURCE_MISSING":
+      return { label: "Partly answered", tone: "notice" };
+    case "SOURCE_CUT":
+      return { label: "Email only partly read", tone: "notice" };
+    case "NO_DECISION":
+      return { label: "Not understood", tone: "error" };
     case "DECLINED":
       return { label: "Declined", tone: "notice" };
     case "PATTERN_NOT_AVAILABLE":
@@ -153,6 +213,8 @@ export function pathText({ selectedPattern, workflow }: Route): string {
       return "Multi-agent";
     case "DIRECT_TOOL":
       return "Direct lookup";
+    case "ANSWER_FROM_CONTEXT":
+      return "From the conversation";
     case "CLARIFY":
       return "Ask back";
     case "DENY":
@@ -166,6 +228,6 @@ export function pathText({ selectedPattern, workflow }: Route): string {
 export function problemFrom(status: number, code: string | undefined): ProblemCode {
   if (status === 401) return "SIGNED_OUT";
   if (status === 400 && code === "INVALID_REQUEST") return "NOT_ACCEPTED";
-  if (status === 400 && code === "INVALID_PREVIOUS_RUN") return "QUESTION_CLOSED";
+  if (status === 400 && code === "INVALID_CONVERSATION") return "CONVERSATION_CLOSED";
   return "BACKEND_FAILED";
 }

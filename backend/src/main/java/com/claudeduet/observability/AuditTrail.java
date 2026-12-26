@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import com.claudeduet.llm.RunBudget.Used;
 import com.claudeduet.persistence.Span;
 import com.claudeduet.persistence.Span.Decision;
 import com.claudeduet.persistence.SpanRepository;
@@ -19,14 +20,17 @@ public class AuditTrail {
 
 	static final String TYPE = "TOOL";
 
+	static final String AGENT = "AGENT";
+
 	/**
 	 * @param known names of the arguments that the tool has
 	 * @param open those whose value may be kept
 	 * @param decision {@code DENY} when the call was refused before it was made
 	 * @param errorCode null when the call succeeded
+	 * @param step number of the step of an agent that asked for it, otherwise null
 	 */
 	public record ToolCall(String tool, Map<String, Object> arguments, Set<String> known, Set<String> open,
-			Decision decision, String outcome, String errorCode, Duration duration) {
+			Decision decision, String outcome, String errorCode, Duration duration, Integer step) {
 	}
 
 	private final SpanRepository spans;
@@ -39,6 +43,12 @@ public class AuditTrail {
 	public void record(UUID runId, ToolCall call) {
 		spans.save(new Span(runId, TYPE, call.tool(), sanitize(call), call.decision(), call.outcome(), call.errorCode(),
 				call.duration().toMillis()));
+	}
+
+	/** Why an agent ended, with what it used. */
+	public void exit(UUID runId, String reason, Used used, Duration duration) {
+		spans.save(new Span(runId, AGENT, "exit", Map.of("steps", used.steps(), "tokens", used.tokens(), "cost_usd",
+				used.costUsd()), null, reason, null, duration.toMillis()));
 	}
 
 	/** Which arguments were used, with the value of harmless ones and the length of the others. */
@@ -57,6 +67,9 @@ public class AuditTrail {
 		}
 		if (unknown > 0) {
 			kept.put("unknown_arguments", unknown);
+		}
+		if (call.step() != null) {
+			kept.put("step", call.step());
 		}
 		return kept;
 	}

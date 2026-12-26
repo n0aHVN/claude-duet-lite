@@ -16,12 +16,12 @@ import java.util.stream.IntStream;
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ConnectorException.Code;
 import com.claudeduet.connectors.SourceType;
-import com.claudeduet.harness.DirectLookup.Outcome;
 import com.claudeduet.llm.ModelCallListener;
 import com.claudeduet.llm.ModelClient.Message;
 import com.claudeduet.llm.ModelClient.Reply;
 import com.claudeduet.llm.ModelException;
 import com.claudeduet.llm.ModelException.Reason;
+import com.claudeduet.llm.RunBudget.Limits;
 import com.claudeduet.llm.RunBudgets;
 import com.claudeduet.mcp.ToolDefinitions;
 import com.claudeduet.mcp.ToolExecutor;
@@ -74,8 +74,8 @@ class DirectLookupTests {
 
 	private static String values(String keywords, String sender, String from, String to, int most) {
 		return JsonMapper.shared()
-			.writeValueAsString(Map.of("keywords", keywords, "sender", sender, "from", from, "to", to, "unread_only",
-					false, "max_results", most));
+			.writeValueAsString(Map.of("keywords", keywords, "sender", sender, "mailbox", "received", "from", from, "to", to,
+					"unread_only", false, "max_results", most));
 	}
 
 	private static String anything(int most) {
@@ -89,7 +89,7 @@ class DirectLookupTests {
 
 	private static String email(String id) {
 		return """
-				{"source_id":"gmail:%s","excerpt":"Please check","metadata":{"sender":"Lan","subject":"Budget",
+				{"source_id":"gmail:%s","retrieved_at":"2026-12-25T09:00:00Z","excerpt":"Please check","metadata":{"sender":"Lan","subject":"Budget",
 				"date":"2026-12-25T01:30:00Z"},"missing_fields":[]}""".formatted(id);
 	}
 
@@ -105,7 +105,7 @@ class DirectLookupTests {
 			prompts.add(messages);
 			return new Reply(replies.remove(), "test/model", 1, 1, null);
 		}, tools, new ToolDefinitions(), recorder, Duration.ofSeconds(35), CLOCK).run(RUN, source, "my question",
-				"User: before", new RunBudgets(3, 4, Duration.ofMillis(1), limit).start());
+				"User: before", new RunBudgets(3, 4, Duration.ofMillis(1), limit, Limits.DEFAULT).start());
 	}
 
 	private Map<String, Object> arguments(String tool) {
@@ -118,17 +118,38 @@ class DirectLookupTests {
 	void answersFromOneSearchAndAddsTheSource() {
 		Outcome outcome = run(SourceType.GMAIL, anything(1), ANSWER);
 
-		assertThat(outcome).isEqualTo(new Outcome(Status.COMPLETED, "ANSWERED",
-				"It is about the budget.\n\nSources:\n- Email from Lan, \"Budget\", 2026-12-25 08:30"));
-		assertThat(arguments("gmail_search_messages")).isEqualTo(Map.of("from", "2026-12-18T16:00:00+07:00", "max_results", 1));
+		assertThat(outcome.status()).isEqualTo(Status.COMPLETED);
+		assertThat(outcome.stopReason()).isEqualTo("ANSWERED");
+		assertThat(outcome.reply())
+			.isEqualTo("It is about the budget.\n\nSources:\n- Email from Lan, \"Budget\", 2026-12-25 08:30");
+		assertThat(outcome.evidence()).singleElement().satisfies(evidence -> {
+			assertThat(evidence.getSourceId()).isEqualTo("gmail:m1");
+			assertThat(evidence.getSentAt()).isEqualTo("2026-12-25T01:30:00Z");
+		});
+		assertThat(arguments("gmail_search_messages")).isEqualTo(Map.of("mailbox", "received", "from",
+				"2026-12-18T16:00:00+07:00", "max_results", 1));
 	}
 
 	@Test
 	void passesTheValuesOfTheModelOn() {
 		run(SourceType.GMAIL, values("budget", "Lan", "2026-12-01T00:00:00+07:00", "2026-12-02T00:00:00+07:00", 5), ANSWER);
 
-		assertThat(arguments("gmail_search_messages")).isEqualTo(Map.of("keywords", "budget", "sender", "Lan", "from",
-				"2026-12-01T00:00:00+07:00", "to", "2026-12-02T00:00:00+07:00", "max_results", 5));
+		assertThat(arguments("gmail_search_messages")).isEqualTo(Map.of("keywords", "budget", "sender", "Lan", "mailbox",
+				"received", "from", "2026-12-01T00:00:00+07:00", "to", "2026-12-02T00:00:00+07:00", "max_results", 5));
+	}
+
+	@Test
+	void searchesSentEmailWhenTheModelSaysSo() {
+		run(SourceType.GMAIL, anything(1).replace("received", "sent"), ANSWER);
+
+		assertThat(arguments("gmail_search_messages")).containsEntry("mailbox", "sent");
+	}
+
+	@Test
+	void tellsTheModelNotToRepeatTheSenderAsAKeyword() {
+		run(SourceType.GMAIL, anything(1), ANSWER);
+
+		assertThat(prompts.getFirst().get(1).content()).contains("The name or address in sender is not a topic either");
 	}
 
 	@Test

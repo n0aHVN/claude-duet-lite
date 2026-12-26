@@ -10,8 +10,13 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import com.claudeduet.llm.ModelClient.Request;
+import com.claudeduet.llm.ModelClient.Tool;
+import com.claudeduet.llm.ModelClient.ToolCall;
+import com.claudeduet.llm.ModelClient.ToolChoice;
 import com.claudeduet.llm.ModelClient.Message;
 import com.claudeduet.llm.ModelClient.Reply;
+import com.claudeduet.llm.ModelClient.StopReason;
 import com.claudeduet.llm.ModelException.Reason;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -96,7 +101,7 @@ class OpenRouterClientTests {
 	}
 
 	private OpenRouterClient client(String key) {
-		return new OpenRouterClient("http://localhost:" + server.getAddress().getPort(), key, "test/model", "test/routing", " ",
+		return new OpenRouterClient("http://localhost:" + server.getAddress().getPort(), key, "test/model", "test/routing", " ", "test/agent",
 				500, Duration.ofMillis(300), 5, Duration.ofMillis(200));
 	}
 
@@ -134,6 +139,75 @@ class OpenRouterClientTests {
 		assertThat(request.at("/provider/require_parameters").asBoolean()).isTrue();
 	}
 
+	private static final Tool SEARCH = new Tool("search", "Searches", SCHEMA);
+
+	private Reply step(ToolChoice choice, Message... messages) {
+		return client(KEY).complete(new Request(List.of(messages), "agent_step", null, List.of(SEARCH), choice, 1500));
+	}
+
+	private static String toolCalls(String finishReason) {
+		return answer(finishReason, """
+				{"content":null,"tool_calls":[{"id":"a","type":"function","function":{"name":"search","arguments":"{\\"q\\":1}"}},
+				{"id":"b","type":"function","function":{"name":"search","arguments":""}}]}""");
+	}
+
+	@Test
+	void offersToolsAndReadsWhatTheModelAsksFor() {
+		response = toolCalls("tool_calls");
+
+		Reply reply = step(ToolChoice.AUTO, new Message("user", "Who wrote?"));
+
+		assertThat(reply.stopReason()).isEqualTo(StopReason.TOOL_CALLS);
+		assertThat(reply.content()).isEmpty();
+		assertThat(reply.toolCalls()).containsExactly(new ToolCall("a", "search", "{\"q\":1}"), new ToolCall("b", "search", ""));
+		assertThat(request.at("/model").asString()).isEqualTo("test/agent");
+		assertThat(request.at("/max_tokens").asInt()).isEqualTo(1500);
+		assertThat(request.at("/tools/0/type").asString()).isEqualTo("function");
+		assertThat(request.at("/tools/0/function/name").asString()).isEqualTo("search");
+		assertThat(request.at("/tools/0/function/strict").asBoolean()).isTrue();
+		assertThat(request.at("/tools/0/function/parameters")).isEqualTo(SCHEMA);
+		assertThat(request.at("/tool_choice").asString()).isEqualTo("auto");
+		assertThat(request.at("/parallel_tool_calls").asBoolean()).isTrue();
+		assertThat(request.has("response_format")).isFalse();
+		assertThat(request.at("/provider/zdr").asBoolean()).isTrue();
+	}
+
+	@Test
+	void sendsResultsBackWithTheIdOfTheirCall() {
+		response = answer("stop", "{\"content\":\"DONE\"}");
+		Reply asked = new Reply("", "test/agent", 1, 1, null, StopReason.TOOL_CALLS, List.of(new ToolCall("a", "search", "{}")));
+
+		step(ToolChoice.NONE, new Message("user", "Who wrote?"), Message.asking(asked), Message.result("a", "Lan"));
+
+		assertThat(request.at("/tool_choice").asString()).isEqualTo("none");
+		assertThat(request.at("/messages/1/role").asString()).isEqualTo("assistant");
+		assertThat(request.at("/messages/1/tool_calls/0/id").asString()).isEqualTo("a");
+		assertThat(request.at("/messages/1/tool_calls/0/function/name").asString()).isEqualTo("search");
+		assertThat(request.at("/messages/2/role").asString()).isEqualTo("tool");
+		assertThat(request.at("/messages/2/tool_call_id").asString()).isEqualTo("a");
+		assertThat(request.at("/messages/2/content").asString()).isEqualTo("Lan");
+		assertThat(request.at("/messages/0").has("tool_calls")).isFalse();
+	}
+
+	@Test
+	void anEmptyEndIsForTheAgentToJudge() {
+		response = answer("stop", "{\"content\":\"\"}");
+
+		assertThat(step(ToolChoice.AUTO, new Message("user", "?")).content()).isEmpty();
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "length,CUT_OFF", "content_filter,REFUSED", "error,UNAVAILABLE", "something_new,UNKNOWN_STOP", "'',UNKNOWN_STOP" })
+	void neverUsesToolCallsOfAnAnswerThatDidNotEndWell(String finishReason, Reason reason) {
+		response = toolCalls(finishReason);
+
+		ModelException failure = catchThrowableOfType(ModelException.class, () -> step(ToolChoice.AUTO, new Message("user", "?")));
+
+		assertThat(failure.getReason()).isEqualTo(reason);
+		assertThat(failure.getReply().toolCalls()).isEmpty();
+		assertThat(failure.getReply().inputTokens()).isEqualTo(12);
+	}
+
 	@ParameterizedTest
 	@CsvSource({ "401,REJECTED", "402,REJECTED", "404,REJECTED", "400,REJECTED", "429,RATE_LIMITED", "408,UNAVAILABLE",
 			"503,UNAVAILABLE" })
@@ -163,7 +237,7 @@ class OpenRouterClientTests {
 		assertThat(cutOff.getReason()).isEqualTo(Reason.CUT_OFF);
 		assertThat(cutOff.getReply()).usingRecursiveComparison()
 			.withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
-			.isEqualTo(new Reply("", "test/model-2026", 12, 7, new BigDecimal("0.0004")));
+			.isEqualTo(new Reply("", "test/model-2026", 12, 7, new BigDecimal("0.0004"), StopReason.LENGTH, List.of()));
 
 		response = answer("stop", "{\"content\":null,\"refusal\":\"I cannot help\"}");
 		assertThat(failure().getReason()).isEqualTo(Reason.REFUSED);
@@ -195,7 +269,8 @@ class OpenRouterClientTests {
 
 	@ParameterizedTest
 	@CsvSource({ "request_analysis,test/routing", "skill_selection,test/routing", "email_analysis,test/model",
-			"evidence_answer,test/model", "lookup_arguments,test/routing", "lookup_answer,test/routing" })
+			"evidence_answer,test/model", "lookup_arguments,test/routing", "lookup_answer,test/routing",
+			"agent_step,test/agent", "agent_answer,test/agent" })
 	void asksTheModelOfThePrompt(String schemaName, String model) {
 		response = answer("stop", "{\"content\":\"{}\"}");
 
@@ -214,7 +289,13 @@ class OpenRouterClientTests {
 		assertThat(request.at("/provider/data_collection").asString()).isEqualTo("deny");
 		assertThat(request.at("/provider/require_parameters").asBoolean()).isTrue();
 
-		client(KEY).complete(List.of(), "lookup_arguments", SCHEMA);
+		// Earlier messages of the conversation can repeat what an email says
+		for (String schemaName : List.of("request_analysis", "lookup_arguments")) {
+			client(KEY).complete(List.of(), schemaName, SCHEMA);
+			assertThat(request.at("/provider/zdr").asBoolean()).isTrue();
+		}
+
+		client(KEY).complete(List.of(), "skill_selection", SCHEMA);
 		assertThat(request.at("/provider/zdr").isMissingNode()).isTrue();
 
 		status = 404;
@@ -227,7 +308,7 @@ class OpenRouterClientTests {
 	@Test
 	void anOwnModelForEmailChangesOnlyEmail() {
 		OpenRouterClient client = new OpenRouterClient("http://localhost", KEY, "test/model", "test/routing",
-				"test/email", 500, Duration.ofMillis(300), 5, Duration.ofMillis(200));
+				"test/email", "test/agent", 500, Duration.ofMillis(300), 5, Duration.ofMillis(200));
 
 		assertThat(client.modelId("email_analysis")).isEqualTo("test/email");
 		assertThat(client.modelId("request_analysis")).isEqualTo("test/routing");
@@ -251,7 +332,7 @@ class OpenRouterClientTests {
 	void needsAModelOnlyForThePromptThatRuns() {
 		response = answer("stop", "{\"content\":\"{}\"}");
 		OpenRouterClient client = new OpenRouterClient("http://localhost:" + server.getAddress().getPort(), KEY, "",
-				"test/routing", "", 500, Duration.ofMillis(300), 5, Duration.ofMillis(200));
+				"test/routing", "", "test/agent", 500, Duration.ofMillis(300), 5, Duration.ofMillis(200));
 
 		client.complete(List.of(), "request_analysis", SCHEMA);
 		ModelException failure = catchThrowableOfType(ModelException.class,

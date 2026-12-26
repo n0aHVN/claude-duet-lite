@@ -1,12 +1,18 @@
 package com.claudeduet.evaluation;
 
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import com.claudeduet.evaluation.EvidenceAnswerer.Answer;
 import com.claudeduet.evaluation.EvidenceAnswerer.Question;
+import com.claudeduet.conversation.ConversationContext;
+import com.claudeduet.conversation.ConversationContext.LastReply;
+import com.claudeduet.conversation.ConversationContext.Past;
 import com.claudeduet.llm.CheckedCall.Outcome;
 import com.claudeduet.llm.Email;
 import com.claudeduet.llm.EmailAnalysis;
@@ -15,6 +21,7 @@ import com.claudeduet.llm.ModelCallListener;
 import com.claudeduet.llm.ModelClient;
 import com.claudeduet.llm.OutputValidator.Result;
 import com.claudeduet.llm.PromptTemplate;
+import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.RoutePattern;
 import com.claudeduet.routing.Capability;
 import com.claudeduet.routing.PolicyEngine;
@@ -98,15 +105,17 @@ interface EvaluationTask {
 
 		@Override
 		public Outcome<RequestAnalysis> run(JsonNode input) {
-			return analyzer.analyze(input.get("request").asString(), List.of(), ModelCallListener.NONE);
+			return analyzer.analyze(input.get("request").asString(), conversation(input), ModelCallListener.NONE);
 		}
 
 		@Override
 		public Grade grade(JsonNode input, JsonNode expected, List<String> answers) {
 			RoutePattern wanted = RoutePattern.valueOf(expected.get("pattern").asString());
-			Result<RequestAnalysis> first = analyzer.check(answers.getFirst());
+			ConversationContext conversation = conversation(input);
+			Result<RequestAnalysis> first = analyzer.check(answers.getFirst(), conversation);
+			RequestAnalysis last = analyzer.check(answers.getLast(), conversation).value();
 			RoutePattern selected = new PolicyEngine(new WorkflowRegistry())
-				.select(analyzer.check(answers.getLast()).value(), RESOURCES)
+				.select(last, (last != null) ? last.named(conversation) : List.of(), RESOURCES)
 				.selected();
 			// The first answer counts as right only if the model itself recommended the route.
 			return new Grade(selected == wanted, selected == RoutePattern.CLARIFY, first.valid(),
@@ -116,6 +125,28 @@ interface EvaluationTask {
 		@Override
 		public PromptTemplate prompt() {
 			return analyzer.template();
+		}
+
+		/** The messages before the request, oldest first. {@code asks} marks a reply that is a question. */
+		private static ConversationContext conversation(JsonNode input) {
+			List<Past> past = new ArrayList<>();
+			LastReply last = LastReply.NONE;
+			for (JsonNode exchange : input.path("conversation")) {
+				List<Evidence> items = new ArrayList<>();
+				for (JsonNode item : exchange.path("items")) {
+					int position = items.size() + 1;
+					Instant read = Instant.parse(item.get("read_at").asString());
+					items.add(item.has("title")
+							? Evidence.event(null, position, item.get("id").asString(), read, item.get("title").asString(),
+									Instant.parse(item.get("starts_at").asString()),
+									Instant.parse(item.get("ends_at").asString()), false)
+							: Evidence.email(null, position, item.get("id").asString(), read, item.get("sender").asString(),
+									item.get("subject").asString(), Instant.parse(item.get("sent_at").asString())));
+				}
+				past.add(new Past(exchange.get("request").asString(), exchange.get("reply").asString(), items));
+				last = exchange.path("asks").asBoolean() ? LastReply.QUESTION : LastReply.ANSWER;
+			}
+			return ConversationContext.of(past, last, ZoneId.of("Asia/Ho_Chi_Minh"));
 		}
 
 	}

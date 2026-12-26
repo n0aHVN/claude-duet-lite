@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { problemFrom, type RunReply, type SendResult } from "./conversation";
+import { problemFrom, type Route, type RunReply, type SavedConversation, type SendResult } from "./conversation";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
 
@@ -96,8 +96,36 @@ export async function disconnectGoogle(): Promise<DisconnectResult> {
   return body.googleRevoked ? "REVOKED" : "NOT_CONFIRMED";
 }
 
-/** Starts a run and waits until it has ended. {@link previousRunId} is the run whose question the request answers. */
-export async function startRun(request: string, previousRunId: string | null): Promise<SendResult> {
+/** The latest conversation, null when there is none yet, or "FAILED" when the backend did not give it. */
+export async function getLatestConversation(): Promise<SavedConversation | null | "FAILED"> {
+  await cookies(); // outside the try block, as in getConnection
+  try {
+    const res = await callWithSession("/api/conversations/latest");
+    if (res.status === 204) return null;
+    if (!res.ok) return "FAILED";
+    const { id, messages }: SavedConversation = await res.json();
+    // Only what the page shows goes to the browser
+    return {
+      id,
+      messages: messages.map(({ request, reply, status, stopReason, route }) => ({
+        request,
+        reply,
+        status,
+        stopReason,
+        route: routeOf(route),
+      })),
+    };
+  } catch {
+    return "FAILED";
+  }
+}
+
+function routeOf(route: Route | null): Route | null {
+  return route && { selectedPattern: route.selectedPattern, workflow: route.workflow ?? null, reason: route.reason };
+}
+
+/** Starts a run and waits until it has ended. Without {@link conversationId} it starts a new conversation. */
+export async function startRun(request: string, conversationId: string | null): Promise<SendResult> {
   const connection = await getConnection();
   if (!connection) return { problem: "UNREACHABLE" };
   if (!connection.signedIn) return { problem: "SIGNED_OUT" };
@@ -107,7 +135,7 @@ export async function startRun(request: string, previousRunId: string | null): P
       {
         method: "POST",
         headers: { "Content-Type": "application/json", [connection.csrf.header]: connection.csrf.token },
-        body: JSON.stringify({ request, previousRunId }),
+        body: JSON.stringify({ request, conversationId }),
       },
       RUN_TIMEOUT_MS,
     );
@@ -116,12 +144,15 @@ export async function startRun(request: string, previousRunId: string | null): P
       return { problem: problemFrom(res.status, error?.code) };
     }
     const run: RunReply = await res.json();
-    const route = run.route && {
-      selectedPattern: run.route.selectedPattern,
-      workflow: run.route.workflow ?? null,
-      reason: run.route.reason,
+    return {
+      run: {
+        conversationId: run.conversationId,
+        status: run.status,
+        stopReason: run.stopReason,
+        reply: run.reply ?? "",
+        route: routeOf(run.route),
+      },
     };
-    return { run: { id: run.id, status: run.status, stopReason: run.stopReason, reply: run.reply ?? "", route } };
   } catch {
     // The request was sent, so the run may have been handled
     return { problem: "NO_REPLY" };

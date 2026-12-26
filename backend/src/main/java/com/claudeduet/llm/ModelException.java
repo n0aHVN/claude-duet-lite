@@ -13,7 +13,11 @@ public class ModelException extends RuntimeException {
 		/** The model failed too often and is left alone for a moment; it was not called. */
 		CIRCUIT_OPEN,
 		/** Too little time was left in the run to start the call. */
-		OUT_OF_TIME
+		OUT_OF_TIME,
+		/** The next call would pass a limit of the run, so it was not made. */
+		STEP_LIMIT, TOKEN_LIMIT, COST_LIMIT,
+		/** The provider named a reason to stop that is not in {@link ModelClient.StopReason}. */
+		UNKNOWN_STOP
 
 	}
 

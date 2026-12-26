@@ -38,7 +38,7 @@ class LiveGmailTests {
 		Instant now = Instant.now();
 
 		ReadResult found = gmail.search(users.getFirst(),
-				GmailQuery.of(null, null, now.minus(Duration.ofDays(30)), null, false, now), 3);
+				GmailQuery.of(null, null, null, now.minus(Duration.ofDays(30)), null, false, now), 3);
 		System.out.println("Live Gmail: found " + found.records().size() + ", more available: " + found.moreAvailable());
 		assertTrue(!found.records().isEmpty(), "No email in the last 30 days");
 

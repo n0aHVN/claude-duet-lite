@@ -1,12 +1,21 @@
 package com.claudeduet.routing;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 
+import com.claudeduet.conversation.ConversationContext;
+import com.claudeduet.conversation.ConversationContext.LastReply;
+import com.claudeduet.conversation.ConversationContext.Past;
+import com.claudeduet.conversation.KnownItem;
+import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.RoutePattern;
 import com.claudeduet.routing.PolicyEngine.Resources;
 import com.claudeduet.routing.PolicyEngine.Route;
+import com.claudeduet.routing.RequestAnalysis.Detail;
 import com.claudeduet.routing.RequestAnalysis.Intent;
+import com.claudeduet.routing.RequestAnalysis.Relation;
 import com.claudeduet.routing.RequestAnalysis.Subtask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +40,18 @@ class PolicyEngineTests {
 	/** A description that every test changes in one or two places. */
 	private static final class Description {
 
+		private Relation relation = Relation.NEW;
+
+		private boolean vagueReference;
+
+		private List<String> refersTo = List.of();
+
+		private List<Detail> details = List.of();
+
+		private boolean presentState;
+
+		private boolean sourceClear = true;
+
 		private Intent intent = Intent.LOOKUP;
 
 		private List<String> capabilities = List.of("gmail", "calendar");
@@ -50,8 +71,8 @@ class PolicyEngineTests {
 		private double confidence = 0.9;
 
 		private RequestAnalysis build() {
-			return new RequestAnalysis(intent, capabilities, subtasks, workflow, dynamic, separateRequests, question,
-					recommended, confidence);
+			return new RequestAnalysis(relation, vagueReference, refersTo, details, presentState, sourceClear, intent, capabilities,
+					subtasks, workflow, dynamic, separateRequests, question, recommended, confidence);
 		}
 
 	}
@@ -81,7 +102,11 @@ class PolicyEngineTests {
 	}
 
 	private Route select(Description description, Resources resources) {
-		Route route = policy.select(description.build(), resources);
+		return select(description, List.of(), resources);
+	}
+
+	private Route select(Description description, List<KnownItem> named, Resources resources) {
+		Route route = policy.select(description.build(), named, resources);
 		assertThat(route.recommended()).isEqualTo(description.recommended);
 		assertThat(route.confidence()).isEqualTo(description.confidence);
 		assertThat(route.reason()).isNotBlank();
@@ -235,13 +260,167 @@ class PolicyEngineTests {
 
 	@Test
 	void asksWhenThereIsNoValidDescription() {
-		Route route = policy.select(null, ALL_WORKERS);
+		Route route = policy.select(null, List.of(), ALL_WORKERS);
 
 		assertThat(route.selected()).isEqualTo(RoutePattern.CLARIFY);
 		assertThat(route.recommended()).isNull();
 		assertThat(route.confidence()).isNull();
 		assertThat(route.reason()).isNotBlank();
 		assertThat(route.question()).endsWith("?");
+	}
+
+	private static final KnownItem EMAIL = new KnownItem("S1",
+			Evidence.email(null, 1, "m1", Instant.EPOCH, "Lan", null, Instant.EPOCH), "S1 …");
+
+	private static final KnownItem EVENT = new KnownItem("S2",
+			Evidence.event(null, 1, "e1", Instant.EPOCH, "Alpha", Instant.EPOCH, null, false), "S2 …");
+
+	private static Description followUp(Detail... details) {
+		Description followUp = lookup();
+		followUp.relation = Relation.FOLLOW_UP;
+		followUp.refersTo = List.of("S1");
+		followUp.details = List.of(details);
+		return followUp;
+	}
+
+	@Test
+	void answersFromTheConversationWhenEveryDetailIsSaved() {
+		Route sender = select(followUp(Detail.SENDER, Detail.TIME), List.of(EMAIL), ALL_WORKERS);
+		assertThat(sender.selected()).isEqualTo(RoutePattern.ANSWER_FROM_CONTEXT);
+		assertThat(sender.reason()).isEqualTo("The saved details answer this");
+
+		assertThat(select(followUp(Detail.TITLE, Detail.START, Detail.END), List.of(EVENT), ALL_WORKERS).selected())
+			.isEqualTo(RoutePattern.ANSWER_FROM_CONTEXT);
+	}
+
+	/** The source itself has no subject, so reading it again would not help. */
+	@Test
+	void aDetailThatTheSourceDoesNotHaveCountsAsSaved() {
+		assertThat(select(followUp(Detail.SUBJECT), List.of(EMAIL), ALL_WORKERS).selected())
+			.isEqualTo(RoutePattern.ANSWER_FROM_CONTEXT);
+	}
+
+	@Test
+	void readsAgainWhenADetailIsNotSavedForEveryItem() {
+		for (Route route : List.of(select(followUp(Detail.CONTENT), List.of(EMAIL), ALL_WORKERS),
+				select(followUp(Detail.SENDER, Detail.CONTENT), List.of(EMAIL), ALL_WORKERS),
+				select(followUp(Detail.SENDER), List.of(EMAIL, EVENT), ALL_WORKERS))) {
+			assertThat(route.selected()).isEqualTo(RoutePattern.SINGLE_AGENT);
+			assertThat(route.reason()).isEqualTo("An email or event of this conversation has to be read again");
+		}
+	}
+
+	@Test
+	void asksWhichOneWhenOneIsMeantAndSeveralFit() {
+		Description when = followUp(Detail.TIME);
+		when.vagueReference = true;
+
+		Route route = select(when, List.of(EMAIL, EVENT), ALL_WORKERS);
+
+		assertThat(route.selected()).isEqualTo(RoutePattern.CLARIFY);
+		assertThat(route.reason()).isEqualTo("Several emails or events of this conversation fit");
+		assertThat(route.question()).startsWith("Which one do you mean?\n- ").endsWith("\n- Alpha");
+
+		when.question = "The budget or Alpha?";
+		assertThat(select(when, List.of(EMAIL, EVENT), ALL_WORKERS).question()).isEqualTo("The budget or Alpha?");
+	}
+
+	/** The model picked S1, although the last reply named two emails. */
+	@Test
+	void aVagueReferenceMeansEveryItemOfItsKindInTheLastReply() {
+		Evidence plan = Evidence.email(null, 2, "m2", Instant.EPOCH, "Hoa", "Plan", Instant.EPOCH);
+		Evidence budget = Evidence.email(null, 1, "m1", Instant.EPOCH, "Lan", "Budget", Instant.EPOCH);
+		ConversationContext two = ConversationContext.of(
+				List.of(new Past("Show two", "Budget and plan", List.of(budget, plan, EVENT.evidence()))), LastReply.ANSWER,
+				ZoneOffset.UTC);
+		Description when = followUp(Detail.TIME);
+
+		assertThat(when.build().named(two)).extracting(KnownItem::label).containsExactly("S1");
+		when.vagueReference = true;
+		assertThat(when.build().named(two)).extracting(KnownItem::label).containsExactly("S1", "S2");
+		when.refersTo = List.of("S3");
+		assertThat(when.build().named(two)).extracting(KnownItem::label).containsExactly("S3");
+		when.refersTo = List.of();
+		assertThat(when.build().named(two)).isEmpty();
+	}
+
+	@Test
+	void aWiderTaskIsNotAskedForItsSource() {
+		Description why = followUp();
+		why.refersTo = List.of();
+		why.intent = Intent.MEETING_INVESTIGATION;
+		why.dynamic = true;
+		why.sourceClear = false;
+
+		assertThat(select(why, ALL_WORKERS).selected()).isEqualTo(RoutePattern.SINGLE_AGENT);
+	}
+
+	@Test
+	void answersAboutOneItemOrAboutAllOfThem() {
+		Description when = followUp(Detail.TIME);
+		assertThat(select(when, List.of(EMAIL, EVENT), ALL_WORKERS).selected()).isEqualTo(RoutePattern.ANSWER_FROM_CONTEXT);
+
+		when.vagueReference = true;
+		assertThat(select(when, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.ANSWER_FROM_CONTEXT);
+	}
+
+	@Test
+	void neverAnswersAboutThePresentFromTheConversation() {
+		Description newer = followUp(Detail.TIME);
+		newer.presentState = true;
+
+		assertThat(select(newer, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.DIRECT_TOOL);
+	}
+
+	@Test
+	void asksWhereToLookWhenNoSourceIsNamed() {
+		for (RoutePattern recommended : List.of(RoutePattern.CLARIFY, RoutePattern.DIRECT_TOOL)) {
+			Description account = lookup();
+			account.sourceClear = false;
+			account.recommended = recommended;
+			account.question = "In your email or your calendar?";
+
+			Route route = select(account, ALL_WORKERS);
+
+			assertThat(route.selected()).isEqualTo(RoutePattern.CLARIFY);
+			assertThat(route.reason()).isEqualTo("The request names no source");
+			assertThat(route.question()).isEqualTo("In your email or your calendar?");
+		}
+	}
+
+	@Test
+	void doubtsAndRefusalsComeBeforeTheConversation() {
+		Description unsure = followUp(Detail.SENDER);
+		unsure.confidence = 0.5;
+		Description send = followUp(Detail.SENDER);
+		send.intent = Intent.NOT_SUPPORTED;
+
+		assertThat(select(unsure, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.CLARIFY);
+		assertThat(select(send, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.DENY);
+	}
+
+	@Test
+	void theLastResortNamesBothSources() {
+		Description unclear = new Description();
+		unclear.intent = Intent.UNCLEAR;
+		Description lookup = lookup();
+		lookup.recommended = RoutePattern.CLARIFY;
+
+		for (Route route : List.of(policy.select(null, List.of(), ALL_WORKERS), select(unclear, ALL_WORKERS),
+				select(lookup, ALL_WORKERS))) {
+			assertThat(route.question()).contains("email", "calendar").endsWith("?");
+		}
+	}
+
+	@Test
+	void goesOnWithTheAgentWhenTheDetailsWereNotEnough() {
+		Route first = select(followUp(Detail.SENDER), List.of(EMAIL), ALL_WORKERS);
+
+		Route next = policy.withoutContext(first);
+
+		assertThat(next.selected()).isEqualTo(RoutePattern.SINGLE_AGENT);
+		assertThat(next.reason()).isEqualTo("The saved details did not answer this");
+		assertThat(next.recommended()).isEqualTo(first.recommended());
 	}
 
 }

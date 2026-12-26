@@ -48,6 +48,11 @@ public class ToolExecutor {
 
 	/** {@code arguments} may come from a model. The user is always the owner of the run. */
 	public ToolResult call(UUID runId, String tool, Map<String, Object> arguments) {
+		return call(runId, tool, arguments, null);
+	}
+
+	/** {@code step} is the step of the agent that asked for this call. */
+	public ToolResult call(UUID runId, String tool, Map<String, Object> arguments, Integer step) {
 		long start = System.nanoTime();
 		Run run = runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("There is no such run"));
 		Definition definition = definitions.find(tool).orElse(null);
@@ -61,12 +66,23 @@ public class ToolExecutor {
 		catch (ConnectorException ex) {
 			result = ToolResult.failure(ex);
 		}
+		record(runId, definition, arguments, decision, result, start, step);
+		return result;
+	}
+
+	/** Records a call that the agent refused before it got here, and returns {@code refusal}. */
+	public ToolResult refuse(UUID runId, String tool, Map<String, Object> arguments, Integer step, ToolResult refusal) {
+		record(runId, definitions.find(tool).orElse(null), arguments, Decision.DENY, refusal, System.nanoTime(), step);
+		return refusal;
+	}
+
+	private void record(UUID runId, Definition definition, Map<String, Object> arguments, Decision decision,
+			ToolResult result, long start, Integer step) {
 		audit.record(runId, new ToolCall((definition != null) ? definition.name() : UNKNOWN, arguments,
 				(definition != null) ? definition.argumentNames() : Set.of(),
 				(definition != null) ? definition.publicArguments() : Set.of(), decision,
 				result.error() ? "ERROR" : result.content().path("status").asString(), result.errorCode(),
-				Duration.ofNanos(System.nanoTime() - start)));
-		return result;
+				Duration.ofNanos(System.nanoTime() - start), step));
 	}
 
 	private void check(Definition definition, Run run, Map<String, Object> arguments) {

@@ -93,6 +93,19 @@ class CaseSetTests {
 	}
 
 	@Test
+	void routeCasesCanGoOnWithAConversation() throws IOException {
+		String route = """
+				[{"id":"r1","split":"tuning","tags":[],"answerable":true,"note":"n","input":{"request":"r","conversation":
+				[{"request":"a","reply":"b","asks":false,"items":[]}]},"expected":{"pattern":"ANSWER_FROM_CONTEXT"}}]""";
+		assertRefused("[]", route.replace("\"asks\":false,", ""), "an exchange must have request, reply, asks and items");
+
+		Files.writeString(folder.resolve("route.json"), route);
+		assertThat(CaseSet.load(folder)).hasSize(1);
+		assertThat(CaseSet.load(CASES)).filteredOn(sample -> sample.input().has("conversation"))
+			.hasSizeGreaterThanOrEqualTo(10);
+	}
+
+	@Test
 	void refusesAnUnknownRoute() throws IOException {
 		assertRefused("[]", """
 				[{"id":"r1","split":"tuning","tags":[],"answerable":true,"note":"n","input":{"request":"r"},
