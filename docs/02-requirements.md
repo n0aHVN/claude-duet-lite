@@ -22,6 +22,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | US-15 | to reply to a message that the app started, so that I can ask more about it | CDL-49 |
 | US-16 | to keep a sender out of urgent messages or out of all reports | CDL-50 (idea) |
 | US-17 | the app to ask me at once whether to add a meeting from a new email, and to warn me about a clash | CDL-51 (idea) |
+| US-18 | to ask on about the last answer without describing the email or meeting again | CDL-52, CDL-15 |
 
 ## Functional requirements
 | ID | Requirement | Tickets |
@@ -50,6 +51,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | FR-22 | Ask for the result of today's calendar items, sum up the day and answer questions about past days | CDL-48 (idea) |
 | FR-23 | Apply confirmed rules that keep a sender out of urgent messages or all reports | CDL-50 (idea) |
 | FR-24 | Propose an event for a new meeting email in the chat, name the events that overlap, create it only after approval | CDL-51 (idea) |
+| FR-25 | Keep conversations; answer a question about an earlier reply from its saved details or by reading its sources again | CDL-52, CDL-15 |
 
 ## Non-functional requirements
 | ID | Area | Requirement |

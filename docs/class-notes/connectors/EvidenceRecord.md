@@ -12,7 +12,7 @@
 ## 2. Responsibilities (Trách nhiệm)
 
 1. Giữ mã nguồn dạng `gmail:<id>` hoặc `calendar:<id>`.
-2. Giữ đoạn trích (tối đa 500 ký tự) và metadata.
+2. Giữ đoạn trích và metadata: tối đa 500 ký tự cho bản xem trước, 10.000 ký tự cho email đã mở.
 3. Ghi tên các trường bị thiếu.
 
 ## 3. Key Methods (Các phương thức quan trọng)
@@ -21,6 +21,7 @@
 |---|---|
 | `of()` | Tạo bản ghi và tự tạo `sourceId`, `retrievedAt` |
 | `cut()` | Gộp khoảng trắng và cắt còn 500 ký tự |
+| `opened()` | Tạo bản ghi của một email đã mở, và ghi `truncated` khi email bị cắt |
 | `toString()` | Chỉ hiện loại nguồn, không hiện nội dung |
 
 ### Example (Ví dụ)

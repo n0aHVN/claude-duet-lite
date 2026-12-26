@@ -15,6 +15,7 @@ Status: Draft. Controls are planned unless marked as in place.
 | Hidden instructions in a project document (ideas CDL-30, CDL-39) | Chunks are data in the user turn; type and size limits on upload | A wrong fact in a document is quoted |
 | Injection that stays in memory (CDL-37) | Email text alone cannot write memory; source and date kept; user can delete | A wrong entry until the user removes it |
 | An email makes the app send a false urgent message (CDL-47) | Ranked by content, not by its own claims; a message is the only result and it names the source; no tool call follows | A convincing fake is reported as urgent |
+| Email text in an earlier reply reaches the step that describes the message (CDL-52) | Data in the user turn; code checks every item and selects the path; only providers that keep no data | A misleading reply influences the next answer |
 | Email text returns as context when the user replies (CDL-49) | The message is untrusted data in the user turn; permissions and approval stay the same | A misleading summary influences the answer |
 | A rule hides an important email (idea CDL-50) | Saved only after confirmation with a warning; the address is compared, not the name; can be deleted | Security alerts of a muted sender are not seen |
 | A fake meeting email leads to a proposed event in the chat (idea CDL-51) | One fixed calendar read, started by code; nothing is created without approval of the exact details; the source email is shown | A convincing fake is approved with one click |
@@ -48,17 +49,22 @@ Then one email can make it leak the mailbox. This app has the first two by desig
 In a simple lookup the search values are fixed before any email is read, and there is only one call. So an email cannot
 even influence what is read.
 
+The agent (CDL-15) is different: it chooses the next read after it has seen an email. So an email can influence **what is read**,
+but only among the three reads of the same user, within the limits of the run. It cannot send anything, reach another user or raise
+a limit.
+
 **Proof**
 - `ReadOnlyTests`: the compiled code holds no Gmail or Calendar request that sends or changes, and asks only for read access.
 - `McpProtocolTests`: the server offers exactly the three read tools.
 - `LookupTests`: an instruction in an email causes no second call.
+- `AgentTests`: a tool that an email asks for is refused and recorded; the agent goes on with its reads.
 - `Chat.test.ts`: the chat draws a reply without links, images or HTML.
 
 **Remaining risk**
 - Excerpts go to the model provider, see [Data sent to third parties](#data-sent-to-third-parties).
 - An email can still make an answer wrong or misleading. The source lines let the user check it.
 - A reply can contain a web address as text. The user can copy it and open it.
-- CDL-15 lets the model choose the next read after it has seen an email. The tools must stay read-only there.
+- An email can make the agent open other emails of the user. Their text then goes to the model provider too, and can appear in the answer to this user.
 - Drafts (CDL-24) and new events (CDL-29) open the third leg a little. Each one needs an approval of its exact content; no draft is sent and no event has guests.
 
 ## Permission matrix
@@ -86,11 +92,14 @@ Bound to user, run, action fingerprint and expiry; any argument change invalidat
 ## Data sent to third parties
 A simple lookup sends the beginning of up to 20 emails, or up to 20 events, to the model provider through OpenRouter (CDL-44).
 For this call the app accepts only providers that keep no data (`zdr`) and do not train on it (`data_collection: deny`). If
-the model has no such provider, the call fails and nothing is sent. The calls before it, which choose the route and the
-search values, hold only the words of the user and do not have this rule.
+the model has no such provider, the call fails and nothing is sent. The calls before it, which describe the message and give the search values, have the
+same rule (CDL-52), because they see earlier replies, and a reply can repeat what an email says.
 
 Checked on 2026-12-25: the only provider of `upstage/solar-mini-4-5` on OpenRouter is listed as keeping no data. By default
 OpenRouter also counts providers that keep text only to detect abuse; the account setting "ZDR only" excludes them.
-The answer itself, with sender and subject, is stored in the local database.
+The answer itself is stored in the local database, and next to it the sender, subject and time of each email it names, or
+title, start and end of an event. These details stay after Google is disconnected. The text of an email is never stored.
+
+The agent sends more: up to 10,000 characters of each email that it opens, with the same rule for every one of its calls (CDL-15).
 
 Later paths will send email, event and document excerpts too. Use a test account with non-sensitive data and check the provider's data retention settings. Each model can have another provider, so check again when a model changes, above all before a free model reads real email.

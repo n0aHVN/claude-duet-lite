@@ -21,6 +21,7 @@
 | Method | What it does |
 |---|---|
 | `call()` | Validate, authorize, call, audit; returns a `ToolResult` |
+| `refuse()` | Records a call that the agent refused itself, such as a third repetition; nothing is run |
 | `authorize()` | Throws `PERMISSION_DENIED` when the call is not allowed |
 
 ### Example
@@ -39,7 +40,7 @@ tools.call(runId, "gmail_search_messages", Map.of("max_results", 3))
 ## 4. Dependencies
 
 - Uses: `ToolDefinitions`, `McpToolClient`, `AuditTrail`, `RunRepository`, `GoogleConnectionService`.
-- Called by: `DirectLookup`; workflows and the agent later (CDL-15, CDL-16).
+- Called by: `DirectLookup`, `AgentLoop`; the workflows later (CDL-16).
 - Collaborates with: `McpServerConfig`, behind the client.
 
 ## 5. Position in Workflow

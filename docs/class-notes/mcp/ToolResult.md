@@ -21,6 +21,7 @@
 |---|---|
 | `of()` | A successful answer |
 | `failure()` | An error with `code`, `message`, `source`, `retryable` |
+| `refusal()` | An error for a call that code did not run |
 | `toMcp() / fromMcp()` | Convert to and from `CallToolResult` |
 | `errorCode()` | The code of an error, null when the call succeeded |
 
@@ -47,7 +48,7 @@ This is the content of an error. In a log line it is only `ToolResult[PERMISSION
 
 - Called when: at the end of every tool call.
 - Gets data from: a connector result or an exception.
-- Gives data to: the caller of `ToolExecutor`; later the agent.
+- Gives data to: the caller of `ToolExecutor`, such as `DirectLookup` or `AgentLoop`.
 
 ## 6. Important Notes
 

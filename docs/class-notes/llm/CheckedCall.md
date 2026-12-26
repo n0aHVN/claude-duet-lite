@@ -6,7 +6,7 @@
 
 ## 1. Purpose (Mục đích)
 
-- Tồn tại để: gọi model với một prompt, thử lại khi lỗi tạm thời, kiểm tra câu trả lời, và cho sửa đúng một lần.
+- Tồn tại để: gọi model với một prompt, kiểm tra câu trả lời, và cho sửa đúng một lần.
 - Giải quyết: câu trả lời của model có thể sai định dạng; mọi nơi gọi model cần cùng một cách xử lý.
 
 ## 2. Responsibilities (Trách nhiệm)
@@ -14,16 +14,14 @@
 1. Tạo tin nhắn từ `PromptTemplate` và gọi `ModelClient`.
 2. Kiểm tra bằng `OutputValidator`; nếu sai thì gửi lại kèm danh sách lỗi.
 3. Dừng sau tối đa 2 câu trả lời.
-4. Thử lại sau lỗi tạm thời, trong giới hạn của `RunBudget`. Đây là nơi duy nhất lặp lại một cuộc gọi model.
-5. Báo mỗi lần gọi cho `ModelCallListener`, kể cả lần lỗi.
+4. Giao việc gọi, thử lại và ghi nhận cho `BudgetedCall`.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
 | Method | Chức năng |
 |---|---|
 | `run()` | Vòng lặp gọi, kiểm tra, sửa; trả `Outcome<T>`. Không truyền `RunBudget` thì dùng giới hạn mặc định |
-| `answer()` | Vòng lặp thử lại cho một câu trả lời |
-| `call()` | Một lần gọi: đo thời gian, kiểm tra, báo listener |
+| `runAfter()` | Câu trả lời cuối của agent: prompt được nối sau những gì đã đọc, và model không được gọi tool nữa |
 | `Outcome.valid()` | Câu trả lời cuối có hợp lệ không |
 | `Outcome.value()` | Giá trị đã kiểm tra, hoặc `null` |
 
@@ -44,8 +42,8 @@ Lần 2  → { "intent": "UNCLEAR", "question": "Which meeting do you mean?", �
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `ModelClient`, `PromptTemplate`, `OutputValidator`, `ModelCallListener`, `RunBudget`.
-- Called by: `RequestAnalyzer`, `EmailAnalyzer`, `SkillSelector`, `EvidenceAnswerer`, `DirectLookup`.
+- Uses: `BudgetedCall`, `PromptTemplate`, `OutputValidator`.
+- Called by: `RequestAnalyzer`, `EmailAnalyzer`, `SkillSelector`, `EntryAnswerer`, `DirectLookup`, `AgentLoop`, và `EvidenceAnswerer` khi đánh giá.
 - Collaborates with: `ModelCallRecorder` (một listener).
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

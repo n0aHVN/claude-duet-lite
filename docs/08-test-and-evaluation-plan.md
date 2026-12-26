@@ -96,6 +96,52 @@ The set is small and was written together with the description, so 1.00 will pro
 | Built page in a browser with a stand-in backend: signed in and out, all problems, one request per press, markup shown as text, a reply after 25 seconds | Passed, 29 checks, run by a script that is not in the repository |
 | With the real backend and a real model | NOT RUN: the database was off; see the [quickstart](../specs/011-simple-chat/quickstart.md) |
 
+### CDL-15 Agent (2026-12-27)
+| Check | Result |
+|---|---|
+| All backend tests | Passed, 708 of 708 |
+| Frontend tests, lint and build | Passed, 29 of 29; lint and build clean |
+| Search, open, answer with the source; the text stands after the preview | Passed, whole run over HTTP |
+| "What does that email say?" and "the second one" | Passed: the same email is opened without a search, also after a newer one arrived; a deleted email is named as such |
+| Each exit: finished, steps, tokens or cost, time, no progress (third time and A, B, A), hand-over | Passed, one test each |
+| Each reason why the model stopped | Passed; tool calls of an answer that was cut off are never run |
+| Several reads in one step, one failed | Passed: results go back together with the ID of their call |
+| An email that asks for a tool | Passed: refused as `INVALID_TOOL`, recorded, no request to Google |
+| Email text, sender or search words in the log or trace | None found |
+| Whole loop with the real model and a made-up mailbox | First prompts 2 of 5; after the changes 5, 4 and 5 of 5 |
+| Real mailbox, by hand ([quickstart](../specs/003-harness-agent/quickstart.md), rows 7 to 9) | Open |
+
+The first live runs found what the fake model could not: the real model never searched further back than the default 7 days. The one
+miss after the changes is a question without an answer. The agent repeated its searches and was stopped with `NO_PROGRESS`; it
+invented nothing. Five questions show that the prompts work, they are not a measure of quality; CDL-34 measures it.
+
+### CDL-52 Conversation and follow-up questions (2026-12-26)
+| Check | Result |
+|---|---|
+| All backend tests | Passed, 624 tests with a fake model and a fake Google |
+| Frontend tests, lint and build | Passed, 29 tests |
+| "Who sent it?" after the latest email | Passed: no tool call, source with time of reading |
+| "Is there a newer one?" | Passed: one tool call |
+| New question after a reply | Passed: the later steps see no earlier message |
+| "That email" with two emails in the last reply | Passed: the app asks which one, also when the model picked one |
+| Instruction or invented label inside an earlier reply | Passed: it stays data; the label is refused |
+| No source named, then "email" | Passed: nothing is read before the answer, and the first question goes on |
+| Conversation of another user | Passed: refused, nothing saved |
+| Text of an email in `evidence` | None found |
+| Lookup prompts v2 with the real model and made-up entries | 5 of 5; "hôm nay" 5 of 5 after the prompt named such words |
+| Real mailbox, by hand ([quickstart](../specs/003-harness-agent/quickstart.md), rows 1 to 6) | Passed, all six confirmed by the user. Traces of 18 messages: no Google call for answers from the conversation, no address in any trace. One read failed because Google did not answer, and was reported as such |
+
+Routing prompt v2 with `upstage/solar-mini-4-5` ([report](../evaluation/baseline-routing-v2/report.md)), three runs of the final prompt:
+
+| | Prompt v1, 13 cases | Prompt v2, 29 cases |
+|---|---|---|
+| Tuning | 7 of 8 | 15, 15 and 16 of 16 |
+| Holdout | 5 of 5 | 13 of 13 each time |
+
+No case that was right with v1 is wrong now. The one miss, `route-why-moved`, was wrong before too. The first version of v2
+scored 12 of 16 and broke an old case. Two rules then moved from the prompt into code: which item "that email" means, and when
+a missing source matters. The holdout cases were not looked at one by one, but their total was seen between the rounds.
+
 ### CDL-44 Simple lookup (2026-12-25)
 | Check | Result |
 |---|---|
@@ -115,7 +161,7 @@ Five questions are a check that the prompts work, not a measure of quality.
 |---|---|
 | Analysis of the three legs with the remaining risks | Written in [security](06-security.md) |
 | No tool or request that sends; exactly three read tools; the chat draws plain text | Passed, automated |
-| The other criteria of the ticket | Open, they need the agent (CDL-15) |
+| The other criteria of the ticket | Open, planned as `003-T048` and later |
 
 ### CDL-45 Reliable model calls (2026-12-25)
 | Check | Result |
@@ -142,7 +188,7 @@ Five questions are a check that the prompts work, not a measure of quality.
 | Same tests against a copy with five rules removed on purpose | 12 failures, so the tests notice |
 | Search for Google, OpenRouter and MCP credentials (SC-003): 417 source files, 144 logs, sessions, runs and records of the local database | None found; secrets files were not opened |
 | Live Gmail and Calendar reads again, straight through the connectors | Passed |
-| Live read through the MCP tools | NOT RUN: no run uses the tools before CDL-15 |
+| Live read through the MCP tools | NOT RUN at that time. Passed since CDL-44: every lookup reads through them |
 | Real Google, manual checks 1, 2, 3, 5 and 6 of the [quickstart](../specs/001-connectors-mcp/quickstart.md) | Passed, reported by the owner. After check 5 the stored connection was gone and no session was signed in; Google's own list of connected apps was not reported this time |
 | Real Google: second account rejected (manual check 4) | Skipped, only one test account; passed in automated tests |
 | Stored token after signing in again | Unreadable bytes, status `ACTIVE`, both read permissions |

@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Đọc `system.md`, `user.md` và `schema.json` trong `prompts/<name>/<version>/`.
+1. Đọc `system.md`, `user.md` và `schema.json` trong `prompts/<name>/<version>/`. Prompt `agent-step` không có schema, vì model trả về lời gọi tool.
 2. Điền các biến `{{...}}` và escape giá trị.
 3. Tính SHA-256 để biết chính xác prompt nào đã dùng.
 
@@ -37,7 +37,7 @@ Người dùng không thể tự đóng thẻ. Thiếu một giá trị thì l�
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: file trong `src/main/resources/prompts`, Jackson, `ModelClient.Message`.
-- Called by: `CheckedCall`, `RequestAnalyzer`, `EmailAnalyzer`, `SkillSelector`, `EvidenceAnswerer`, `DirectLookup`.
+- Called by: `CheckedCall`, `RequestAnalyzer`, `EmailAnalyzer`, `SkillSelector`, `EntryAnswerer`, `DirectLookup`, `AgentLoop`, và `EvidenceAnswerer` khi đánh giá.
 - Collaborates with: `ModelCallRecorder` (lưu version và hash), `EmailRules` (dùng `unescape`).
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

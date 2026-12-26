@@ -36,7 +36,7 @@ GET messages/18f29?format=metadata
 GET messages/18f25?format=metadata
 ```
 
-`get(userId, "18f2a")` chỉ gửi 1 request với `format=full`, và trả về tối đa 500 ký tự đầu của nội dung.
+`get(userId, "18f2a")` chỉ gửi 1 request với `format=full`, và trả về tối đa 10.000 ký tự đầu của nội dung. `truncated` cho biết email có bị cắt không.
 
 ## 4. Dependencies (Phụ thuộc)
 
@@ -46,7 +46,7 @@ GET messages/18f25?format=metadata
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 
-- Được gọi khi: sau này, khi một pattern cần email.
+- Được gọi khi: tra cứu đơn giản hoặc agent cần email.
 - Nhận dữ liệu từ: Gmail API.
 - Trả dữ liệu cho: bên gọi, dạng `ReadResult`.
 
@@ -54,7 +54,7 @@ GET messages/18f25?format=metadata
 
 - Business rules: không có hàm gửi, sửa hay xóa; `max_results` từ 1 đến 20.
 - Design patterns: Adapter.
-- Things to be careful about: `search` gửi một request để liệt kê và thêm một request cho mỗi email, tất cả dùng chung giới hạn của `GoogleCalls`. Email bị xóa giữa hai request được bỏ qua. Đoạn trích bị cắt còn 500 ký tự, kể cả với `get`.
+- Things to be careful about: `search` gửi một request để liệt kê và thêm một request cho mỗi email, tất cả dùng chung giới hạn của `GoogleCalls`. Email bị xóa giữa hai request được bỏ qua. Đoạn trích của `search` bị cắt còn 500 ký tự, của `get` còn 10.000.
 
 ## 7. My Understanding
 

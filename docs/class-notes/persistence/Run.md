@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Giữ yêu cầu, người dùng và run trước.
+1. Giữ yêu cầu, người dùng, hội thoại và run trước.
 2. Giữ trạng thái cuối, lý do dừng và câu trả lời.
 3. Giữ tổng token, chi phí và thời gian.
 4. Không cho kết thúc hai lần.
@@ -23,7 +23,8 @@
 | `end()` | Kết thúc run; lỗi nếu đã kết thúc |
 | `getStatus()` | Trạng thái cuối; `null` khi đang chạy |
 | `getStopReason()` | Mã lý do, ví dụ `CLARIFICATION_ASKED` |
-| `getPreviousRunId()` | Run có câu hỏi mà yêu cầu này trả lời |
+| `getConversationId()` | Hội thoại chứa tin nhắn này |
+| `getPreviousRunId()` | Tin nhắn ngay trước đó đã có câu trả lời |
 
 ### Example (Ví dụ)
 
@@ -40,8 +41,8 @@ Gọi `end()` lần thứ hai thì lỗi `The run has already ended`.
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: JPA.
-- Called by: `RunService` (tạo và kết thúc), `RunController` (đọc).
-- Collaborates with: `RunRepository`, `RouteDecision`, `Span` (cùng mã run).
+- Called by: `ConversationService` (tạo), `RunService` (kết thúc), `RunController` và `ConversationController` (đọc).
+- Collaborates with: `Conversation`, `Evidence`, `RunRepository`, `RouteDecision`, `Span` (cùng mã run).
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 

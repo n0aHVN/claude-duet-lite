@@ -29,13 +29,17 @@ app.llm.call-retries=3
 app.llm.run-retries=4
 app.llm.retry-delay=1s
 app.llm.run-limit=140s
+app.agent.max-steps=20
+app.run.max-tokens=50000
+app.run.max-cost=0.02
+app.agent.max-parallel-reads=2
 ```
 
 `start()` at 08:00:00 gives a `RunBudget` that ends at 08:02:20.
 
 ## 4. Dependencies
 
-- Uses: the settings `app.llm.call-retries`, `run-retries`, `retry-delay`, `run-limit`.
+- Uses: the settings `app.llm.*`, `app.run.*` and `app.agent.*` of the example.
 - Called by: `RunService`; `CheckedCall` for calls without a run.
 - Collaborates with: `RunBudget`.
 

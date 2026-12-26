@@ -3,7 +3,7 @@
 > **Project Brief & 20-Day Implementation Plan, version 2**  
 > **Project type:** AI Engineering / Agentic Application  
 > **Target level:** L2c → L3a applied technical demonstration  
-> **Timebox:** 24/12/2026 to 12/01/2027 · about 3.5 hours/day · about 70 focused engineering hours · demo on 15/01/2027  
+> **Timebox:** 24/12/2026 to 12/01/2027 · about 3.7 hours/day · about 74 focused engineering hours · demo on 15/01/2027  
 > **Primary reviewer audience:** Senior Software Engineers, AI Engineers, Tech Leads, Solution Architects  
 > **Document status:** Written 23/12/2026. Google sign-in with encrypted token storage is built; everything else here is planned. Results must be evidenced in the final demo.  
 > **Replaces:** the [original brief](https://github.com/n0aHVN/claude-duet-lite/blob/4b3f67504e52e1b981dff7348743c19bd3f65fe8/docs/project-brief.md), which stays in the git history. Section 12 lists what changed. Ticket details are in the [backlog](backlog.md); Jira holds current status.
@@ -191,6 +191,11 @@ As a user, I want the app to ask me in the chat as soon as an email announces a 
 - Acceptance: the message names every event that overlaps, or says that the calendar could not be checked.
 - Acceptance: nothing is created until I press Create on the exact details.
 
+**US-18: Ask on about the last answer** (CDL-52, CDL-15)  
+As a user, I want to ask on about the answer that I just got, so that I do not have to describe the email or meeting again.
+
+- Acceptance: "What does that email say?" opens the email of the last answer, and the reply names it as the source.
+
 ### 2.6 Explicit non-goals
 
 - Sending or deleting email, changing or deleting calendar events, or inviting attendees.
@@ -260,8 +265,11 @@ The model never receives credentials and cannot grant itself permissions.
 ```mermaid
 flowchart TD
     U[User or 08:00 schedule] --> APP[Next.js frontend]
-    APP --> IA[Intent and Complexity Analyzer]
+    APP --> CS[Conversation Service: save message, load context]
+    CS --> IA[Intent and Complexity Analyzer]
     IA --> PE[Backend Policy Engine]
+    PE -->|Known from the conversation| CTX[Answer from the conversation]
+    CTX --> EV
     PE -->|Known task| WF[Workflow: Daily Brief]
     PE -->|Open-ended| AG[Bounded Single Agent]
     PE -->|Independent subtasks and budget| ORCH[Orchestrator]
@@ -315,16 +323,17 @@ The analyzer returns an assessment, not an executable plan:
 The Policy Engine validates it and applies these rules in order:
 
 1. **Denial or clarification:** refuse what is never allowed; ask one question when the request is unclear, mixes two requests or has low confidence.
-2. **Registered Workflow match:** select it for known tasks such as Daily Brief.
-3. **Multi-agent eligibility:** at least two independent subtasks, both workers available, and enough shared budget.
-4. **Direct tool:** a single read answers the request.
-5. **Single Agent:** the task is open-ended and the next action depends on observations.
+2. **Answer from the conversation:** a follow-up whose details are already saved needs no read ([ADR 0010](adr/0010-conversation-first.md)).
+3. **Registered Workflow match:** select it for known tasks such as Daily Brief.
+4. **Multi-agent eligibility:** at least two independent subtasks, both workers available, and enough shared budget.
+5. **Direct tool:** a single read answers the request.
+6. **Single Agent:** the task is open-ended and the next action depends on observations.
 
 The model cannot select unregistered tools, skip workflow stages, raise its budget or grant permissions.
 
 ### 4.3 Execution stages
 
-1. **Ingress:** create the run, identify the signed-in user, load prompt and Skill versions, check the off switch.
+1. **Ingress:** code identifies the signed-in user, saves the message, loads the conversation, load prompt and Skill versions, check the off switch.
 2. **Intent analysis:** return the typed assessment.
 3. **Policy routing:** select the mode and record the reason.
 4. **Pattern execution:** each finished step is saved, so a stopped run can continue.
@@ -501,12 +510,12 @@ claude-duet-lite/
 
 ## 8. 20-Day Implementation Plan
 
-**Capacity assumption:** one developer with AI coding assistance, about 69.5 hours over 20 days, or 3.5 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
+**Capacity assumption:** one developer with AI coding assistance, about 73.5 hours over 20 days, or 3.7 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
 
 | Sprint | Focus | Dates | Hours |
 |---|---|---|---:|
 | S1 | Prompt and Skill | to 27/12 | 13 |
-| S2 | Tools, agent and daily brief | 28/12–01/01 | 21 |
+| S2 | Tools, agent and daily brief | 28/12–01/01 | 25 |
 | S3 | Approval, memory and multi-agent | 02/01–06/01 | 19 |
 | S4 | Email watch, operations and hardening | 07/01–10/01 | 14.5 |
 | S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
@@ -518,7 +527,7 @@ claude-duet-lite/
 | **3** | 26/12 | Prompts and first Skill | CDL-12, 13 | Prompt v1 with 5 checked outputs by 22:00; Skill loading trace |
 | **4** | 27/12 | Router and evaluation set | CDL-14, 20 | Labelled routes pass; ≥20 cases with a baseline |
 | **5** | 28/12 | Prompt injection evaluation; Gmail connector; Calendar and chat page started | CDL-43, 9, 10, 42 | Utility and Security scores; mocked tests and one live Gmail read |
-| **6** | 29/12 | Calendar connector, MCP and chat page | CDL-10, 11, 42 | Requests can be sent from a page; one live Calendar read; protocol trace; invalid arguments rejected |
+| **6** | 29/12 | Calendar connector, MCP and chat page | CDL-10, 11, 42, 52 | Requests can be sent from a page; follow-up questions about the last answer; one live Calendar read; protocol trace; invalid arguments rejected |
 | **7** | 30/12 | Harness and Single Agent | CDL-15 | Investigation trace; tests for every loop exit |
 | **8** | 31/12 | Daily Brief and guardrails | CDL-16, 17 | Brief from both sources; blocked call audited |
 | **9** | 01/01 | Grounding, triage, second Skill | CDL-18, 19, 33 | Invalid citations rejected; trigger precision and recall |
@@ -553,7 +562,7 @@ If the schedule slips, drop in this order. No DoD item needs these:
 
 | Risk | Response |
 |---|---|
-| 3.5 hours every day with no days off | Check progress at each sprint end and use the cut line early |
+| 3.7 hours every day with no days off | Check progress at each sprint end and use the cut line early |
 | OpenRouter may not count as an approved stack | Ask the mentor before starting CDL-12 |
 | Google test-mode sign-in expires after 7 days | Sign in again shortly before the demo |
 | MCP SDK may not fit Spring Boot 4 | Verify in CDL-11 and record any workaround in an ADR |
@@ -634,7 +643,7 @@ The project succeeds when it delivers a usable end-to-end outcome and explains i
 
 | Topic | Original brief | This version | Reason |
 |---|---|---|---|
-| Timebox | 40 h, 2 h/day | About 69.5 h, 3.5 h/day | Work needed to cover the DoD without RAG |
+| Timebox | 40 h, 2 h/day | About 73.5 h, 3.7 h/day | Work needed to cover the DoD without RAG |
 | Order | Connectors first | Prompt and Skill first | Hand-in dates of the training program |
 | RAG | Deferred | Designed, then postponed on 26/12/2026 | Owner's decision; the design is in [ADR 0008](adr/0008-small-document-rag.md) |
 | Calendar writes | Denied | Creating an event after approval | Owner's decision ([ADR 0006](adr/0006-calendar-event-creation.md)) |

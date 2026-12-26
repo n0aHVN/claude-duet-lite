@@ -11,7 +11,8 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/connection` | Session and Google access state | Built |
 | `POST /api/session/sign-out` | End this browser session | Built |
 | `DELETE /api/connection` | Disconnect Google, end all sessions | Built |
-| `POST /api/runs` `{ "request": "...", "previousRunId": null }` | Start a run, or answer a question from an earlier one ([contract](../specs/002-prompts-routing/contracts/rest-api.md)). `route` is null when the model failed before a path was chosen | Built; workflow and agent paths answer `PATTERN_NOT_AVAILABLE` until CDL-15, CDL-16 and CDL-21 |
+| `POST /api/runs` `{ "request": "...", "conversationId": null }` | Send a message ([contract](../specs/003-harness-agent/contracts/rest-api.md)). An empty `conversationId` starts a new conversation; the answer holds its ID. `route` is null when the model failed before a path was chosen | Built; workflow and multi-agent paths answer `PATTERN_NOT_AVAILABLE` until CDL-16 and CDL-21 |
+| `GET /api/conversations/latest` | Messages of the latest conversation, for the chat page after a reload; 204 when there is none | Built |
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
 | `GET /api/runs/{id}/evidence/{sourceId}` | Source excerpt | Planned (CDL-18) |
@@ -27,7 +28,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 ## MCP tools
 | Tool | Input | Permission |
 |---|---|---|
-| `gmail_search_messages` | keywords, sender, from, to, unread_only, max_results | ALLOW |
+| `gmail_search_messages` | keywords, sender, mailbox (`received`, `sent` or `all`; default `received`), from, to, unread_only, max_results | ALLOW |
 | `gmail_get_message` | message_id | ALLOW |
 | `calendar_list_events` | from, to, max_results | ALLOW |
 | `gmail_create_draft` | to, subject, body | ASK |
@@ -59,8 +60,21 @@ A simple lookup (`DIRECT_TOOL`) ends in one of these ways:
 | `FAILED` | `INSUFFICIENT_EVIDENCE` | Two answers in a row had no valid source; none is shown |
 | `FAILED` | `INVALID_ARGUMENTS` | The model proposed wrong search values twice; nothing was read |
 
+The agent (`SINGLE_AGENT`) uses the first four of these, and:
+
+| `status` | `stopReason` | Meaning |
+|---|---|---|
+| `COMPLETED` | `HANDED_OVER` | `reply` is a question; the next message can answer it |
+| `PARTIAL` | `SOURCE_MISSING` | A source could not be read, or only a part of the answer was found |
+| `PARTIAL` | `SOURCE_CUT` | Nothing was found, but a long email was read only in part |
+| `LIMIT_REACHED` | `STEP_LIMIT`, `TOKEN_LIMIT`, `COST_LIMIT`, `OUT_OF_TIME` | Stopped at a limit; `reply` holds what was found so far |
+| `LIMIT_REACHED` | `NO_PROGRESS` | It repeated the same reads without anything new |
+| `FAILED` | `NO_DECISION` | The model neither read anything nor could say why |
+
 ## Evidence outcomes
 `UNKNOWN`, `NOT_FOUND`, `INSUFFICIENT_EVIDENCE`, `RETRIEVAL_FAILED`.
 
 ## Error codes
-`INVALID_TOOL`, `INVALID_ARGUMENTS`, `PERMISSION_DENIED`, `APPROVAL_REQUIRED`, `APPROVAL_EXPIRED`, `INJECTION_ATTEMPT`, `FABRICATED_FACT`, `INVALID_CITATION`, `NO_PROGRESS_LOOP`, `BUDGET_EXHAUSTED`, `CONNECTOR_UNAVAILABLE`, `WORKER_FAILED`, `PREMATURE_COMPLETION`.
+`INVALID_TOOL`, `INVALID_ARGUMENTS`, `PERMISSION_DENIED`, `APPROVAL_REQUIRED`, `APPROVAL_EXPIRED`, `CONNECTOR_UNAVAILABLE`, `TOO_MANY_READS`, `NO_SPACE`, `OUT_OF_TIME`, `WORKER_FAILED`.
+
+Why a run ended is in `stopReason`; the values of the agent are in the [contract](../specs/003-harness-agent/contracts/rest-api.md).

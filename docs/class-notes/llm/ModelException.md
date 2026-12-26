@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Giữ lý do: `NOT_CONFIGURED`, `REJECTED`, `RATE_LIMITED`, `REFUSED`, `CUT_OFF`, `UNAVAILABLE`, `CIRCUIT_OPEN` (model đang tạm nghỉ), `OUT_OF_TIME` (run không còn đủ thời gian).
+1. Giữ lý do: `NOT_CONFIGURED`, `REJECTED`, `RATE_LIMITED`, `REFUSED`, `CUT_OFF`, `UNAVAILABLE`, `CIRCUIT_OPEN` (model đang tạm nghỉ), `OUT_OF_TIME` (run không còn đủ thời gian), `STEP_LIMIT`, `TOKEN_LIMIT`, `COST_LIMIT` (cuộc gọi tiếp theo sẽ vượt giới hạn nên không được gọi), `UNKNOWN_STOP`.
 2. Giữ token và chi phí của câu trả lời hỏng, nếu có.
 3. Cho biết lỗi có tạm thời không, và nhà cung cấp yêu cầu chờ bao lâu.
 
@@ -40,8 +40,8 @@ getMessage()    → Too many requests to the model (429)
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ModelClient.Reply`.
-- Called by: `OpenRouterClient` ném ra; `CheckedCall` ném `OUT_OF_TIME`.
-- Collaborates with: `CheckedCall` (báo listener, thử lại hoặc ném tiếp), `RunService` (kết thúc run `MODEL_FAILED` hoặc `OUT_OF_TIME`), `evaluation`.
+- Called by: `OpenRouterClient` ném ra; `BudgetedCall` ném `OUT_OF_TIME`.
+- Collaborates with: `BudgetedCall` (báo listener, thử lại hoặc ném tiếp), `RunService` (kết thúc run `MODEL_FAILED` hoặc `OUT_OF_TIME`), `evaluation`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 

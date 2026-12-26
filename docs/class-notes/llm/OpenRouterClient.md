@@ -46,30 +46,38 @@ Phần chính của request gửi tới `/chat/completions`:
 }
 ```
 
-`zdr` và `data_collection` chỉ có ở `lookup_answer`, vì prompt đó chứa nội dung email.
+`zdr` và `data_collection` có ở `request_analysis`, `lookup_arguments`, `lookup_answer`, `agent_step` và `agent_answer`, vì các prompt đó chứa nội dung email hoặc câu trả lời cũ có thể nhắc lại nội dung email.
 
 | Prompt | Model mặc định |
 |---|---|
 | `request_analysis`, `skill_selection`, `lookup_arguments`, `lookup_answer` | `upstage/solar-mini-4-5` |
+| `agent_step`, `agent_answer` | `upstage/solar-mini-4-5`, qua `OPENROUTER_MODEL_AGENT` |
 | `email_analysis` | model riêng nếu có đặt, không thì model mặc định |
+
+Với agent, request có thêm danh sách tool:
+
+```json
+{ "tools": [ { "type": "function", "function": { "name": "gmail_get_message", "strict": true, "parameters": { "…": "…" } } } ],
+  "tool_choice": "auto", "parallel_tool_calls": true }
+```
 
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `RestClient`, các cài đặt `app.llm.*`, `ModelException`, `CircuitBreaker`, `Backoff` (đọc `Retry-After`).
-- Called by: `CheckedCall`, qua `ModelClient`; các chương trình trong `evaluation`.
+- Called by: `BudgetedCall`, qua `ModelClient`; các chương trình trong `evaluation`.
 - Collaborates with: dịch vụ OpenRouter.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 
-- Được gọi khi: `CheckedCall` cần câu trả lời thật.
+- Được gọi khi: `BudgetedCall` cần câu trả lời thật.
 - Nhận dữ liệu từ: tin nhắn đã render và schema.
-- Trả dữ liệu cho: `CheckedCall`.
+- Trả dữ liệu cho: `BudgetedCall`.
 
 ## 6. Important Notes
 
 - Business rules: chỉ cấu hình chọn model, không phải yêu cầu hay câu trả lời (ADR 0009). Cuộc gọi lỗi không được chuyển sang model khác. Model này tạm nghỉ không chặn model kia. Prompt có nội dung email thật (`lookup_answer`) chỉ được gửi tới nhà cung cấp không giữ dữ liệu; nếu không có thì báo lỗi, không gửi. Lỗi như 400 hay 401 cho thấy model vẫn liên lạc được, nên không tính vào chuỗi lỗi.
 - Design patterns: Adapter cho API bên ngoài.
-- Things to be careful about: OpenRouter có thể báo lỗi bên trong một response 200. Không đưa nội dung lỗi gốc vào thông báo, vì nó có thể lặp lại prompt. App vẫn khởi động khi thiếu key; lỗi chỉ xuất hiện khi gọi.
+- Things to be careful about: chỉ dùng lời gọi tool khi model dừng với lý do `tool_calls`; câu trả lời bị cắt thì bỏ cả lời gọi tool trong đó. OpenRouter có thể báo lỗi bên trong một response 200. Không đưa nội dung lỗi gốc vào thông báo, vì nó có thể lặp lại prompt. App vẫn khởi động khi thiếu key; lỗi chỉ xuất hiện khi gọi.
 
 ## 7. My Understanding
 

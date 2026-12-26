@@ -39,6 +39,8 @@ Một case trong `evaluation/cases/route.json`:
 }
 ```
 
+Case hỏi tiếp có thêm `conversation` trong `input`, mỗi lượt gồm `request`, `reply`, `asks` và `items`.
+
 Nếu ghi `"split": "test"`, cả bộ bị từ chối: `Case route-list-meetings: split must be tuning or holdout`.
 
 ## 4. Dependencies (Phụ thuộc)

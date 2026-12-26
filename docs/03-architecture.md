@@ -14,17 +14,24 @@ flowchart LR
 ## Request flow
 ```mermaid
 flowchart TD
-  R[Request or schedule] --> A[Intent and complexity analyzer]
+  R[Message from the chat] --> C[Conversation service: save, load exchanges and known items]
+  T0[Schedule] --> W
+  B[Restart icon or approval button] --> H2[Its own action, no model]
+  C --> A[Analyzer: a model describes the message]
   A --> P[Backend policy engine]
+  P --> K[Answer from the conversation]
   P --> W[Workflow]
   P --> S[Single agent]
   P --> M[Orchestrator + 2 workers]
   P --> X[Direct tool / clarify / deny]
   W & S & M --> T[Tool executor and MCP]
-  W & S & M --> V[Evidence validation and completion gate]
+  K & X & W & S & M --> V[Evidence validation and completion gate]
   V --> O[Result with citations]
   V -->|draft or event requested| H[User approval] --> D[Create Gmail draft or calendar event]
 ```
+Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool and single agent.
+Interactive diagrams: [target architecture](diagrams/duetmini-target-architecture.html), [flow of one message](diagrams/duetmini-message-flow.html).
+
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
 Every model call also passes the off switch (CDL-35). Each finished step is saved, so a stopped run can continue (CDL-31).
 
@@ -58,6 +65,7 @@ A fixed workflow: the model ranks and writes, code decides what is reported and 
 - The key, such as `email-digest:2027-01-07T11`, is unique per user, so a period never runs twice. A failed period is not repeated; its email goes into the next hourly message.
 - The timer starts these workflows. They are not in the list that the router can choose from.
 - Only email IDs and priorities are stored. Text is read from Gmail when a message is written, so deleted email is left out.
+- A message belongs to the latest conversation of the user, or starts one. The user can then ask on about it (CDL-49).
 - The chat page asks for new messages about every 10 seconds.
 
 **Meeting email (idea, CDL-51).** One more branch of the same check, with fixed steps:
@@ -77,6 +85,7 @@ Packages under `com.claudeduet`:
 | Package | Responsibility | May not |
 |---|---|---|
 | `api` | REST | contain business rules |
+| `conversation` | receive messages, keep conversations and their known items | select the path, call tools or Google |
 | `routing` | analyze and select mode | execute tools |
 | `workflows`, `agent`, `orchestrator` | runtime patterns | call Google APIs directly |
 | `harness` | decide `ALLOW`, `ASK` or `DENY`, run tools through `mcp`, enforce limits | be bypassed |
@@ -106,7 +115,20 @@ The analyzer returns an assessment, never a plan:
 }
 ```
 
-Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14). A selected pattern that is not built yet ends the run as `FAILED` with `PATTERN_NOT_AVAILABLE`. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
+Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → answer from the conversation if the saved details suffice → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14). A selected pattern that is not built yet ends the run as `FAILED` with `PATTERN_NOT_AVAILABLE`. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
+
+Six more fields say how the message belongs to the conversation (CDL-52, [contract](../specs/003-harness-agent/contracts/request-analysis-v2.md)):
+
+| Field | Says | Used by code |
+|---|---|---|
+| `relation` | new, answer or follow-up | A new message is handled without the earlier exchanges |
+| `refers_to` | the items that it means, as labels such as `S1`, never a Google ID | Each label must be known in this conversation |
+| `vague_reference` | it only points at one item, such as "that email" | When the last reply named several of that kind, the app asks which one |
+| `details` | what it asks about these items | All saved → no read. Text or anything else → the agent opens it by its label |
+| `present_state` | it asks how things are now | A new read, never the saved details |
+| `source_clear` | it shows where to look | A lookup without a source is asked back |
+
+When the saved details turn out not to answer the message, the run goes on with the agent. The last decision is the one that is saved.
 
 ## Simple lookup
 Built in `harness` (CDL-44). `DIRECT_TOOL` answers a question that needs one read of one source, without a loop.
@@ -120,11 +142,31 @@ Built in `harness` (CDL-44). `DIRECT_TOOL` answers a question that needs one rea
 | 5 | Code | Checks that these entries were read, then adds the source lines |
 
 After the read no step can call a tool, so text in an email cannot start another one. The lookup sees only the beginning
-of each email; a question that needs a second read belongs to the agent (CDL-15). Outcomes and texts:
+of each email; a question that needs a second read belongs to the agent. Outcomes and texts:
 [lookup contract](../specs/013-simple-lookup/contracts/lookup.md).
 
+## Single agent
+Built in `harness` (CDL-15). `SINGLE_AGENT` answers a question that needs several reads, such as a search and then a whole email.
+
+1. The model gets the question, the tool list and the results so far, and asks for reads. Code checks and runs them, at most 2 at once.
+2. This repeats until the model needs no more reads or code stops it.
+3. The model writes the answer as JSON and names its sources by label. Code checks the labels and chooses the status.
+
+| Limit of one question | Value |
+|---|---|
+| Steps (answers of the model in the agent) | 20 |
+| Tokens of all model calls | 50,000 |
+| Cost | 0.02 US dollars |
+| Time | 140 s |
+| Reads in one step, at the same time | 5, 2 |
+| Text of one opened email | 10,000 characters |
+
+It also stops when the same read comes back for the third time, or in the pattern A, B, A, without anything new. The settings are
+`app.agent.*` and `app.run.*`. Every exit: [agent loop](../specs/003-harness-agent/contracts/agent-loop.md). Why our own loop:
+[ADR 0004](adr/0004-custom-java-harness.md).
+
 ## When a model call fails
-Built in `llm` (CDL-45). One class repeats model calls: `CheckedCall`. Reads from Google have their own limits in `GoogleCalls`.
+Built in `llm` (CDL-45). One class repeats model calls: `BudgetedCall`. Reads from Google have their own limits in `GoogleCalls`.
 
 | Case | What happens |
 |---|---|

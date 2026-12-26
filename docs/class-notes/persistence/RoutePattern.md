@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Định nghĩa sáu giá trị (xem bảng dưới).
+1. Định nghĩa bảy giá trị (xem bảng dưới).
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -23,6 +23,7 @@ Không có hàm riêng. Các giá trị:
 | `SINGLE_AGENT` | Một agent, bước sau phụ thuộc kết quả bước trước |
 | `MULTI_AGENT` | Ít nhất hai việc độc lập, có worker |
 | `DIRECT_TOOL` | Một lần đọc là đủ |
+| `ANSWER_FROM_CONTEXT` | Thông tin đã lưu của hội thoại là đủ, không đọc lại |
 | `CLARIFY` | Hỏi lại người dùng |
 | `DENY` | Từ chối |
 
@@ -32,6 +33,7 @@ Không có hàm riêng. Các giá trị:
 |---|---|
 | `WORKFLOW` | "Give me my brief for today" |
 | `DIRECT_TOOL` | "Show my calendar events for tomorrow" |
+| `ANSWER_FROM_CONTEXT` | "Who sent it?" |
 | `SINGLE_AGENT` | "Find out why the budget meeting was moved to Friday" |
 | `MULTI_AGENT` | "Review Project Alpha: all emails, separately all events, then compare both" |
 | `CLARIFY` | "Can you do that thing again?" |
@@ -57,4 +59,4 @@ Không có hàm riêng. Các giá trị:
 
 ## 7. My Understanding
 
-Sáu con đường mà một yêu cầu có thể đi. Hiện chỉ `CLARIFY` và `DENY` đi được đến cuối.
+Bảy con đường mà một yêu cầu có thể đi. Hiện `ANSWER_FROM_CONTEXT`, `DIRECT_TOOL`, `CLARIFY` và `DENY` đi được đến cuối.

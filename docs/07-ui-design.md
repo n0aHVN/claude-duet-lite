@@ -1,6 +1,6 @@
 # UI Design
 
-Status: the home page (backend status, Google connection) and a simple chat page at `/chat` (CDL-42) exist; CDL-26 adds the rest.
+Status: the home page (backend status, Google connection) and a chat page at `/chat` with one lasting conversation (CDL-42, CDL-52) exist; CDL-26 adds the rest.
 Labels and messages of the chat page: [contract](../specs/011-simple-chat/contracts/chat-page.md).
 A calm three-column chat layout in the style of Claude Duet, with this project's own name and icon (no Anthropic logo).
 
@@ -26,7 +26,9 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Component | Behaviour |
 |---|---|
 | Task list | Past runs; this is the run history |
-| Conversation (CDL-42) | One request, one result; no follow-up memory, except that the user can answer a question from the app |
+| Conversation (CDL-42, CDL-52) | One request, one result. Every message knows the last 5 exchanges. The latest conversation is shown again after a reload; a message without a reply gets the label "No reply" |
+| New conversation (CDL-52) | A button above the messages; the next message knows nothing of the old conversation. Typed text stays |
+| Interrupted question (CDL-31) | Stays in the conversation with a restart icon (↻) below it, also after a reload. The icon continues the run from its last finished step |
 | Message from the app (CDL-47) | Appears in the conversation with the label Urgent or Hourly update, its time and its sources. Never changes typed text. Unread ones are shown when the page is opened |
 | Reply to a message (CDL-49) | The user picks a message; the next request answers it |
 | End-of-day review (idea, CDL-48) | A numbered list of today's calendar items; the user answers in plain words |

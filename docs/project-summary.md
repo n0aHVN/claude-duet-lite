@@ -1,6 +1,6 @@
 # Project Summary
 
-Read this first if you are new to the project, as an AI agent or a developer. It says what the project is, what it is built with and where things are. Checked against the code on 24/12/2026.
+Read this first if you are new to the project, as an AI agent or a developer. It says what the project is, what it is built with and where things are. Checked against the code on 27/12/2026.
 
 The rules are in [CLAUDE.md](../CLAUDE.md) and the [constitution](../.specify/memory/constitution.md). They win over this file.
 
@@ -26,12 +26,14 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Evaluation set and model comparison | Built |
 | Prompt injection evaluation with Utility and Security scores | Built |
 | Home page: backend status and Google connection | Built |
-| Chat page `/chat`: send a request, read the reply, path and reason, answer a question | Built |
-| Simple lookup: one question, one read of Gmail or Calendar, an answer with sources | Built; the check with the real mailbox is still open |
-| Gmail connector: search and open emails, read-only | Built; one live read passed. Lookups search; no run opens a whole email yet |
+| Chat page `/chat`: send a request, read the reply, path and reason, ask on; the conversation stays after a reload | Built |
+| Follow-up questions such as "Who sent it?", answered from saved details | Built |
+| Simple lookup: one question, one read of Gmail or Calendar, an answer with sources | Built |
+| Agent: a question that needs several reads, such as a search and then a whole email | Built |
+| Gmail connector: search and open emails, read-only | Built. Lookups search, the agent also opens emails |
 | Calendar connector: list events, read-only | Built; one live read passed. Used by lookups |
-| MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups |
-| Workflow, single agent and workers | Not built |
+| MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups and the agent |
+| Workflows and workers | Not built |
 | Approval, creating events, memory, run screens | Not built |
 | Questions about project documents (RAG) | Postponed, an idea in the [backlog](backlog.md#ideas) |
 
@@ -55,27 +57,30 @@ Settings choose the model, never a request or a model answer:
 
 | Work | Model |
 |---|---|
-| Choosing the route or the Skill, simple lookups | `upstage/solar-mini-4-5` |
+| Choosing the route or the Skill, simple lookups, the agent | `upstage/solar-mini-4-5` |
 | Everything else, including emails unless `OPENROUTER_MODEL_EMAIL` is set | `nvidia/nemotron-3.5-super-vl:free` |
 
 ## How a request runs
 
 ```mermaid
 flowchart TD
-  U["User request"] --> C["RunController: POST /api/runs"]
-  C --> S["RunService: saves the run"]
-  S --> A["RequestAnalyzer: the model describes the request"]
+  U["User message"] --> C["RunController: POST /api/runs"]
+  C --> V["ConversationService: loads the conversation, saves the run"]
+  V --> S["RunService"]
+  S --> A["RequestAnalyzer: the model describes the message"]
   A --> P["PolicyEngine: code selects the pattern"]
   P --> Q["CLARIFY: ask the user"]
   P --> D["DENY: refuse"]
+  P --> K["ANSWER_FROM_CONTEXT: ContextAnswer uses saved details, no read"]
   P --> L["DIRECT_TOOL: DirectLookup reads one source once"]
-  P --> R["WORKFLOW, SINGLE_AGENT or MULTI_AGENT: not built yet"]
-  Q & D & L & R --> E["Run ends with a status, a reason and a reply"]
+  P --> G["SINGLE_AGENT: AgentLoop reads until it can answer or a limit is reached"]
+  P --> R["WORKFLOW or MULTI_AGENT: not built yet"]
+  Q & D & K & L & G & R --> E["Run ends with a status, a reason and a reply"]
 ```
 
 The model's suggestion, the selected pattern and the reason are saved for every routed run. Each model call is saved with its model, tokens and cost.
 
-An answer to a `CLARIFY` question starts a new run. It sends `previousRunId`, so the model also sees the original request.
+Every message is a run of its own. It sends `conversationId`, so the model also sees the last 5 exchanges and the emails or events that they named ([ADR 0010](adr/0010-conversation-first.md)).
 
 ## Architecture
 
@@ -95,8 +100,8 @@ DuetMini/
 │       ├── main/java/com/claudeduet/     Code, see the packages below
 │       ├── main/resources/
 │       │   ├── application.properties    Settings and default models
-│       │   ├── db/migration/             Flyway: V1, V2, V3
-│       │   ├── prompts/<name>/v1/        system.md, user.md, schema.json
+│       │   ├── db/migration/             Flyway: V1 to V4
+│       │   ├── prompts/<name>/v1/, v2/   system.md, user.md, schema.json
 │       │   └── skills/morning-brief/     The app's own Skill
 │       └── test/java/com/claudeduet/     Tests; fakes are in support/
 ├── frontend/             Next.js application

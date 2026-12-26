@@ -13,7 +13,8 @@
 
 1. Kiểm tra độ dài và khoảng thời gian.
 2. Đặt khoảng mặc định là 7 ngày.
-3. Đặt từng từ trong ngoặc kép và loại Spam, Trash.
+3. Đặt từng từ trong ngoặc kép và loại Spam, Trash, thư nháp.
+4. Chọn thư nhận được, thư đã gửi, hay cả hai (`Mailbox`); mặc định là thư nhận được.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -30,8 +31,9 @@ Lúc `2026-12-25T01:30:00Z`:
 
 | Tham số | `text()` |
 |---|---|
-| keywords `Alpha budget`, sender `lan@example.com`, chỉ thư chưa đọc | `"Alpha" "budget" from:"lan@example.com" after:1797557400 is:unread -in:spam -in:trash` |
-| keywords `from:boss "x"` | `"from:boss" "x" after:1797557400 -in:spam -in:trash` |
+| keywords `Alpha budget`, sender `lan@example.com`, chỉ thư chưa đọc | `"Alpha" "budget" from:"lan@example.com" after:1797557400 is:unread -in:sent -in:drafts -in:spam -in:trash` |
+| keywords `from:boss "x"` | `"from:boss" "x" after:1797557400 -in:sent -in:drafts -in:spam -in:trash` |
+| mailbox `SENT` | `after:1797557400 in:sent -in:spam -in:trash` |
 
 Dòng thứ hai cho thấy `from:boss` chỉ còn là chữ thường, không phải lệnh tìm kiếm của Gmail. `1797557400` là 7 ngày trước đó.
 
@@ -49,7 +51,7 @@ Dòng thứ hai cho thấy `from:boss` chỉ còn là chữ thường, không ph
 
 ## 6. Important Notes
 
-- Business rules: từ khóa tối đa 200 ký tự, người gửi tối đa 254.
+- Business rules: từ khóa tối đa 200 ký tự, người gửi tối đa 254. Email tự gửi cho mình tính là thư đã gửi.
 - Design patterns: đối tượng giá trị tự kiểm tra; static factory.
 - Things to be careful about: phải bỏ cả ngoặc kép cong (“ ”), nếu không từ đó có thể thoát khỏi ngoặc. Thời gian gửi dạng giây, vì Gmail hiểu ngày thường theo múi giờ của nó.
 

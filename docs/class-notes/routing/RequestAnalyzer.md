@@ -20,17 +20,23 @@
 | Method | Chức năng |
 |---|---|
 | `analyze()` | Gọi model và trả `Outcome<RequestAnalysis>`. `RunService` truyền thêm `RunBudget` của run |
-| `check(String)` | Kiểm tra lại một câu trả lời đã lưu, không gọi model |
-| `check(RequestAnalysis)` | Các luật nghiệp vụ, trả danh sách lỗi |
-| `conversation()` | Ghép các tin nhắn trước thành chữ cho prompt; `DirectLookup` cũng nhận đoạn này |
+| `check(String, …)` | Kiểm tra lại một câu trả lời đã lưu, không gọi model |
+| `check(RequestAnalysis, …)` | Các luật nghiệp vụ, trả danh sách lỗi |
+| `checkRelation()` | Các luật về hội thoại, ví dụ nhãn phải có thật |
 | `template()` | Prompt đang dùng |
 
 ### Example (Ví dụ)
 
-Yêu cầu "What is my latest email" cho ra JSON này từ model:
+Ngay sau câu trả lời về một email (nhãn `S1`), tin nhắn "Who sent it?" cho ra JSON này từ model:
 
 ```json
 {
+  "relation": "FOLLOW_UP",
+  "vague_reference": true,
+  "refers_to": ["S1"],
+  "details": ["SENDER"],
+  "present_state": false,
+  "source_clear": true,
   "intent": "LOOKUP",
   "required_capabilities": ["gmail"],
   "subtasks": [],
@@ -38,22 +44,25 @@ Yêu cầu "What is my latest email" cho ra JSON này từ model:
   "requires_dynamic_execution": false,
   "separate_requests": 1,
   "question": "none",
-  "recommended_pattern": "DIRECT_TOOL",
+  "recommended_pattern": "ANSWER_FROM_CONTEXT",
   "confidence": 0.95
 }
 ```
+
+Với "What is my latest email" lúc đầu hội thoại thì `relation` là `NEW`, `refers_to` và `details` rỗng, `present_state` là `true`, và pattern đề xuất là `DIRECT_TOOL`.
 
 Các câu trả lời bị từ chối:
 
 | Model trả về | Sai ở | Lỗi |
 |---|---|---|
 | `"intent": "UNCLEAR"` mà `"question": "none"` | luật | `question must be given when intent is UNCLEAR` |
+| `"refers_to": ["S9"]` mà không có `S9` | luật | `refers_to may only hold labels from the Items lines of the conversation` |
 | `"confidence": 1.5` | luật | `confidence must be from 0 to 1` |
 | `"required_capabilities": ["slack"]` | schema | `does not have a value in the enumeration ["gmail", "calendar"]` |
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `ModelClient`, `CheckedCall`, `OutputValidator`, `PromptTemplate`, `WorkflowRegistry`, `Capability`.
+- Uses: `ModelClient`, `CheckedCall`, `OutputValidator`, `PromptTemplate`, `WorkflowRegistry`, `Capability`, `ConversationContext`.
 - Called by: `RunService`; `EvaluationTask.RouteTask` khi đo chất lượng.
 - Collaborates with: `PolicyEngine` (dùng kết quả), `ModelCallListener`.
 

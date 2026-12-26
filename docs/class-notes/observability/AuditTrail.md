@@ -6,19 +6,21 @@
 
 ## 1. Purpose
 
-- Exists to: record every tool call of a run.
+- Exists to: record every tool call of a run, and why an agent ended.
 - Solves: you can see later what the assistant tried and what was refused, without storing private text.
 
 ## 2. Responsibilities
 
 1. Save one `TOOL` span per call, also for refused calls.
 2. Replace private values by their length.
+3. Save one `AGENT` span at the end of an agent, with the reason and what it used.
 
 ## 3. Key Methods
 
 | Method | What it does |
 |---|---|
 | `record()` | Saves one call |
+| `exit()` | Saves how an agent ended: reason, steps, tokens, cost |
 | `sanitize()` | Keeps dates, limits and flags; hides everything else |
 
 ### Example
@@ -35,7 +37,7 @@ The sender is private, so only its length is saved. `note` is no argument of the
 ## 4. Dependencies
 
 - Uses: `SpanRepository`.
-- Called by: `ToolExecutor`.
+- Called by: `ToolExecutor`, `AgentLoop`.
 - Collaborates with: `ModelCallRecorder`, which does the same for model calls.
 
 ## 5. Position in Workflow

@@ -10,6 +10,7 @@ The standard for this project is the [L3a roadmap](roadmap/L3a-roadmap.md). [AI 
 `G` numbers are items of the training program's DoD, explained in the [knowledge guide](roadmap/knowledge-guide.md).
 
 **Capacity:** about 86 h from 24/12/2026 to 12/01/2027, or 4.3 h a day including weekends and 1/1. Hours are rough estimates.
+Since CDL-52 was added on 26/12 the plan holds 89 h. The tickets planned for 28/12 and 29/12 were finished early, which makes room for it.
 13/01 and 14/01 stay free for fixes and rehearsal. The demo is on 15/01.
 
 ## Sprints
@@ -17,7 +18,7 @@ The standard for this project is the [L3a roadmap](roadmap/L3a-roadmap.md). [AI 
 | Sprint | Focus | Dates | Open work (h) |
 |---|---|---|---:|
 | S1 | Prompt and Skill | 23/12–27/12 | 15 |
-| S2 | Tools, agent and daily brief | 28/12–01/01 | 27.5 |
+| S2 | Tools, agent and daily brief | 28/12–01/01 | 31.5 |
 | S3 | Approval, memory and multi-agent | 02/01–06/01 | 19 |
 | S4 | Email watch, operations and hardening | 07/01–10/01 | 17.5 |
 | S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
@@ -65,6 +66,7 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-11 | Task | MCP server, client and tool contracts | CDL-2 | P0 | 2 | S2 | 29/12 |
 | CDL-45 | Task | Reliable model calls | CDL-3 | P0 | 3 | S2 | 28/12 |
 | CDL-44 | Story | US-12 Answer a simple lookup with one tool call | CDL-4 | P0 | 3 | S2 | 29/12 |
+| CDL-52 | Story | US-18 Conversation and follow-up questions | CDL-4 | P0 | 4 | S2 | 28/12–29/12 |
 | CDL-15 | Task | Harness and meeting-investigation agent | CDL-4 | P0 | 3 | S2 | 30/12 |
 | CDL-16 | Story | US-01 Daily brief | CDL-4 | P0 | 2 | S2 | 31/12 |
 | CDL-17 | Task | Permission guardrails | CDL-5 | P0 | 2.5 | S2 | 31/12 |
@@ -98,7 +100,7 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-1 | Foundation | 7, 8 |
 | CDL-2 | Connectors and tools | 9, 10, 11 |
 | CDL-3 | Routing | 12, 14, 41, 45 |
-| CDL-4 | Execution patterns | 13, 15, 16, 19, 21, 22, 23, 31, 33, 37, 44, 47, 49; ideas: 48, 50 |
+| CDL-4 | Execution patterns | 13, 15, 16, 19, 21, 22, 23, 31, 33, 37, 44, 47, 49, 52; ideas: 48, 50 |
 | CDL-5 | Safety and grounding | 17, 18, 24, 29; ideas: 30, 39 |
 | CDL-6 | Evaluation and delivery | 20, 25, 26, 27, 28, 32, 34, 35, 36, 38, 40, 42, 43, 46 |
 
@@ -159,11 +161,11 @@ Depends on: CDL-12. Policy engine and workflow registry.
 - [x] ADR 0003 states the autonomy level of each pattern and why routing comes before an orchestrator (G4.8, G6.1)
 
 ### CDL-15 Harness and meeting-investigation agent
-Depends on: CDL-11, CDL-14, CDL-44, CDL-45. Bounded loop with budgets and stop conditions. Extends the run budget of CDL-45.
+Depends on: CDL-11, CDL-14, CDL-44, CDL-45, CDL-52. Bounded loop with budgets and stop conditions. Extends the run budget of CDL-45.
 - [ ] Turn, time, token and repeated-call limits are enforced
 - [ ] One investigation runs end to end with a trace
 - [ ] A question that needs a search and then a whole email, such as "What is my account name in the email from the shop?", is answered with its source; when no email holds the answer, the reply says so without a guess
-- [ ] A question about the user's own data that names no source, such as "What is my account name at the shop?", gets one question back that names the sources to choose from (email or calendar), in the language of the user; after the answer "email", the first question goes on without being typed again; new routing cases cover this, and no routing case that passed before fails
+- [ ] After "What is my latest email?", the question "What does that email say?" opens that same email without a new search and is answered with its source
 - [ ] `gmail_get_message` returns more than the first 500 characters of an email, up to a limit that the spec sets, and the result says when the text was cut
 - [ ] Every stop reason and all six loop exits have a test, including A→B→A and hand-over to the user (G4.1, G4.9)
 - [ ] One shared budget covers time, steps, tokens, cost and branches (G6.2)
@@ -186,9 +188,9 @@ Depends on: CDL-15. `ALLOW`/`ASK`/`DENY` matrix, pre-tool hook, audit, completio
 - [x] The threat model explains the lethal trifecta (private data, untrusted content, a way to send data out), which leg is cut and what risk remains; tests prove that no tool can send
 
 ### CDL-18 Grounding and source inspection
-Depends on: CDL-16. Evidence IDs, citation validator, abstention states.
-- [ ] Unknown or unauthorized citation IDs are rejected
-- [ ] A source's metadata and excerpt can be opened
+Depends on: CDL-16. Evidence IDs and the check of cited sources come with CDL-52, CDL-15 and CDL-17; this adds opening a source and quotes. The excerpt is not saved, so it is read again from Google.
+- [ ] Opening an unknown source, or a source of another user, is refused
+- [ ] A source's metadata and excerpt can be opened; when the source is gone, the page says so
 - [ ] Quotes are extracted before the answer, and abstentions are counted (G1.8, G4.12)
 
 ### CDL-19 US-02 Email priority
@@ -286,13 +288,14 @@ Depends on: CDL-10, CDL-16, CDL-24. A step in the Daily Brief: an email that ann
 - [ ] A list of the documents gives title, version, date and origin
 
 ### CDL-31 Checkpoints, resume and context budget
-Depends on: CDL-15. A stopped run continues from its last finished step.
-- [ ] Each step is saved under a unique run and step key; a finished step returns its saved result without calling the model again (G3.6, G4.14)
+Depends on: CDL-15. A stopped run continues from its last finished step. The record of a step that changed something stays after the run has ended, because CDL-24 and CDL-29 need its key.
+- [ ] Each step is saved under a unique run and step key; the model is not called again for a finished step; a finished read saves only its values and IDs, and its content is read again from Google (G3.6, G4.14)
 - [ ] Plan and progress are also written to a file that a new context can continue from (G4.2)
 - [ ] The plan is typed, each step has a `done_when` checked by code, and a failed step leads to a new plan (G4.11)
 - [ ] Planning cannot call tools that write (G4.4)
 - [ ] Old tool results are dropped and context is compacted at a configurable 70–80%; token counts before and after, and one compacted summary, are saved (G4.10)
 - [ ] A test stops the app midway, restarts it and finds no repeated side effect (G4.14)
+- [ ] In the chat, an interrupted question stays visible with a restart icon below it, also after the page is loaded again; the icon continues that run, and nothing continues without it
 
 ### CDL-32 Brief scoring and one revision
 Depends on: CDL-16, CDL-18. The brief is checked by code, scored by a separate prompt or model, and revised at most once.
@@ -407,7 +410,7 @@ Depends on: CDL-16, CDL-35. Targets, alerts and samples for a locally run app. D
 - [ ] A readiness review lists evaluation, targets, monitoring, runbook, off switch, pinned model and security review as `PASS`, `FAIL` or `NOT EVALUATED`, each with evidence
 
 ### CDL-47 US-13 Urgent email at once, the rest every hour
-Depends on: CDL-19. The app writes in the chat first instead of waiting for a request. A fixed workflow started by a timer, not an agent. Every 5 minutes it reads new email; nothing new means no model call. Both intervals are settings. Uses the priorities that exist: `high` is reported at once, `normal` is described in the hourly message, `low` is only counted. Several urgent emails of one check share one message. See [Email watch](03-architecture.md#email-watch-cdl-47) and the [data model](04-data-model.md).
+Depends on: CDL-19. The app writes in the chat first instead of waiting for a request. A fixed workflow started by a timer, not an agent. Every 5 minutes it reads new email; nothing new means no model call. Both intervals are settings. Uses the priorities that exist: `high` is reported at once, `normal` is described in the hourly message, `low` is only counted. Several urgent emails of one check share one message. A message goes into the latest conversation of the user, or starts one. See [Email watch](03-architecture.md#email-watch-cdl-47) and the [data model](04-data-model.md).
 - [ ] Urgent email is reported in the chat at the next check, the rest in one message per hour; without new email there is no message
 - [ ] Each message names its source emails; an email that was deleted or moved to the trash before the report is left out
 - [ ] No email is reported twice, also after a restart
@@ -425,7 +428,7 @@ Depends on: CDL-19. The app writes in the chat first instead of waiting for a re
 - [ ] The app never changes an event or a task; items moved to tomorrow appear in the next morning's brief
 
 ### CDL-49 US-15 Reply to a message from the app
-Depends on: CDL-47. Today only a question from the app can be answered. This adds the messages of CDL-47.
+Depends on: CDL-47, CDL-52. With CDL-52 the next request knows the replies before it. This adds the messages of CDL-47.
 - [ ] The next request can answer a message that the app started; the model gets that message as context, marked as untrusted data
 - [ ] A question about an email reads it from Gmail again; if it is gone, the app says so
 - [ ] A message of another user cannot be answered; routing, permissions and approval stay the same
@@ -447,3 +450,11 @@ Depends on: CDL-47. Today only a question from the app can be answered. This add
 - [ ] The event is created only after the user presses Create on its exact details; a clash is a warning and the user may still create; Skip creates nothing
 - [ ] An unclear date or time is asked, not guessed; a missing end time is proposed as 60 minutes and marked as a default
 - [ ] An email that demands an event still only leads to the question; its text can start no tool call other than this one read of the calendar
+
+### CDL-52 US-18 Conversation and follow-up questions
+Depends on: CDL-14, CDL-42, CDL-44. Code receives each message and loads the conversation before the model is asked ([ADR 0010](adr/0010-conversation-first.md)). Opening an email again to read its text belongs to CDL-15.
+- [x] A conversation is still there after the page is loaded again or the backend restarts, and a button starts a new one
+- [x] After "What is my latest email?", "Who sent it?" is answered from the conversation without a call to Google, and "Is there a newer one?" reads Gmail again; code makes this choice and records the reason
+- [x] A new question that has nothing to do with the reply before it is answered without the earlier exchanges; when it is not clear which email or event is meant, the app asks
+- [x] A question about the user's own data that names no source, such as "What is my account name at the shop?", gets one question back that names the sources to choose from (email or calendar), in the language of the user; after the answer "email", the first question goes on without being typed again; new routing cases cover this, and no routing case that passed before fails
+- [x] "My latest email" means the latest one received; sent email is searched only when the question asks for it, also in the direct lookup

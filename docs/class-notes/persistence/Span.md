@@ -21,7 +21,7 @@
 |---|---|
 | `getSanitizedArgs()` | Chi tiết không có nội dung riêng tư |
 | `getOutcome()`, `getErrorCode()` | Kết quả của bước |
-| `getDecision()` | Quyết định quyền; hiện luôn `null` |
+| `getDecision()` | Quyết định quyền của một span `TOOL`; các span khác là `null` |
 
 ### Example (Ví dụ)
 
@@ -37,7 +37,7 @@ Các span của "What is my latest email":
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: JPA, kiểu JSON của Hibernate.
-- Called by: `ModelCallRecorder` (`MODEL_CALL`), `SkillSession` (`SKILL`).
+- Called by: `ModelCallRecorder` (`MODEL_CALL`), `AuditTrail` (`TOOL`, `AGENT`), `SkillSession` (`SKILL`).
 - Collaborates with: `SpanRepository`, `Run`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

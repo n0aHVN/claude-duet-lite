@@ -16,6 +16,7 @@ Levels: L0 the person does the work, L1 code decides the path, L2 an agent choos
 | Pattern | Level | Who decides the next step |
 |---|---|---|
 | Question to the user (`CLARIFY`), refusal (`DENY`) | L0 | The user |
+| Answer from the conversation ([ADR 0010](0010-conversation-first.md)) | L1 | Code: no read |
 | Direct tool | L1 | Code: one read |
 | Workflow, such as the daily brief | L1 | Code: fixed stages |
 | Single agent, such as a meeting investigation | L2 | The agent, inside the limits and permissions set by code |
