@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class WorkflowRegistry {
 
-	/** {@code skill} names the written procedure that the workflow follows. */
+	/** {@code skill} names the written procedure that the workflow follows, as far as its capabilities go. */
 	public record Workflow(String name, String description, Set<Capability> capabilities, String skill) {
 	}
 
@@ -19,7 +19,10 @@ public class WorkflowRegistry {
 	public WorkflowRegistry() {
 		this(List.of(new Workflow("daily-brief",
 				"summary of the user's day from today's events and recent emails, with conflicts and next actions",
-				Set.of(Capability.GMAIL, Capability.CALENDAR), "morning-brief")));
+				Set.of(Capability.GMAIL, Capability.CALENDAR), "morning-brief"),
+				new Workflow("urgent-emails",
+						"which recent emails are urgent, important or need the user, ranked with a reason; not for one certain email",
+						Set.of(Capability.GMAIL), "morning-brief")));
 	}
 
 	WorkflowRegistry(List<Workflow> workflows) {

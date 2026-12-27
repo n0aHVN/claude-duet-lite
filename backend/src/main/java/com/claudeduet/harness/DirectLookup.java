@@ -5,22 +5,28 @@ import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
+import com.claudeduet.common.UserClock;
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ConnectorException.Code;
 import com.claudeduet.connectors.SourceType;
 import com.claudeduet.connectors.calendar.CalendarRange;
 import com.claudeduet.connectors.gmail.GmailQuery;
+import com.claudeduet.connectors.gmail.GmailQuery.Mailbox;
+import com.claudeduet.grounding.CompletionCheck;
+import com.claudeduet.grounding.CompletionCheck.Claim;
+import com.claudeduet.grounding.CompletionCheck.Found;
+import com.claudeduet.grounding.CompletionCheck.Verdict;
+import com.claudeduet.grounding.EntryAnswerer;
+import com.claudeduet.grounding.EntryAnswerer.Answer;
 import com.claudeduet.grounding.FoundEntries;
 import com.claudeduet.llm.CheckedCall;
 import com.claudeduet.llm.ModelCallListener;
@@ -48,43 +54,16 @@ import tools.jackson.databind.annotation.JsonNaming;
 @Component
 public class DirectLookup {
 
-	static final String ANSWERED = "ANSWERED";
-
-	static final String NOT_FOUND = "NOT_FOUND";
-
-	static final String RETRIEVAL_FAILED = "RETRIEVAL_FAILED";
-
-	static final String INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE";
-
-	static final String INVALID_ARGUMENTS = "INVALID_ARGUMENTS";
-
 	private static final String NONE = "none";
 
 	/** The most that the tools return. A smaller number was the wish of the user. */
 	private static final int MAX_RESULTS = 20;
 
-	private static final int MAX_ANSWER = 2000;
-
-	private static final DateTimeFormatter NOW = DateTimeFormatter.ofPattern("EEEE yyyy-MM-dd'T'HH:mm:ssxxx '('VV')'",
-			Locale.ENGLISH);
-
 	private static final DateTimeFormatter MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-	/** How the run ends, and what the user reads. */
-	public record Outcome(Status status, String stopReason, String reply) {
-	}
-
 	@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-	record Values(String keywords, String sender, String from, String to, boolean unreadOnly, int maxResults) {
-	}
-
-	@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-	record Answer(String status, String answer, List<String> sourceIds) {
-
-		boolean found() {
-			return status.equals("answered");
-		}
-
+	record Values(String keywords, String sender, String mailbox, String from, String to, boolean unreadOnly,
+			int maxResults) {
 	}
 
 	/** Arguments that the tool accepts, and the period in words. */
@@ -93,7 +72,7 @@ public class DirectLookup {
 
 	private final CheckedCall<Values> values;
 
-	private final CheckedCall<Answer> answers;
+	private final EntryAnswerer answerer;
 
 	private final ToolExecutor tools;
 
@@ -109,24 +88,19 @@ public class DirectLookup {
 	@Autowired
 	public DirectLookup(ModelClient model, ToolExecutor tools, ToolDefinitions definitions, ModelCallRecorder recorder,
 			@Value("${app.mcp.timeout}") Duration longestRead, @Value("${app.time-zone}") String zone) {
-		this(model, tools, definitions, recorder, longestRead,
-				Clock.system(zone.isBlank() ? ZoneId.systemDefault() : ZoneId.of(zone)));
+		this(model, tools, definitions, recorder, longestRead, UserClock.of(zone));
 	}
 
 	DirectLookup(ModelClient model, ToolExecutor tools, ToolDefinitions definitions, ModelCallRecorder recorder,
 			Duration longestRead, Clock clock) {
-		this.values = call(model, "lookup-arguments", Values.class);
-		this.answers = call(model, "lookup-answer", Answer.class);
+		PromptTemplate template = PromptTemplate.load("lookup-arguments", "v2");
+		this.values = new CheckedCall<>(model, template, new OutputValidator<>(template.schema(), Values.class));
+		this.answerer = new EntryAnswerer(model);
 		this.tools = tools;
 		this.definitions = definitions;
 		this.recorder = recorder;
 		this.longestRead = longestRead;
 		this.clock = clock;
-	}
-
-	private static <T> CheckedCall<T> call(ModelClient model, String prompt, Class<T> type) {
-		PromptTemplate template = PromptTemplate.load(prompt, "v1");
-		return new CheckedCall<>(model, template, new OutputValidator<>(template.schema(), type));
 	}
 
 	/**
@@ -135,13 +109,13 @@ public class DirectLookup {
 	 */
 	public Outcome run(UUID runId, SourceType source, String request, String earlierMessages, RunBudget budget) {
 		ModelCallListener listener = recorder.forRun(runId);
-		Instant now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
-		Map<String, String> context = Map.of("now", NOW.format(now.atZone(clock.getZone())), "source",
+		Instant now = budget.now(clock).truncatedTo(ChronoUnit.SECONDS);
+		Map<String, String> context = Map.of("now", UserClock.describe(now, clock.getZone()), "source",
 				source.name().toLowerCase(Locale.ROOT), "earlier_messages", earlierMessages, "request", request);
 
 		Values proposed = values.run(context, answer -> check(source, answer, now), listener, budget).value();
 		if (proposed == null) {
-			return new Outcome(Status.FAILED, INVALID_ARGUMENTS,
+			return new Outcome(Status.FAILED, Outcome.INVALID_ARGUMENTS,
 					"I could not turn this into a search. Please name a period, a person or a subject.");
 		}
 		Search search = search(source, proposed, now);
@@ -150,27 +124,33 @@ public class DirectLookup {
 		}
 		ToolResult result = tools.call(runId, tool(source), search.arguments());
 		if (result.error()) {
-			return new Outcome(Status.FAILED, RETRIEVAL_FAILED,
+			return new Outcome(Status.FAILED, Outcome.RETRIEVAL_FAILED,
 					result.content().path("message").asString() + ". I did not guess an answer.");
 		}
 		FoundEntries entries = FoundEntries.of(result.content(), clock.getZone());
 		if (entries.size() == 0) {
-			return new Outcome(Status.COMPLETED, NOT_FOUND, "I found no "
+			Verdict nothing = CompletionCheck.decide(Claim.NOT_FOUND, read(source, 0));
+			return new Outcome(nothing.status(), nothing.stopReason(), "I found no "
 					+ ((source == SourceType.GMAIL) ? "matching email " : "event ") + search.period() + ".");
 		}
 
-		Map<String, String> data = new LinkedHashMap<>(context);
-		data.put("period", search.period());
-		data.put("entries", entries.forModel());
-		Answer answer = answers.run(data, given -> check(given, entries), listener, budget).value();
-		if (answer == null) {
-			return new Outcome(Status.FAILED, INSUFFICIENT_EVIDENCE, "I read " + count(source, entries) + " "
+		Answer answer = answerer.answer(context, search.period(), entries, listener, budget);
+		Verdict verdict = CompletionCheck.decide((answer == null) ? Claim.NONE : answer.claim(),
+				read(source, (answer == null) ? 0 : answer.proven(entries)));
+		if (verdict.status() == Status.FAILED) {
+			return new Outcome(verdict.status(), verdict.stopReason(), "I read " + count(source, entries) + " "
 					+ search.period() + ", but could not give an answer that I can prove from them.");
 		}
 		String note = (entries.moreAvailable() && proposed.maxResults() == MAX_RESULTS)
 				? "\nOnly the first " + entries.size() + " entries were read; there are more." : "";
-		return answer.found() ? new Outcome(Status.COMPLETED, ANSWERED, answer.answer().strip() + sources(answer, entries) + note)
-				: new Outcome(Status.COMPLETED, NOT_FOUND, notInEntries(source, entries, search) + note);
+		return answer.found()
+				? new Outcome(verdict.status(), verdict.stopReason(), answer.text() + note, answer.evidence(runId, entries))
+				: new Outcome(verdict.status(), verdict.stopReason(), notInEntries(source, entries, search) + note);
+	}
+
+	/** One read of one source that succeeded. */
+	private static Found read(SourceType source, int proven) {
+		return new Found(1, Set.of(source), Set.of(), proven, false);
 	}
 
 	private static String tool(SourceType source) {
@@ -196,10 +176,11 @@ public class DirectLookup {
 		Instant from = time(source, "from", proposed.from());
 		Instant to = time(source, "to", proposed.to());
 		if (source == SourceType.GMAIL) {
-			GmailQuery query = GmailQuery.of(given(proposed.keywords()), given(proposed.sender()), from, to,
-					proposed.unreadOnly(), now);
+			GmailQuery query = GmailQuery.of(given(proposed.keywords()), given(proposed.sender()),
+					Mailbox.of(proposed.mailbox()), from, to, proposed.unreadOnly(), now);
 			put(arguments, "keywords", query.keywords());
 			put(arguments, "sender", query.sender());
+			arguments.put("mailbox", query.mailbox().id());
 			put(arguments, "unread_only", query.unreadOnly() ? true : null);
 			from = query.from();
 			to = query.to();
@@ -245,37 +226,6 @@ public class DirectLookup {
 
 	private String minute(Instant time) {
 		return MINUTE.format(time.atZone(clock.getZone()));
-	}
-
-	private static List<String> check(Answer answer, FoundEntries entries) {
-		List<String> errors = new ArrayList<>();
-		if (!answer.found()) {
-			if (!answer.sourceIds().isEmpty() || given(answer.answer()) != null) {
-				errors.add("status is not_found, so answer must be none and source_ids empty");
-			}
-			return errors;
-		}
-		if (answer.answer().isBlank() || given(answer.answer()) == null) {
-			errors.add("answer must hold the answer when status is answered");
-		}
-		if (answer.answer().length() > MAX_ANSWER) {
-			errors.add("answer is longer than " + MAX_ANSWER + " characters");
-		}
-		if (answer.sourceIds().isEmpty()) {
-			errors.add("source_ids is empty; name the entries that the answer uses, or use not_found");
-		}
-		if (!entries.ids().containsAll(answer.sourceIds())) {
-			errors.add("source_ids names an entry that was not given");
-		}
-		return errors;
-	}
-
-	private static String sources(Answer answer, FoundEntries entries) {
-		return answer.sourceIds()
-			.stream()
-			.distinct()
-			.map(id -> "\n- " + entries.sourceLine(id))
-			.collect(Collectors.joining("", "\n\nSources:", ""));
 	}
 
 	private static String notInEntries(SourceType source, FoundEntries entries, Search search) {

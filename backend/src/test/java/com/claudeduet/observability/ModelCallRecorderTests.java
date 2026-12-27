@@ -11,6 +11,11 @@ import java.util.stream.IntStream;
 
 import com.claudeduet.llm.Email;
 import com.claudeduet.llm.EmailAnalyzer;
+import com.claudeduet.llm.ModelCallListener.ModelCall;
+import com.claudeduet.llm.ModelCallListener.Status;
+import com.claudeduet.llm.ModelClient.StopReason;
+import com.claudeduet.llm.ModelClient.ToolCall;
+import com.claudeduet.llm.PromptTemplate;
 import com.claudeduet.llm.ModelClient.Reply;
 import com.claudeduet.llm.ModelException;
 import com.claudeduet.llm.ModelException.Reason;
@@ -102,15 +107,29 @@ class ModelCallRecorderTests extends IntegrationTest {
 		assertThat(span.getDurationMs()).isNotNegative();
 		assertThat(span.getSanitizedArgs())
 			.containsOnlyKeys("prompt_version", "prompt_sha256", "model", "try", "input_tokens", "output_tokens",
-					"cost_usd")
+					"stop_reason", "cost_usd")
 			.containsEntry("prompt_version", "v1")
 			.containsEntry("try", 1)
 			.containsEntry("model", "test/model-2026")
 			.containsEntry("input_tokens", 100)
-			.containsEntry("output_tokens", 20);
+			.containsEntry("output_tokens", 20)
+			.containsEntry("stop_reason", "STOP");
 		assertThat((String) span.getSanitizedArgs().get("prompt_sha256")).hasSize(64);
 		assertThat(run().getTokens()).isEqualTo(120);
 		assertThat(run().getCost()).isEqualByComparingTo("0.0004");
+	}
+
+	@Test
+	void recordsTheStepOfAnAgentAndWhyTheModelStopped() {
+		PromptTemplate prompt = PromptTemplate.load("agent-step", "v1");
+		Reply reads = new Reply("Secret text", "test/model-2026", 100, 20, null, StopReason.TOOL_CALLS,
+				List.of(new ToolCall("call_1", "gmail_search_messages", "{\"sender\":\"Secret name\"}")));
+
+		recorder.forRun(runId).onCall(new ModelCall(prompt, "test/model", reads, Status.VALID, null, 5, 1, 3));
+
+		Span span = spans.findByRunIdOrderByCreatedAt(runId).getFirst();
+		assertThat(span.getSanitizedArgs()).containsEntry("step", 3).containsEntry("stop_reason", "TOOL_CALLS");
+		assertThat(span.getSanitizedArgs().toString()).doesNotContain("Secret");
 	}
 
 	@Test

@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.claudeduet.llm.ModelException;
 import com.claudeduet.observability.ModelCallRecorder;
+import com.claudeduet.llm.RunBudgets;
 import com.claudeduet.persistence.AppUser;
 import com.claudeduet.persistence.AppUserRepository;
 import com.claudeduet.persistence.Run;
@@ -47,6 +48,7 @@ class SkillSessionTests extends IntegrationTest {
 
 	@BeforeEach
 	void createRun() {
+		model.skill = null;
 		AppUser user = users.save(new AppUser("a", "anna@example.com"));
 		runId = runs.save(new Run(user.getId(), "Secret request")).getId();
 	}
@@ -72,10 +74,11 @@ class SkillSessionTests extends IntegrationTest {
 		assertThat(records()).extracting(Span::getName, Span::getOutcome, Span::getSanitizedArgs)
 			.containsExactly(
 					tuple("catalog", "DISCOVERED",
-							Map.of("skills", List.of(Map.of("name", "morning-brief", "version", "1")))),
+							Map.of("skills", List.of(Map.of("name", "meeting-investigation", "version", "2"),
+									Map.of("name", "morning-brief", "version", "2")))),
 					tuple("morning-brief", "SELECTED", Map.of("selected_by", "WORKFLOW", "workflow", "daily-brief")),
 					tuple("morning-brief", "LOADED",
-							Map.of("version", "1", "lines", main.lines(), "characters", main.content().length())),
+							Map.of("version", "2", "lines", main.lines(), "characters", main.content().length())),
 					tuple("morning-brief", "RESOURCE_READ", Map.of("file", RUBRIC, "lines", rubric.lines(),
 							"characters", rubric.content().length())));
 	}
@@ -85,7 +88,7 @@ class SkillSessionTests extends IntegrationTest {
 		model.answer("{\"skill\":\"none\"}");
 		SkillSession session = start();
 
-		assertThat(session.selectForRequest("Secret question")).isEmpty();
+		assertThat(session.selectForRequest("Secret question", RunBudgets.defaults())).isEmpty();
 
 		assertThatIllegalStateException().isThrownBy(session::load);
 		assertThatIllegalStateException().isThrownBy(() -> session.read(RUBRIC));
@@ -100,7 +103,7 @@ class SkillSessionTests extends IntegrationTest {
 		model.answer("{\"skill\":\"morning-brief\"}");
 		SkillSession session = start();
 
-		assertThat(session.selectForRequest("Secret question").orElseThrow().name()).isEqualTo("morning-brief");
+		assertThat(session.selectForRequest("Secret question", RunBudgets.defaults()).orElseThrow().name()).isEqualTo("morning-brief");
 		assertThat(session.load().content()).isNotBlank();
 	}
 
@@ -110,7 +113,7 @@ class SkillSessionTests extends IntegrationTest {
 		SkillSession session = start();
 
 		assertThatExceptionOfType(InvalidSkillChoiceException.class)
-			.isThrownBy(() -> session.selectForRequest("Secret question"));
+			.isThrownBy(() -> session.selectForRequest("Secret question", RunBudgets.defaults()));
 
 		assertThatIllegalStateException().isThrownBy(session::load);
 		assertThat(records()).extracting(Span::getOutcome, Span::getErrorCode)
@@ -123,7 +126,7 @@ class SkillSessionTests extends IntegrationTest {
 		SkillSession session = start();
 
 		assertThatExceptionOfType(ModelException.class)
-			.isThrownBy(() -> session.selectForRequest("Secret question"));
+			.isThrownBy(() -> session.selectForRequest("Secret question", RunBudgets.defaults()));
 
 		assertThatIllegalStateException().isThrownBy(session::load);
 		assertThat(records().getLast().getOutcome()).isEqualTo("FAILED");
@@ -154,7 +157,7 @@ class SkillSessionTests extends IntegrationTest {
 		assertThatIllegalStateException().isThrownBy(() -> session.read(RUBRIC));
 		assertThatIllegalStateException()
 			.isThrownBy(() -> session.selectForWorkflow("daily-brief", "morning-brief"));
-		assertThatIllegalStateException().isThrownBy(() -> session.selectForRequest("Secret question"));
+		assertThatIllegalStateException().isThrownBy(() -> session.selectForRequest("Secret question", RunBudgets.defaults()));
 
 		assertThat(records()).extracting(Span::getOutcome).containsExactly("DISCOVERED", "SELECTED");
 	}
@@ -163,7 +166,7 @@ class SkillSessionTests extends IntegrationTest {
 	void recordsNoTextAndNoPermission() {
 		model.answer("{\"skill\":\"morning-brief\"}");
 		SkillSession session = start();
-		session.selectForRequest("Secret question");
+		session.selectForRequest("Secret question", RunBudgets.defaults());
 		session.load();
 		session.read(RUBRIC);
 		session.read("Secret file");

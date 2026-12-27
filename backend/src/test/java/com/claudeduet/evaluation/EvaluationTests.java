@@ -35,7 +35,7 @@ class EvaluationTests {
 			{"status":"not_found","answer":"unknown","source_ids":[],"missing_sources":[]}""";
 
 	private static final String BRIEF = """
-			{"intent":"DAILY_BRIEF","required_capabilities":["gmail","calendar"],"subtasks":[],
+			{"relation":"NEW","vague_reference":false,"refers_to":[],"details":[],"present_state":false,"source_clear":true,"intent":"DAILY_BRIEF","required_capabilities":["gmail","calendar"],"subtasks":[],
 			"known_workflow":"daily-brief","requires_dynamic_execution":false,"separate_requests":1,"question":"none",
 			"recommended_pattern":"WORKFLOW","confidence":0.97}""";
 

@@ -22,7 +22,9 @@ public class Span {
 
 	public enum Decision {
 
-		ALLOW, DENY
+		ALLOW,
+		/** Not run, because the user has to approve it first. */
+		ASK, DENY
 
 	}
 

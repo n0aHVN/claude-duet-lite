@@ -44,8 +44,8 @@ public class ToolDefinitions {
 	private final List<Definition> all = List.of(
 			new Definition(GMAIL_SEARCH, SourceType.GMAIL, GoogleConnectionService.GMAIL_SCOPE,
 					Set.of("keywords", "sender"),
-					"Searches the user's email, without Spam and Trash, newest first. Returns sender, subject, date and a"
-							+ " short preview. All arguments are optional and a message must match all that are given."
+					"Searches the user's received email, or other email with mailbox, never Spam and Trash, newest first."
+							+ " Returns sender, subject, date and a short preview. All arguments are optional and a message must match all that are given."
 							+ " Open a result with " + GMAIL_GET + " to read its text.",
 					"""
 							{"type": "object", "additionalProperties": false, "properties": {
@@ -53,6 +53,8 @@ public class ToolDefinitions {
 							  "description": "Words that the email contains, 1 to 200 characters. Plain text: Gmail's search operators do not work."},
 							"sender": {"type": "string", "minLength": 1, "maxLength": 254,
 							  "description": "Name or address of the sender, 1 to 254 characters."},
+							"mailbox": {"type": "string", "enum": ["received", "sent", "all"], "default": "received",
+							  "description": "Which email to search: received, sent (written by the user) or all. Default: received."},
 							"from": {"type": "string", "format": "date-time",
 							  "description": "Earliest time, ISO 8601 with an offset, such as 2026-12-24T08:00:00+07:00. Default: 7 days before the end."},
 							"to": {"type": "string", "format": "date-time",
@@ -62,7 +64,8 @@ public class ToolDefinitions {
 							"""
 							+ MAX_RESULTS + "}}"),
 			new Definition(GMAIL_GET, SourceType.GMAIL, GoogleConnectionService.GMAIL_SCOPE, Set.of("message_id"),
-					"Opens one email and returns sender, subject, date and the first 500 characters of its text.", """
+					"Opens one email and returns sender, subject, date and up to 10,000 characters of its text."
+							+ " truncated says whether the text goes on.", """
 							{"type": "object", "additionalProperties": false, "required": ["message_id"], "properties": {
 							"message_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$",
 							  "description": "The provider_id of a result of gmail_search_messages, without the part gmail: before it."}}}"""),

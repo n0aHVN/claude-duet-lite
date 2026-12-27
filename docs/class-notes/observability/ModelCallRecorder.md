@@ -38,18 +38,18 @@
 }
 ```
 
-Không có câu hỏi, prompt hay câu trả lời.
+Với agent, span có thêm `step` (bước thứ mấy) và `stop_reason` (vì sao model dừng). Không có câu hỏi, prompt hay câu trả lời.
 
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `SpanRepository`, `RunRepository`, `TransactionTemplate`.
-- Called by: `RunService` và `DirectLookup` lấy listener; `CheckedCall` gọi listener đó.
+- Called by: `RunService`, `DirectLookup` và `AgentLoop` lấy listener; `BudgetedCall` gọi listener đó.
 - Collaborates with: `ModelCallListener`, `PromptTemplate` (version và hash).
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 
 - Được gọi khi: ngay sau mỗi lần gọi model, kể cả lần lỗi.
-- Nhận dữ liệu từ: `CheckedCall`, dạng `ModelCall`.
+- Nhận dữ liệu từ: `BudgetedCall`, dạng `ModelCall`.
 - Trả dữ liệu cho: bảng `span` và `run`.
 
 ## 6. Important Notes

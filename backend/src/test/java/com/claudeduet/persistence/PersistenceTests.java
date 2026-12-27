@@ -1,5 +1,7 @@
 package com.claudeduet.persistence;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -28,6 +30,15 @@ class PersistenceTests extends IntegrationTest {
 
 	@Autowired
 	private RouteDecisionRepository routes;
+
+	@Autowired
+	private ConversationRepository conversations;
+
+	@Autowired
+	private EvidenceRepository evidence;
+
+	@Autowired
+	private KeptEmailRepository emails;
 
 	@Test
 	void databaseRefusesASecondConnection() {
@@ -60,7 +71,7 @@ class PersistenceTests extends IntegrationTest {
 		Run first = runs.save(new Run(anna.getId(), "Why was it moved?"));
 		routes.save(new RouteDecision(first.getId(), RoutePattern.SINGLE_AGENT, RoutePattern.CLARIFY, null, 0.5,
 				"Confidence 0.5 is below 0.7"));
-		Run second = runs.save(new Run(anna.getId(), "The Alpha one", first.getId()));
+		Run second = runs.save(new Run(anna.getId(), "The Alpha one", null, first.getId()));
 
 		runs.deleteById(first.getId());
 
@@ -78,6 +89,52 @@ class PersistenceTests extends IntegrationTest {
 	}
 
 	@Test
+	void deletingARunDeletesItsEvidence() {
+		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
+		Run run = runs.save(new Run(anna.getId(), "What is new?"));
+		Instant read = Instant.parse("2026-12-25T09:00:00Z");
+		evidence.saveAll(List.of(
+				Evidence.event(run.getId(), 2, "e1", read, "Trip", Instant.parse("2026-12-25T00:00:00Z"),
+						Instant.parse("2026-12-27T00:00:00Z"), true),
+				Evidence.email(run.getId(), 1, "m1", read, "Lan <lan@example.com>", null, read)));
+
+		List<Evidence> saved = evidence.findByKeyRunIdInOrderByKeyPosition(List.of(run.getId()));
+		assertThat(saved).extracting(Evidence::getSourceId).containsExactly("gmail:m1", "calendar:e1");
+		assertThat(saved.getFirst().getSubject()).isNull();
+		assertThat(saved.getFirst().getRetrievedAt()).isEqualTo(read);
+		assertThat(saved.getLast().getAllDay()).isTrue();
+
+		runs.deleteById(run.getId());
+
+		assertThat(count("evidence")).isZero();
+	}
+
+	@Test
+	void databaseRefusesEmailDetailsOnAnEvent() {
+		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
+		Run run = runs.save(new Run(anna.getId(), "What is new?"));
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> jdbc.update("""
+				INSERT INTO evidence (run_id, position, source_id, source_type, provider_id, retrieved_at, sender)
+				VALUES (?, 1, 'calendar:e1', 'CALENDAR', 'e1', now(), 'Lan')""", run.getId()));
+	}
+
+	@Test
+	void findsTheLatestConversationOfAUserOnly() {
+		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
+		AppUser ben = users.save(new AppUser("b", "ben@example.com"));
+		Conversation first = conversations.save(new Conversation(anna.getId()));
+		conversations.save(new Conversation(anna.getId()));
+		conversations.save(new Conversation(ben.getId()));
+		first.messageReceived();
+		conversations.save(first);
+
+		assertThat(conversations.findFirstByUserIdOrderByLastMessageAtDesc(anna.getId()).orElseThrow().getId())
+			.isEqualTo(first.getId());
+		assertThat(conversations.findByIdAndUserId(first.getId(), ben.getId())).isEmpty();
+	}
+
+	@Test
 	void aRunEndsOnlyOnce() {
 		Run run = new Run(null, "Prepare my brief");
 		run.end(Run.Status.COMPLETED, "DECLINED", "No");
@@ -85,6 +142,42 @@ class PersistenceTests extends IntegrationTest {
 		assertThat(run.getFinishedAt()).isNotNull();
 		assertThatExceptionOfType(IllegalStateException.class)
 			.isThrownBy(() -> run.end(Run.Status.FAILED, "MODEL_FAILED", "Other"));
+	}
+
+	@Test
+	void databaseRefusesTheSameEmailTwiceForOneUser() {
+		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
+		AppUser ben = users.save(new AppUser("b", "ben@example.com"));
+		emails.save(email(anna));
+		emails.save(email(ben));
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> emails.save(email(anna)));
+	}
+
+	@Test
+	void databaseRefusesTheSameStepTwiceInOneRunOnly() {
+		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
+		Run first = runs.save(new Run(anna.getId(), "What is new?"));
+		Run second = runs.save(new Run(anna.getId(), "What is new?"));
+		String insert = "INSERT INTO run_step (run_id, step_key, kind, status, created_at)"
+				+ " VALUES (?, 'create-event', 'CHANGE', 'STARTED', now())";
+		jdbc.update(insert, first.getId());
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> jdbc.update(insert, first.getId()));
+		assertThat(jdbc.update(insert, second.getId())).isEqualTo(1);
+	}
+
+	@Test
+	void databaseRefusesHalfARanking() {
+		emails.save(email(users.save(new AppUser("a", "anna@example.com"))));
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> jdbc.update("UPDATE email SET priority = 'HIGH'"));
+	}
+
+	private static KeptEmail email(AppUser user) {
+		return new KeptEmail(user.getId(), "m1", "t1", null, null, Instant.now(), new byte[] { 1 }, null, false);
 	}
 
 }

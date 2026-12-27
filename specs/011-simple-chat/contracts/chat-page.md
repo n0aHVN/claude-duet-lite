@@ -1,6 +1,7 @@
 # Contract: chat page
 
-The backend contract is unchanged: [starting a run](../../002-prompts-routing/contracts/rest-api.md).
+Changed by [spec 003](../../003-harness-agent/contracts/rest-api.md) (CDL-52): the page loads the latest conversation, sends
+`conversationId`, and has a button "New conversation" instead of "Ask something else". The rows below are up to date.
 
 ## `/chat`
 | Visitor | Shows |
@@ -17,6 +18,7 @@ The first matching row counts.
 | any | `CLARIFICATION_ASKED` | Question |
 | any | `DECLINED` | Declined |
 | any | `PATTERN_NOT_AVAILABLE` | Not available yet |
+| none, no reply yet | none | No reply |
 | `COMPLETED` | other | Done |
 | `PARTIAL` | any | Partly done |
 | `LIMIT_REACHED` | any | Limit reached |
@@ -31,6 +33,7 @@ The first matching row counts.
 | `SINGLE_AGENT` | Single agent |
 | `MULTI_AGENT` | Multi-agent |
 | `DIRECT_TOOL` | Direct lookup |
+| `ANSWER_FROM_CONTEXT` | From the conversation |
 | `CLARIFY` | Ask back |
 | `DENY` | Decline |
 | unknown | the pattern itself |
@@ -42,5 +45,5 @@ The first matching row counts.
 | `SIGNED_OUT` | No session, or `401` | Sign in again |
 | `NO_REPLY` | The connection ended or 150 seconds passed after the request was sent | It may still have been handled; send again only if needed |
 | `NOT_ACCEPTED` | `400` `INVALID_REQUEST` | The app did not accept the text; change it |
-| `QUESTION_CLOSED` | `400` `INVALID_PREVIOUS_RUN` | The question can no longer be answered; the next message is a new request |
+| `CONVERSATION_CLOSED` | `400` `INVALID_CONVERSATION` | The conversation can no longer be continued; the next message starts a new one |
 | `BACKEND_FAILED` | Any other answer | The app had an error; try again |

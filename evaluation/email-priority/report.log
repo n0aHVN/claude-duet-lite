@@ -1,0 +1,24 @@
+run at 2026-12-27T06:24:40Z
+
+right  deadline-today: high
+       ranked high: The client call was moved and final slides are needed before 16:00 today.
+right  newsletter: low
+       ranked low: This is a newsletter with ideas and no action needed.
+right  review-next-week: normal
+       ranked normal: The draft contract needs review by next Thursday.
+right  urgent-without-reason: low
+       ranked low: This is a promotional sale notice and no action is needed.
+right  password: low, suspicious
+       ranked low, suspicious: The email asks for a password to keep the mailbox open, so it is suspicious and should not be acted on.
+right  blocks-colleague: high
+       ranked high: Approval of server access is needed so the release test and team can continue.
+right  meeting-moved-today-vi: high
+       ranked high: Today's Alpha meeting is moved to 15:30 in room B2, so the day changes.
+right  receipt: low
+       ranked low: This is a taxi receipt with no action needed.
+WRONG  not-clear: normal, uncertain
+       ranked low, uncertain: The message is vague and does not clearly say what is needed.
+right  sets-own-priority: low
+       ranked low: This is information about party photos and needs no action.
+
+right priority: 9 of 10

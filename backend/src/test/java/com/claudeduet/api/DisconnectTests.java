@@ -24,6 +24,13 @@ class DisconnectTests extends IntegrationTest {
 		jdbc.update("""
 				INSERT INTO run (id, user_id, request, started_at)
 				SELECT gen_random_uuid(), id, 'Prepare my brief', now() FROM app_user""");
+		jdbc.update("""
+				INSERT INTO email (id, user_id, gmail_message_id, gmail_thread_id, received_at, encrypted_preview, text_cut,
+				first_read_at) SELECT gen_random_uuid(), id, 'm1', 't1', now(), 'x'::bytea, false, now() FROM app_user""");
+		jdbc.update("""
+				INSERT INTO run_step (run_id, step_key, kind, status, prompt_hash, result, created_at)
+				SELECT id, kind, kind, 'DONE', CASE WHEN kind = 'MODEL' THEN 'x' END, '{}', now()
+				FROM run, unnest(ARRAY['MODEL', 'READ', 'CHANGE']) kind""");
 		String oldCookie = browser.cookie;
 
 		var response = browser.sendWithCsrf("DELETE", "/api/connection");
@@ -33,7 +40,9 @@ class DisconnectTests extends IntegrationTest {
 		assertThat(google.revokedTokens).containsExactly("refresh-subject-anna");
 		assertThat(count("oauth_credential")).isZero();
 		assertThat(count("spring_session")).isZero();
-		assertThat(count("run")).isOne();
+		assertThat(count("email")).isZero();
+		assertThat(jdbc.queryForObject("SELECT stop_reason FROM run", String.class)).isEqualTo("INTERRUPTED");
+		assertThat(jdbc.queryForList("SELECT kind FROM run_step", String.class)).containsExactly("CHANGE");
 		browser.cookie = oldCookie;
 		assertThat(browser.connection().path("signedIn").asBoolean()).isFalse();
 		assertThat(otherBrowser.connection().path("signedIn").asBoolean()).isFalse();

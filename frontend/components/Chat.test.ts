@@ -10,8 +10,26 @@ describe("a reply", () => {
     const view = read("./Chat.tsx").split("function MessageView(")[1];
     assert.ok(view, "MessageView was renamed: check its replacement here");
     const elements = new Set([...view.matchAll(/<([A-Za-z][\w.]*)/g)].map((match) => match[1]));
-    assert.deepEqual([...elements].sort(), ["div", "p", "span"]);
+    assert.deepEqual([...elements].sort(), ["Sources", "div", "p", "span"]);
     assert.match(view, /<p className="[^"]*">\{message\.text\}<\/p>/);
+  });
+
+  test("can be continued after an interruption with an icon that has a text", () => {
+    const view = read("./Chat.tsx").split("function Interrupted(")[1].split("function MessageView(")[0];
+    assert.match(view, /<svg\s+aria-hidden="true"/);
+    assert.match(view, /<\/svg>\s+Continue\s+<\/button>/);
+  });
+
+  test("shows a source as text, with Gmail as the only link", () => {
+    const view = read("./Sources.tsx");
+    const elements = new Set([...view.split("function SourceItem(")[1].matchAll(/<([a-z][\w.]*)[\s>]/g)].map((match) => match[1]));
+    assert.deepEqual([...elements].sort(), ["a", "button", "div", "p"]);
+    assert.deepEqual(view.match(/href=\S+/g), ["href={view.gmailUrl}"]);
+  });
+
+  test("comes from the saved conversation after a reload", () => {
+    assert.match(read("../app/chat/page.tsx"), /<Chat [^>]*latest=\{latest\}/);
+    assert.match(read("./Chat.tsx"), /useReducer\(reduce, latest, openConversation\)/);
   });
 
   test("never becomes HTML", () => {

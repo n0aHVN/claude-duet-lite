@@ -31,7 +31,7 @@
 |---|---|
 | `{ "sender": "lan@example.com", "max_results": 3 }` | accepted |
 | `{ "max_results": 50 }` | `max_results is wrong: must have a maximum value of 20. How many results at most, 1 to 20.` |
-| `{ "folder": "x" }` | `There is an unknown argument. Allowed: keywords, sender, from, to, unread_only, max_results` |
+| `{ "folder": "x" }` | `There is an unknown argument. Allowed: keywords, sender, mailbox, from, to, unread_only, max_results` |
 | `{ "from": "today" }` | `from is not a time. Earliest time, ISO 8601 with an offset, such as …` |
 
 `find("gmail_send")` is empty, because no such tool exists.
@@ -39,7 +39,7 @@
 ## 4. Dependencies
 
 - Uses: the JSON schema validator, `ConnectorException`, `SourceType`.
-- Called by: `McpServerConfig`, `ToolExecutor`.
+- Called by: `McpServerConfig`, `ToolExecutor`. The agent gets the descriptions through the MCP server, in `AgentTools`.
 - Collaborates with: `GmailQuery` and `CalendarRange`, which check what a schema cannot say, such as the order of dates.
 
 ## 5. Position in Workflow

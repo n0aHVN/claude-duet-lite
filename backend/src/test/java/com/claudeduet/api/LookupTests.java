@@ -21,14 +21,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LookupTests extends IntegrationTest {
 
 	private static final String GMAIL = """
-			{"intent":"LOOKUP","required_capabilities":["gmail"],"subtasks":[],"known_workflow":"none",
+			{"relation":"NEW","vague_reference":false,"refers_to":[],"details":[],"present_state":false,"source_clear":true,"intent":"LOOKUP","required_capabilities":["gmail"],"subtasks":[],"known_workflow":"none",
 			"requires_dynamic_execution":false,"separate_requests":1,"question":"none",
 			"recommended_pattern":"DIRECT_TOOL","confidence":0.95}""";
 
 	private static final String CALENDAR = GMAIL.replace("gmail", "calendar");
 
 	private static final String LATEST = """
-			{"keywords":"none","sender":"none","from":"none","to":"none","unread_only":false,"max_results":1}""";
+			{"keywords":"none","sender":"none","from":"none","to":"none","mailbox":"received","unread_only":false,"max_results":1}""";
 
 	private static final String TODAY = LATEST.replace("\"from\":\"none\",\"to\":\"none\"",
 			"\"from\":\"2026-12-25T00:00:00+07:00\",\"to\":\"2026-12-26T00:00:00+07:00\"")
@@ -38,10 +38,10 @@ class LookupTests extends IntegrationTest {
 		return "{\"status\":\"answered\",\"answer\":\"" + text + "\",\"source_ids\":[\"" + id + "\"]}";
 	}
 
-	private JsonNode start(String request, String previousRunId) {
+	private JsonNode start(String request, String conversationId) {
 		Map<String, Object> body = new HashMap<>();
 		body.put("request", request);
-		body.put("previousRunId", previousRunId);
+		body.put("conversationId", conversationId);
 		var response = browser.postJson("/api/runs", JsonMapper.shared().writeValueAsString(body));
 		assertThat(response.statusCode()).isEqualTo(200);
 		return JsonMapper.shared().readTree(response.body());
@@ -77,10 +77,30 @@ class LookupTests extends IntegrationTest {
 
 		assertEnded(run, "COMPLETED", "ANSWERED");
 		assertThat(run.path("reply").asString())
-			.startsWith("It is about the budget.\n\nSources:\n- Email from Lan <lan@example.com>, \"Budget\", ");
+			.isEqualTo("It is about the budget.");
+		assertThat(run.at("/sources/0/line").asString()).startsWith("Email from Lan <lan@example.com>, \"Budget\", ")
+			.doesNotContain("(read ");
 		assertThat(model.requests).hasSize(3);
 		assertThat(toolCalls()).isEqualTo(1);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM span WHERE type = 'MODEL_CALL'", Integer.class)).isEqualTo(3);
+	}
+
+	@Test
+	void savesTheNamedSourcesInTheirOrderButNoText() {
+		email("m1", "Budget");
+		email("m2", "Plan");
+		email("m3", "Not named");
+
+		ask(GMAIL, LATEST.replace("\"max_results\":1", "\"max_results\":3"),
+				answer("Plan and budget.", "gmail:m2").replace("[\"gmail:m2\"]", "[\"gmail:m2\",\"gmail:m1\",\"gmail:m2\"]"));
+
+		assertThat(jdbc.queryForList("SELECT position || ' ' || source_id || ' ' || subject FROM evidence ORDER BY position",
+				String.class)).containsExactly("1 gmail:m2 Plan", "2 gmail:m1 Budget");
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM evidence WHERE sent_at = to_timestamp(1798000200)"
+				// The database can run on another clock
+				+ " AND retrieved_at BETWEEN now() - interval '1 minute' AND now() + interval '1 minute'", Integer.class)).isEqualTo(2);
+		assertThat(jdbc.queryForList("SELECT e::text FROM evidence e", String.class))
+			.noneMatch(row -> row.contains("Quokka"));
 	}
 
 	@Test
@@ -91,7 +111,7 @@ class LookupTests extends IntegrationTest {
 		JsonNode run = ask(CALENDAR, TODAY, answer("Alpha, 10:00", "calendar:e1"));
 
 		assertEnded(run, "COMPLETED", "ANSWERED");
-		assertThat(run.path("reply").asString()).endsWith("- Event \"Alpha\", 2026-12-25 10:00");
+		assertThat(run.at("/sources/0/line").asString()).isEqualTo("Event \"Alpha\", 2026-12-25 10:00");
 		assertThat(google.reads).singleElement()
 			.satisfies(read -> assertThat(read.getQuery()).contains("timeMin=2026-12-24T17:00", "timeMax=2026-12-25T17:00"));
 	}
@@ -100,8 +120,8 @@ class LookupTests extends IntegrationTest {
 	void usesTheWholeConversation() {
 		email("m1", "Budget");
 		String unclear = GMAIL.replace("0.95", "0.4").replace("\"question\":\"none\"", "\"question\":\"From whom?\"");
-		String question = ask(unclear).path("id").asString();
-		model.answer(GMAIL, LATEST, answer("Budget", "gmail:m1"));
+		String question = ask(unclear).path("conversationId").asString();
+		model.answer(GMAIL.replace("\"NEW\"", "\"ANSWER\""), LATEST, answer("Budget", "gmail:m1"));
 
 		assertEnded(start("Lan", question), "COMPLETED", "ANSWERED");
 		assertThat(model.prompt(2)).contains("User: Zebra question", "Assistant: From whom?");

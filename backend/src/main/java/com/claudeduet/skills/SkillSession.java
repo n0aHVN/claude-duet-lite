@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.claudeduet.llm.ModelCallListener;
+import com.claudeduet.llm.RunBudget;
 import com.claudeduet.persistence.Span;
 import com.claudeduet.persistence.SpanRepository;
 import com.claudeduet.skills.Skill.Text;
@@ -64,9 +65,9 @@ public class SkillSession {
 	 * @throws InvalidSkillChoiceException if the answer and its correction were invalid
 	 * @throws com.claudeduet.llm.ModelException if the model gave no usable answer
 	 */
-	public Optional<Skill> selectForRequest(String request) {
+	public Optional<Skill> selectForRequest(String request, RunBudget budget) {
 		requireNotChosen();
-		Choice choice = selector.select(request, listener).value();
+		Choice choice = selector.select(request, listener, budget).value();
 		if (choice == null) {
 			throw new InvalidSkillChoiceException();
 		}
@@ -84,6 +85,11 @@ public class SkillSession {
 		record(selected.name(), "LOADED", null, Map.of("version", selected.version(), "lines", text.lines(),
 				"characters", text.content().length()));
 		return text;
+	}
+
+	/** The extra files that the selected Skill links to. */
+	public List<String> linkedFiles() {
+		return library.linkedFiles(selected);
 	}
 
 	/** An extra file of the loaded Skill. Empty if the file does not belong to it. */

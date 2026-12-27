@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Khai báo workflow `daily-brief`: mô tả, khả năng cần dùng và Skill `morning-brief`.
+1. Khai báo hai workflow, `daily-brief` và `urgent-emails`: mô tả, khả năng cần dùng và Skill `morning-brief`.
 2. Tìm workflow theo tên.
 
 ## 3. Key Methods (Các phương thức quan trọng)
@@ -25,14 +25,15 @@
 
 ```text
 find("daily-brief") → Workflow[name=daily-brief, capabilities=[GMAIL, CALENDAR], skill=morning-brief, …]
+find("urgent-emails") → Workflow[name=urgent-emails, capabilities=[GMAIL], skill=morning-brief, …]
 find("send-mail")   → Optional.empty
 ```
 
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `Capability`.
-- Called by: `RequestAnalyzer`, `PolicyEngine`, `EvaluationTask`.
-- Collaborates with: `SkillLibrary`, qua tên Skill (chưa nối trong code).
+- Called by: `RequestAnalyzer`, `PolicyEngine`, `RunService`, `EvaluationTask`.
+- Collaborates with: `SkillLibrary`, qua tên Skill; `BriefWorkflow` chạy workflow.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 
@@ -44,7 +45,7 @@ find("send-mail")   → Optional.empty
 
 - Business rules: yêu cầu hoặc câu trả lời của model không thể thêm workflow.
 - Design patterns: Registry.
-- Things to be careful about: đăng ký ở đây chưa có nghĩa là chạy được; phần thực thi workflow chưa được viết. Constructor nhận danh sách là dành cho test.
+- Things to be careful about: thêm workflow thì phải thêm tên vào schema của prompt `request-analysis`, bằng một phiên bản mới. `urgent-emails` không có lịch, nên chỉ theo phần email của Skill. Constructor nhận danh sách là dành cho test.
 
 ## 7. My Understanding
 

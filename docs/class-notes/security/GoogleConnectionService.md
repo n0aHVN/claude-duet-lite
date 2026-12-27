@@ -14,7 +14,7 @@
 1. Lưu một lần đăng nhập, với refresh token đã mã hóa.
 2. Giữ luật chỉ một tài khoản.
 3. Quyết định có cần hỏi lại sự đồng ý không.
-4. Ngắt kết nối: xóa khóa, kết thúc mọi session, rồi báo Google.
+4. Ngắt kết nối: xóa khóa, xóa mọi email đã lưu, kết thúc mọi session, rồi báo Google.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -43,7 +43,7 @@ Kết quả của `connect()`:
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `AppUserRepository`, `OAuthCredentialRepository`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
+- Uses: `AppUserRepository`, `OAuthCredentialRepository`, `KeptEmailRepository`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
 - Called by: `ConnectionController`, `GoogleSignInHandler`, `SecurityConfig`, `GoogleAccessTokens`, `GoogleCalls`, `ToolExecutor`.
 - Collaborates with: `AccountMismatchException`; các connector dùng hằng `GMAIL_SCOPE` và `CALENDAR_SCOPE`.
 

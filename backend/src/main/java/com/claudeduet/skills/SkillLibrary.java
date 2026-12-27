@@ -43,6 +43,9 @@ public class SkillLibrary {
 
 	private static final String MAIN_FILE = "SKILL.md";
 
+	/** For people only. No model gets it. */
+	private static final String CHANGES = "CHANGELOG.md";
+
 	private record Entry(Skill skill, Map<String, Resource> files) {
 	}
 
@@ -98,6 +101,14 @@ public class SkillLibrary {
 		if (version.isEmpty()) {
 			throw invalid(folder, "metadata.version is missing");
 		}
+		String owner = text(metadata, "owner");
+		String scope = text(metadata, "scope");
+		if (owner.isEmpty() || scope.isEmpty()) {
+			throw invalid(folder, "metadata.owner or metadata.scope is missing");
+		}
+		if (!files.containsKey(CHANGES)) {
+			throw invalid(folder, CHANGES + " is missing");
+		}
 		String tools = text(metadata, "required-tools");
 		List<String> requiredTools = tools.isEmpty() ? List.of() : List.of(tools.split("\\s+"));
 		for (String tool : requiredTools) {
@@ -114,7 +125,7 @@ public class SkillLibrary {
 				throw invalid(folder, "the linked file " + link + " is missing");
 			}
 		});
-		return new Skill(name, description, version, requiredTools);
+		return new Skill(name, description, version, owner, scope, requiredTools);
 	}
 
 	private static Matcher split(String folder, Resource file) {
@@ -165,10 +176,15 @@ public class SkillLibrary {
 		return new Text(split(skill.name(), entries.get(skill.name()).files().get(MAIN_FILE)).group(2));
 	}
 
+	/** The extra files that the main text links to, in its order. */
+	List<String> linkedFiles(Skill skill) {
+		return LINK.matcher(mainText(skill).content()).results().map(link -> link.group(1)).distinct().toList();
+	}
+
 	/** Empty unless the file belongs to the Skill. No path is built from {@code file}. */
 	Optional<Text> file(Skill skill, String file) {
 		return Optional.ofNullable(entries.get(skill.name()).files().get(file))
-			.filter(resource -> !file.equals(MAIN_FILE))
+			.filter(resource -> !file.equals(MAIN_FILE) && !file.equals(CHANGES))
 			.map(resource -> new Text(read(resource)));
 	}
 

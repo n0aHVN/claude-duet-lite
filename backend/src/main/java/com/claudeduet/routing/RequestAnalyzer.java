@@ -3,9 +3,12 @@ package com.claudeduet.routing;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.claudeduet.conversation.ConversationContext;
+import com.claudeduet.conversation.KnownItem;
 import com.claudeduet.llm.CheckedCall;
 import com.claudeduet.llm.CheckedCall.Outcome;
 import com.claudeduet.llm.ModelCallListener;
@@ -16,6 +19,7 @@ import com.claudeduet.llm.PromptTemplate;
 import com.claudeduet.llm.RunBudget;
 import com.claudeduet.llm.RunBudgets;
 import com.claudeduet.routing.RequestAnalysis.Intent;
+import com.claudeduet.routing.RequestAnalysis.Relation;
 import com.claudeduet.routing.RequestAnalysis.Subtask;
 import org.springframework.stereotype.Component;
 
@@ -27,11 +31,7 @@ public class RequestAnalyzer {
 
 	private static final int MAX_SUBTASKS = 5;
 
-	/** An earlier request and the question the app asked about it. */
-	public record Earlier(String request, String question) {
-	}
-
-	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v1");
+	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v4");
 
 	private final OutputValidator<RequestAnalysis> validator = new OutputValidator<>(template.schema(),
 			RequestAnalysis.class);
@@ -46,29 +46,29 @@ public class RequestAnalyzer {
 	}
 
 	/** For calls that belong to no run. */
-	public Outcome<RequestAnalysis> analyze(String request, List<Earlier> earlier, ModelCallListener listener) {
-		return analyze(request, earlier, listener, RunBudgets.defaults());
+	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, ModelCallListener listener) {
+		return analyze(request, context, listener, RunBudgets.defaults());
 	}
 
-	/** {@code earlier} is empty unless the request answers a question from the app; oldest first. */
-	public Outcome<RequestAnalysis> analyze(String request, List<Earlier> earlier, ModelCallListener listener,
+	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, ModelCallListener listener,
 			RunBudget budget) {
 		Map<String, String> values = Map.of("capabilities", capabilities(), "workflows", workflows(),
-				"earlier_messages", conversation(earlier), "request", request);
-		return call.run(values, this::check, listener, budget);
+				"last_reply", context.lastReply().name().toLowerCase(Locale.ROOT), "conversation",
+				context.messagesWithItems(), "request", request);
+		return call.run(values, analysis -> check(analysis, context), listener, budget);
 	}
 
 	/** Checks an answer again without calling the model. */
-	public Result<RequestAnalysis> check(String output) {
-		return validator.validate(output, this::check);
+	public Result<RequestAnalysis> check(String output, ConversationContext context) {
+		return validator.validate(output, analysis -> check(analysis, context));
 	}
 
 	public PromptTemplate template() {
 		return template;
 	}
 
-	private List<String> check(RequestAnalysis analysis) {
-		List<String> errors = new ArrayList<>();
+	private List<String> check(RequestAnalysis analysis, ConversationContext context) {
+		List<String> errors = new ArrayList<>(checkRelation(analysis, context));
 		List<String> registered = Arrays.stream(Capability.values()).map(Capability::id).toList();
 		if (!registered.containsAll(analysis.requiredCapabilities())) {
 			errors.add("required_capabilities may only hold " + registered);
@@ -102,6 +102,27 @@ public class RequestAnalyzer {
 		return errors.stream().distinct().toList();
 	}
 
+	private static List<String> checkRelation(RequestAnalysis analysis, ConversationContext context) {
+		List<String> errors = new ArrayList<>();
+		if (analysis.relation() != Relation.NEW && context.exchanges().isEmpty()) {
+			errors.add("relation must be NEW, because there is no conversation yet");
+		}
+		if (!context.items().stream().map(KnownItem::label).toList().containsAll(analysis.refersTo())) {
+			errors.add("refers_to may only hold labels from the Items lines of the conversation");
+		}
+		if (analysis.relation() == Relation.NEW && !analysis.refersTo().isEmpty()) {
+			errors.add("refers_to must be empty when relation is NEW");
+		}
+		if (analysis.refersTo().isEmpty() != analysis.details().isEmpty()) {
+			errors.add("details must name what the request asks about the items in refers_to, and be empty without them");
+		}
+		if (!analysis.sourceClear() && analysis.question().equals(NONE)) {
+			errors.add("source_clear is false but question is none: set source_clear to true when the user already named where to"
+					+ " look, otherwise ask it in question");
+		}
+		return errors;
+	}
+
 	private static String capabilities() {
 		return Arrays.stream(Capability.values())
 			.map(capability -> "- " + capability.id() + ": " + capability.description())
@@ -112,13 +133,6 @@ public class RequestAnalyzer {
 		return workflows.all()
 			.stream()
 			.map(workflow -> "- " + workflow.name() + ": " + workflow.description())
-			.collect(Collectors.joining("\n"));
-	}
-
-	/** The earlier messages as text for a prompt, or "none". */
-	static String conversation(List<Earlier> earlier) {
-		return earlier.isEmpty() ? NONE : earlier.stream()
-			.map(exchange -> "User: " + exchange.request() + "\nAssistant: " + exchange.question())
 			.collect(Collectors.joining("\n"));
 	}
 

@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RunTests extends IntegrationTest {
 
 	private static final String INVESTIGATION = """
-			{"intent":"MEETING_INVESTIGATION","required_capabilities":["gmail","calendar"],"subtasks":[],
+			{"relation":"NEW","vague_reference":false,"refers_to":[],"details":[],"present_state":false,"source_clear":true,"intent":"MEETING_INVESTIGATION","required_capabilities":["gmail","calendar"],"subtasks":[],
 			"known_workflow":"none","requires_dynamic_execution":true,"separate_requests":1,"question":"none",
 			"recommended_pattern":"SINGLE_AGENT","confidence":0.91}""";
 
@@ -43,16 +43,16 @@ class RunTests extends IntegrationTest {
 		browser.signIn(FakeGoogle.ANNA);
 	}
 
-	private JsonNode start(String request, String previousRunId) {
-		var response = post(request, previousRunId);
+	private JsonNode start(String request, String conversationId) {
+		var response = post(request, conversationId);
 		assertThat(response.statusCode()).isEqualTo(200);
 		return JsonMapper.shared().readTree(response.body());
 	}
 
-	private HttpResponse<String> post(String request, String previousRunId) {
+	private HttpResponse<String> post(String request, String conversationId) {
 		Map<String, Object> body = new HashMap<>();
 		body.put("request", request);
-		body.put("previousRunId", previousRunId);
+		body.put("conversationId", conversationId);
 		return browser.postJson("/api/runs", JsonMapper.shared().writeValueAsString(body));
 	}
 
@@ -98,17 +98,17 @@ class RunTests extends IntegrationTest {
 	@Test
 	void theAnswerStartsANewRunThatKnowsTheOriginalRequest() {
 		model.answer(UNSURE, UNSURE.replace("Which Alpha meeting?", "Which week?"), INVESTIGATION);
-		String first = start("Why was the Alpha meeting moved?", null).path("id").asString();
+		String conversation = start("Why was the Alpha meeting moved?", null).path("conversationId").asString();
 
-		String second = start("The planning one", first).path("id").asString();
-		start("This week", second);
+		String second = start("The planning one", conversation).path("id").asString();
+		start("This week", conversation);
 
-		assertThat(model.prompt(0)).contains("<earlier_messages>\nnone\n");
+		assertThat(model.prompt(0)).contains("<conversation last_reply=\"none\">\nnone\n");
 		assertThat(model.prompt(2)).contains("""
 				User: Why was the Alpha meeting moved?
 				Assistant: Which Alpha meeting?
 				User: The planning one
-				Assistant: Which week?""", "<request>\nThis week\n</request>");
+				Assistant: Which week?""", "last_reply=\"question\"", "<request>\nThis week\n</request>");
 		assertThat(jdbc.queryForObject("SELECT previous_run_id FROM run WHERE request = 'This week'", UUID.class))
 			.isEqualTo(UUID.fromString(second));
 		assertThat(count("run")).isEqualTo(3);
@@ -119,7 +119,7 @@ class RunTests extends IntegrationTest {
 		String id = null;
 		for (int i = 0; i < 7; i++) {
 			model.answer(UNSURE);
-			id = start("request-" + i, id).path("id").asString();
+			id = start("request-" + i, id).path("conversationId").asString();
 		}
 
 		assertThat(model.prompt(6)).contains("User: request-0", "User: request-2", "User: request-5")
@@ -139,13 +139,13 @@ class RunTests extends IntegrationTest {
 	}
 
 	@Test
-	void recordsTheRouteOfAPatternThatIsNotBuiltYet() {
+	void recordsTheRouteOfAWorkflowThatFailed() {
 		model.answer(BRIEF);
 
 		JsonNode run = start("Prepare my daily brief", null);
 
 		assertThat(run.path("status").asString()).isEqualTo("FAILED");
-		assertThat(run.path("stopReason").asString()).isEqualTo("PATTERN_NOT_AVAILABLE");
+		assertThat(run.path("stopReason").asString()).isEqualTo("STAGE_FAILED");
 		assertThat(run.at("/route/selectedPattern").asString()).isEqualTo("WORKFLOW");
 		assertThat(run.at("/route/workflow").asString()).isEqualTo("daily-brief");
 	}
@@ -183,7 +183,7 @@ class RunTests extends IntegrationTest {
 	@ParameterizedTest
 	@ValueSource(strings = { "{\"request\":\"\"}", "{\"request\":\"   \"}", "{}", "not JSON",
 			"{\"request\":\"x\\u0000y\"}",
-			"{\"request\":\"x\",\"previousRunId\":\"not an ID\"}" })
+			"{\"request\":\"x\",\"conversationId\":\"not an ID\"}" })
 	void rejectsAnUnusableRequestBeforeAnyModelCall(String body) {
 		assertRejected(browser.postJson("/api/runs", body), "INVALID_REQUEST");
 		assertThat(count("run")).isZero();
@@ -199,26 +199,21 @@ class RunTests extends IntegrationTest {
 	}
 
 	@Test
-	void rejectsAPreviousRunThatIsUnknownOrNotAQuestion() {
-		model.answer(BRIEF);
-		String notAQuestion = start("Prepare my daily brief", null).path("id").asString();
-		model.requests.clear();
-
-		assertRejected(post("Yes", UUID.randomUUID().toString()), "INVALID_PREVIOUS_RUN");
-		assertRejected(post("Yes", notAQuestion), "INVALID_PREVIOUS_RUN");
-		assertThat(count("run")).isOne();
+	void rejectsAnUnknownConversation() {
+		assertRejected(post("Yes", UUID.randomUUID().toString()), "INVALID_CONVERSATION");
+		assertThat(count("run")).isZero();
+		assertThat(count("conversation")).isZero();
 	}
 
 	@Test
-	void rejectsAQuestionOfAnotherUser() {
+	void rejectsTheConversationOfAnotherUser() {
 		UUID ben = UUID.randomUUID();
-		UUID question = UUID.randomUUID();
+		UUID conversation = UUID.randomUUID();
 		jdbc.update("INSERT INTO app_user VALUES (?, 'subject-ben', 'ben@example.com', now())", ben);
-		jdbc.update("""
-				INSERT INTO run (id, user_id, request, status, stop_reason, reply, started_at)
-				VALUES (?, ?, 'Private', 'COMPLETED', 'CLARIFICATION_ASKED', 'Which one?', now())""", question, ben);
+		jdbc.update("INSERT INTO conversation VALUES (?, ?, now(), now())", conversation, ben);
 
-		assertRejected(post("Yes", question.toString()), "INVALID_PREVIOUS_RUN");
+		assertRejected(post("Yes", conversation.toString()), "INVALID_CONVERSATION");
+		assertThat(count("run")).isZero();
 	}
 
 	@Test

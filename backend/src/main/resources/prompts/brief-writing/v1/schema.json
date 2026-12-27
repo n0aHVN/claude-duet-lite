@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["language", "today", "emails", "meeting_notes", "next_actions"],
+  "properties": {
+    "language": { "type": "string", "enum": ["en", "vi"] },
+    "today": { "type": "string", "description": "One sentence of at most 200 characters, or none" },
+    "emails": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "line"],
+        "properties": {
+          "label": { "type": "string" },
+          "line": { "type": "string", "description": "At most 200 characters" }
+        }
+      }
+    },
+    "meeting_notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["meeting", "email", "note"],
+        "properties": {
+          "meeting": { "type": "string" },
+          "email": { "type": "string" },
+          "note": { "type": "string", "description": "At most 200 characters" }
+        }
+      }
+    },
+    "next_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "labels"],
+        "properties": {
+          "action": { "type": "string", "description": "At most 200 characters" },
+          "labels": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

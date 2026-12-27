@@ -56,7 +56,8 @@ Set `OPENROUTER_API_KEY` in the same settings file. The models have starting val
 
 | Variable | Used for | Starting value |
 |---|---|---|
-| `OPENROUTER_MODEL_ROUTING` | choosing the route and the Skill | `upstage/solar-mini-4-5` (paid, needs credit) |
+| `OPENROUTER_MODEL_ROUTING` | choosing the route and the Skill, simple lookups | `anthropic/claude-haiku-5.5` (paid, needs credit) |
+| `OPENROUTER_MODEL_AGENT` | questions that need several reads; the model must support tools | `upstage/solar-mini-4-5` |
 | `OPENROUTER_MODEL_EMAIL` | reading an email | none, so the default model |
 | `OPENROUTER_MODEL` | everything else | `nvidia/nemotron-3.5-super-vl:free` |
 
@@ -75,15 +76,25 @@ cd backend
 
 Files and how to read the log: [evaluation/prompt-v1](../evaluation/prompt-v1/README.md).
 
-## Skill trigger cases (CDL-13)
-From `backend/`, with the same key. Makes 20 calls to the routing model, or up to 40 with corrections. No database needed:
+## Skill trigger cases (CDL-13, CDL-33)
+From `backend/`, with the same key. Makes 24 calls to the routing model, or up to 48 with corrections. No database needed:
 
 ```powershell
 .\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.SkillTriggers"
 ```
 
-Cases: `evaluation/skill-triggers/cases.json`. Result: `evaluation/skill-triggers/report.log`. If too many choices are
+Cases and result: `cases.json` and `report.log` in `evaluation/skill-triggers/two-skills/`. The folder above it keeps the
+result of CDL-13 with one Skill. If too many choices are
 wrong, change the Skill's description, not the cases.
+
+## Ranking of emails (CDL-19)
+From `backend/`, with the same key. One or two calls to the agent model, no database needed:
+
+```powershell
+.\mvnw.cmd -q spring-boot:run "-Dspring-boot.run.main-class=com.claudeduet.evaluation.PriorityCases"
+```
+
+Cases and result: `cases.json` and `report.log` in `evaluation/email-priority/`.
 
 ## Evaluation set (CDL-20)
 From `backend/`, with the same key. No database needed:
@@ -127,6 +138,15 @@ Not built yet. This section will hold tested commands for:
 - going back to the previous prompt version
 - reading cost per run and per day, and the daily cap
 - owner, pinned model, monitoring and feedback
+
+## How often the app gave no answer (CDL-18)
+Counts the runs by the way they ended, without any content. From the repository root:
+
+```powershell
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT stop_reason, count(*) FROM run WHERE stop_reason IN (''NOT_FOUND'', ''INSUFFICIENT_EVIDENCE'', ''SOURCE_MISSING'', ''SOURCE_CUT'') GROUP BY stop_reason ORDER BY count(*) DESC"'
+```
+
+`NOT_FOUND` means that nothing answered the question, `INSUFFICIENT_EVIDENCE` that the model gave no real source.
 
 ## Stop
 `Ctrl+C` in each terminal (or close the windows), then `docker compose down` (`-v` also deletes the database).

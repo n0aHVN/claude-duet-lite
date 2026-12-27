@@ -23,6 +23,7 @@
 | `selectForWorkflow()` | Chọn Skill mà workflow chỉ định, không gọi model |
 | `selectForRequest()` | Nhờ model chọn, có thể không chọn Skill nào |
 | `load()` | Trả nội dung của Skill đã chọn |
+| `linkedFiles()` | Tên các file phụ của Skill đã nạp |
 | `read()` | Trả file phụ, hoặc rỗng và ghi `REFUSED` |
 
 ### Example (Ví dụ)
@@ -31,9 +32,9 @@ Các span được ghi khi dùng `morning-brief`:
 
 | name | outcome | sanitized_args |
 |---|---|---|
-| `catalog` | `DISCOVERED` | `{ "skills": [ { "name": "morning-brief", "version": "1" } ] }` |
+| `catalog` | `DISCOVERED` | `{ "skills": [ { "name": "meeting-investigation", "version": "2" }, { "name": "morning-brief", "version": "2" } ] }` |
 | `morning-brief` | `SELECTED` | `{ "selected_by": "WORKFLOW", "workflow": "daily-brief" }` |
-| `morning-brief` | `LOADED` | `{ "version": "1", "lines": 43, "characters": 2403 }` |
+| `morning-brief` | `LOADED` | `{ "version": "2", "lines": 46, "characters": 2553 }` |
 | `morning-brief` | `RESOURCE_READ` | `{ "file": "references/priority-rubric.md", "lines": 21, "characters": 1227 }` |
 
 Đọc một file không thuộc Skill thì ghi `REFUSED` / `UNKNOWN_FILE`.
@@ -41,12 +42,12 @@ Các span được ghi khi dùng `morning-brief`:
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `SkillLibrary`, `SkillSelector`, `SpanRepository`, `Span`.
-- Called by: `SkillService` tạo ra; hiện chỉ có test gọi các bước.
+- Called by: `SkillService` tạo ra và dùng cho agent; `BriefWorkflow` gọi các bước cho báo cáo.
 - Collaborates with: `InvalidSkillChoiceException`, `ModelCallListener`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 
-- Được gọi khi: trong lúc một run thực hiện pattern (chưa nối).
+- Được gọi khi: trước bước đầu tiên của agent, hoặc khi báo cáo cần quy tắc xếp hạng và dạng bài viết.
 - Nhận dữ liệu từ: tên workflow, hoặc yêu cầu của người dùng.
 - Trả dữ liệu cho: runtime, dạng chữ để đưa vào prompt.
 

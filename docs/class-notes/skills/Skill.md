@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Giữ tên, mô tả, phiên bản và tool cần dùng.
+1. Giữ tên, mô tả, phiên bản, người phụ trách, phạm vi và tool cần dùng.
 2. Định nghĩa `Text` cho nội dung đã nạp.
 
 ## 3. Key Methods (Các phương thức quan trọng)
@@ -19,6 +19,7 @@
 | Method | Chức năng |
 |---|---|
 | `name()`, `description()`, `version()` | Thông tin tóm tắt |
+| `owner()`, `scope()` | Ai phụ trách Skill và Skill dùng cho việc gì; model không thấy hai ô này |
 | `requiredTools()` | Tool mà Skill cần, chỉ để thông tin |
 | `Text.lines()` | Số dòng của nội dung |
 
@@ -27,7 +28,9 @@
 ```text
 Skill(name          = "morning-brief",
       description   = "Prepares an overview of the user's own day …",
-      version       = "1",
+      version       = "2",
+      owner         = "Project owner of Claude Duet Lite",
+      scope         = "The user's own day …",
       requiredTools = [gmail_search_messages, gmail_get_message, calendar_list_events])
 ```
 

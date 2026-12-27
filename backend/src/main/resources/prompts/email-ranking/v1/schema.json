@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["emails"],
+  "properties": {
+    "emails": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "quote", "reason", "uncertain", "suspicious", "priority"],
+        "properties": {
+          "label": { "type": "string" },
+          "quote": { "type": "string", "description": "Words copied from the text of the email, or none" },
+          "reason": { "type": "string", "description": "One sentence of at most 150 characters" },
+          "uncertain": { "type": "boolean" },
+          "suspicious": { "type": "boolean" },
+          "priority": { "type": "string", "enum": ["high", "normal", "low"] }
+        }
+      }
+    }
+  }
+}

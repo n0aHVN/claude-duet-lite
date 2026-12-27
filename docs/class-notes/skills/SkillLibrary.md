@@ -12,7 +12,7 @@
 ## 2. Responsibilities (Trách nhiệm)
 
 1. Quét `skills/<name>/**/*.md`.
-2. Kiểm tra header, tên, mô tả, phiên bản, tool, độ dài và các file được liên kết.
+2. Kiểm tra header, tên, mô tả, phiên bản, người phụ trách, phạm vi, tool, độ dài, các file được liên kết và file `CHANGELOG.md`.
 3. Cho danh sách tóm tắt mà không kèm nội dung.
 4. Đọc nội dung chính hoặc file phụ khi được hỏi.
 
@@ -24,12 +24,13 @@
 | `find()` | Tìm Skill theo tên |
 | `mainText()` | Nội dung của `SKILL.md`, không có header |
 | `file()` | Nội dung file phụ; rỗng nếu không thuộc Skill |
+| `linkedFiles()` | Tên các file phụ mà `SKILL.md` có liên kết tới |
 | `check()` | Mọi luật kiểm tra lúc khởi động |
 
 ### Example (Ví dụ)
 
 ```text
-find("morning-brief") → Skill[name=morning-brief, version=1, …]
+find("morning-brief") → Skill[name=morning-brief, version=2, …]
 find("send-mail")     → Optional.empty
 file(skill, "references/priority-rubric.md")   → nội dung file
 file(skill, "../../application.properties")    → rỗng, vì file không thuộc Skill
@@ -53,7 +54,7 @@ Nếu `SKILL.md` ghi một tool không có, app dừng khi khởi động: `Skil
 
 - Business rules: tên phải trùng tên thư mục; mô tả tối đa 1024 ký tự; dưới 500 dòng; chỉ dùng tool trong `KNOWN_TOOLS`.
 - Design patterns: Registry; fail-fast; progressive disclosure (tóm tắt trước, nội dung sau).
-- Things to be careful about: một Skill sai làm cả app không khởi động. `file()` tra trong danh sách có sẵn, không ghép đường dẫn từ tên được yêu cầu, nên không bị path traversal. `KNOWN_TOOLS` chỉ là tên; các tool này chưa được viết.
+- Things to be careful about: `CHANGELOG.md` là cho người đọc, nên `file()` không bao giờ đưa nó cho model. Một Skill sai làm cả app không khởi động. `file()` tra trong danh sách có sẵn, không ghép đường dẫn từ tên được yêu cầu, nên không bị path traversal.
 
 ## 7. My Understanding
 

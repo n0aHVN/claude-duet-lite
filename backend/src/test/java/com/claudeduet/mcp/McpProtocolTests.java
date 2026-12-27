@@ -143,6 +143,27 @@ class McpProtocolTests extends IntegrationTest {
 	}
 
 	@Test
+	void searchesReceivedEmailUnlessTheMailboxIsNamed() {
+		Map<String, String> operators = Map.of("received", "-in:sent", "sent", "in:sent", "all", "-in:drafts");
+
+		callTool("gmail_search_messages", Map.of());
+		assertThat(google.reads.getLast().getQuery()).contains("-in:sent");
+		operators.forEach((mailbox, operator) -> {
+			callTool("gmail_search_messages", Map.of("mailbox", mailbox));
+			assertThat(google.reads.getLast().getQuery()).containsPattern("[=+ ]" + operator);
+		});
+	}
+
+	@Test
+	void refusesAnUnknownMailbox() {
+		JsonNode error = error(callTool("gmail_search_messages", Map.of("mailbox", "trash")));
+
+		assertThat(error.path("code").asString()).isEqualTo("INVALID_ARGUMENTS");
+		assertThat(error.path("message").asString()).contains("mailbox");
+		assertThat(google.reads).isEmpty();
+	}
+
+	@Test
 	void everyFailureOfAReadHasItsCode() {
 		assertThat(error(callTool("gmail_get_message", Map.of("message_id", "zz"))).path("code").asString())
 			.isEqualTo("NOT_FOUND");

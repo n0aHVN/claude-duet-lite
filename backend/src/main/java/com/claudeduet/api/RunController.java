@@ -1,11 +1,18 @@
 package com.claudeduet.api;
 
+import com.claudeduet.common.UserClock;
+import org.springframework.beans.factory.annotation.Value;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
+import com.claudeduet.conversation.ConversationService;
+import com.claudeduet.conversation.InvalidConversationException;
+import com.claudeduet.conversation.ResumeService;
 import com.claudeduet.persistence.RouteDecision;
 import com.claudeduet.persistence.RoutePattern;
 import com.claudeduet.persistence.Run;
-import com.claudeduet.routing.InvalidPreviousRunException;
+import com.claudeduet.routing.RunActiveException;
 import com.claudeduet.routing.RunService;
 import com.claudeduet.security.SessionUser;
 import jakarta.validation.Valid;
@@ -13,24 +20,26 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Starts runs. The response comes after the run has ended. */
+/** Takes the messages of the user. The response comes after the run has ended. */
 @RestController
 @RequestMapping("/api/runs")
 class RunController {
 
-	/** PostgreSQL cannot store the character NUL. */
+	/** Without {@code conversationId} a new conversation starts. PostgreSQL cannot store the character NUL. */
 	record RunRequest(@NotBlank @Size(max = 2000) @Pattern(regexp = "[^\\x00]*") String request,
-			UUID previousRunId) {
+			UUID conversationId) {
 	}
 
 	record RouteResponse(RoutePattern recommendedPattern, RoutePattern selectedPattern, String workflow,
@@ -38,24 +47,42 @@ class RunController {
 	}
 
 	/** {@code route} is null when the model failed before a pattern was selected. */
-	record RunResponse(UUID id, Run.Status status, String stopReason, String reply, RouteResponse route) {
+	record RunResponse(UUID id, UUID conversationId, Run.Status status, String stopReason, String reply, RouteResponse route,
+			List<SourceResponse> sources) {
 	}
 
 	record ErrorResponse(String code) {
 	}
 
-	private final RunService runService;
+	private final ConversationService conversations;
 
-	RunController(RunService runsService) {
-		this.runService = runsService;
+	private final ResumeService resume;
+
+	private final ZoneId zone;
+
+	RunController(ConversationService conversations, ResumeService resume, @Value("${app.time-zone}") String zone) {
+		this.conversations = conversations;
+		this.resume = resume;
+		this.zone = UserClock.of(zone).getZone();
 	}
 
 	@PostMapping
 	RunResponse start(@AuthenticationPrincipal SessionUser user, @Valid @RequestBody RunRequest body) {
-		RunService.Result result = runService.start(user.userId(), body.request(), body.previousRunId());
+		return response(conversations.send(user.userId(), body.request(), body.conversationId()));
+	}
+
+	/** Continues an interrupted run. One that has ended gives its earlier answer, and nothing runs. */
+	@PostMapping("/{id}/resume")
+	ResponseEntity<?> resume(@AuthenticationPrincipal SessionUser user, @PathVariable UUID id) {
+		return resume.resume(user.userId(), id)
+			.<ResponseEntity<?>>map(result -> ResponseEntity.ok(response(result)))
+			.orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse("RUN_NOT_FOUND")));
+	}
+
+	private RunResponse response(RunService.Result result) {
 		Run run = result.run();
-		return new RunResponse(run.getId(), run.getStatus(), run.getStopReason(), run.getReply(),
-				route(result.route()));
+		return new RunResponse(run.getId(), run.getConversationId(), run.getStatus(), run.getStopReason(),
+				run.getReply(), route(result.route()), SourceResponse.of(run, result.sources(), zone));
 	}
 
 	private static RouteResponse route(RouteDecision route) {
@@ -70,10 +97,16 @@ class RunController {
 		return new ErrorResponse("INVALID_REQUEST");
 	}
 
-	@ExceptionHandler(InvalidPreviousRunException.class)
+	@ExceptionHandler(RunActiveException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	ErrorResponse runActive() {
+		return new ErrorResponse("RUN_ACTIVE");
+	}
+
+	@ExceptionHandler(InvalidConversationException.class)
 	@ResponseStatus(HttpStatus.BAD_REQUEST)
-	ErrorResponse invalidPreviousRun() {
-		return new ErrorResponse("INVALID_PREVIOUS_RUN");
+	ErrorResponse invalidConversation() {
+		return new ErrorResponse("INVALID_CONVERSATION");
 	}
 
 }

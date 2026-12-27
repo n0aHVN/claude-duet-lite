@@ -14,8 +14,8 @@
 1. Choose the tool from the source.
 2. Ask the model for search values, and check them with the rules of the tool.
 3. Make exactly one tool call.
-4. Ask the model for an answer, and check that its sources were really read.
-5. Write the reply with source lines, or say plainly why there is no answer.
+4. Let `EntryAnswerer` ask the model for an answer and check its sources.
+5. Return the reply and the named sources to save, or say plainly why there is no answer.
 
 ## 3. Key Methods
 
@@ -23,7 +23,6 @@
 |---|---|
 | `run()` | All steps, in a fixed order; returns an `Outcome` |
 | `search()` | Turns the values of the model into arguments and a period; refuses wrong ones |
-| `check()` | The rules for an answer: its sources must be known |
 
 ### Example
 
@@ -31,13 +30,13 @@
 
 ```text
 1. The model fills in the prompt lookup-arguments:
-   { "keywords": "none", "sender": "none", "from": "none", "to": "none", "unread_only": false, "max_results": 3 }
+   { "keywords": "none", "sender": "none", "mailbox": "received", "from": "none", "to": "none", "unread_only": false, "max_results": 3 }
 2. Code chooses the tool from the source:   GMAIL → gmail_search_messages
-3. Code sets the missing period:            { "from": "2026-12-18T08:30:00+07:00", "max_results": 3 }
+3. Code sets the missing period:            { "mailbox": "received", "from": "2026-12-18T08:30:00+07:00", "max_results": 3 }
 4. One tool call reads three emails
 5. The model fills in the prompt lookup-answer:
    { "status": "answered", "answer": "…", "source_ids": ["gmail:18f2a", "gmail:18f29", "gmail:18f25"] }
-6. Code checks the three IDs and adds the lines under "Sources:"
+6. Code checks the three IDs and returns one source for each
 ```
 
 How it can end:
@@ -51,7 +50,7 @@ How it can end:
 
 ## 4. Dependencies
 
-- Uses: `CheckedCall` with the prompts `lookup-arguments` and `lookup-answer`, `ToolExecutor`, `ToolDefinitions`, `GmailQuery`, `CalendarRange`, `FoundEntries`, `ModelCallRecorder`, `RunBudget`.
+- Uses: `CheckedCall` with the prompt `lookup-arguments`, `EntryAnswerer`, `ToolExecutor`, `ToolDefinitions`, `GmailQuery`, `CalendarRange`, `FoundEntries`, `ModelCallRecorder`, `RunBudget`, `CompletionCheck`.
 - Called by: `RunService`.
 - Collaborates with: `PolicyEngine`, which selected this path before.
 
@@ -63,7 +62,7 @@ How it can end:
 
 ## 6. Important Notes
 
-- Business rules: one tool call at most. "Nothing found", "could not be read" and "no reliable answer" are different outcomes. Without a period: the last 7 days of email, the next 7 days of the calendar.
+- Business rules: one tool call at most. "Nothing found", "could not be read" and "no reliable answer" are different outcomes. Without a period: the last 7 days of email, the next 7 days of the calendar. Only received email is searched, unless the question asks for sent email.
 - Design patterns: fixed pipeline; result object (`Outcome`).
 - Things to be careful about: the model never chooses the tool, so an instruction inside an email cannot start another call. After the read there is no step that could call a tool. A failure of the model is thrown as `ModelException` and handled by `RunService`.
 

@@ -79,7 +79,8 @@ evaluation/skill-triggers/             # labelled requests and the report
 | Ticket | Delivers | Date |
 |---|---|---|
 | CDL-13 | Skill, library, choice, records, trigger cases | 26/12 |
-| CDL-16, 18, 19, 32, 33 | Added to this spec with the Spec Kit commands before each starts | 30/12–06/01 |
+| CDL-53, 16, 33, 18, 19 | See [the extension](#extension-the-brief-its-sources-and-the-second-skill) below | 28/12–30/12 |
+| CDL-32 | Added to this spec before it starts | later |
 
 ## Risks
 
@@ -89,3 +90,95 @@ evaluation/skill-triggers/             # labelled requests and the report
 ## Complexity Tracking
 
 None.
+
+---
+
+# Extension: the brief, its sources and the second Skill
+
+**Date**: 2026-12-27 | **Tickets**: CDL-53, CDL-16, CDL-33, CDL-18, CDL-19 | **Decision**: [ADR 0011](../../docs/adr/0011-keep-email-text.md)
+
+## Summary
+
+The Gmail connector keeps what it has read in a table `email`. The daily brief is a fixed workflow in code with five stages;
+two of them ask the model once each. The same workflow without the calendar answers "Which emails are urgent?". An answer from
+opened emails must copy the words that support it; code finds them in the text and saves only their position, so that a source
+can be opened at exactly this passage. The agent can follow a Skill, and a second Skill explains what happened to one meeting.
+
+## Technical Context
+
+**Language/Version**: Java 21; TypeScript for the page
+
+**Primary Dependencies**: only what exists: Spring Boot 4, the Gmail client, the checked model call. No new dependency.
+
+**Storage**: PostgreSQL. `V6__email.sql` (CDL-53) and `V7__evidence_passage.sql` (CDL-18). `run_step` of CDL-31 becomes `V8`.
+
+**Testing**: JUnit with a fake Gmail and a fake model, Testcontainers, Node's test runner. One run with a real model and made-up
+data for ranking and Skill choice; one hand test in the chat.
+
+**Performance Goals**: a usual brief within 60 seconds; at most two model calls without corrections
+
+**Constraints**: the limits of a run stay as they are (20 steps, 50,000 tokens, 0.02 USD, 140 s). The model gets at most 1,500
+characters of each email, so 20 emails need about 15,000 tokens.
+
+**Scale/Scope**: one user; at most 20 emails and 20 events per brief
+
+No open questions: the owner answered them in the clarification session.
+
+## Constitution Check
+
+Checked before research and again after design: **pass, no exceptions**.
+
+| Principle | How the design meets it |
+|---|---|
+| I. Simplest pattern | The brief is a registered workflow, not an agent. Questions about one meeting stay with the one agent |
+| II. Backend decides | Code reads, orders, finds clashes and stops. A Skill gives text, never a tool or a higher limit |
+| III. Determinism | Every stage has a check and one correction at most; the first failed stage ends the run |
+| IV. Evidence | Every item names a source of this run; quoted words must occur in the email; a missing source is named |
+| V. Defence in depth | Reads go through the tool policy and are recorded; email text is data; kept text is encrypted |
+| VI. Evaluation | Tests of every failure path, 10 ranking cases, at least 20 Skill cases for each result with a real model |
+| Non-negotiables | Reads only. Records hold counts and IDs, no content. Test data is made up |
+
+## Source Code
+
+```text
+backend/src/main/java/com/claudeduet/
+├── persistence/        new: KeptEmail, EvidencePassage and their repositories
+├── connectors/gmail/   new: KeptEmails; changed: GmailConnector
+├── security/           changed: disconnecting deletes the kept emails
+├── workflows/          new: BriefWorkflow, BriefFacts, EmailRanker, BriefWriter, BriefText
+├── grounding/          new: Passages
+├── harness/            changed: AgentLoop (Skill, quotes), Outcome (passages)
+├── mcp/                changed: ToolExecutor (one read for the owner of an ended run)
+├── routing/            changed: WorkflowRegistry, RunService, RequestAnalyzer
+├── evaluation/         changed: SkillTriggers (two Skills); new: PriorityCases
+└── api/                new: SourceController; changed: RunController
+backend/src/main/resources/
+├── db/migration/       V6__email.sql, V7__evidence_passage.sql
+├── prompts/            email-ranking/v1, brief-writing/v1, agent-step/v2, agent-answer/v2, request-analysis/v4
+└── skills/             morning-brief (version 2), meeting-investigation
+frontend/               Chat.tsx and lib/: a list of sources that open
+evaluation/             skill-triggers/ (both Skills), email-priority/
+docs/diagrams/          the workflow with its stages, checks and exits
+```
+
+**Structure Decision**: `workflows` holds fixed sequences; it uses `mcp`, `skills`, `llm` and `grounding`, and nothing uses it but
+`routing`. Whether a text comes from the table or from Gmail is known only to `connectors/gmail`.
+
+## Delivery order
+
+| Ticket | Delivers | Works without the next one |
+|---|---|---|
+| CDL-53 | Kept email | Everything as before, with fewer requests to Google |
+| CDL-16 | The daily brief | Yes |
+| CDL-33 | Second Skill, Skills in the agent, release notes | Yes |
+| CDL-18 | Quotes, opening a source | Yes |
+| CDL-19 | "Which emails are urgent?", uncertain and suspicious emails, examples | Yes |
+
+## Risks
+
+| Risk | Answer |
+|---|---|
+| The small agent model ranks badly | Measured with 10 made-up emails. Below 7 of 10, the two brief prompts get the routing model by one line of code, if the cost limit allows it |
+| The model copies words inexactly | White space is ignored when code looks for them; one correction |
+| A new choice of workflow changes other routes | Request analysis v4 differs from v3 only in the list of workflows; the labelled cases run once |
+| Asking for a Skill makes each agent answer slower | One short call of about a second. The comparison of CDL-33 shows whether it is worth it |

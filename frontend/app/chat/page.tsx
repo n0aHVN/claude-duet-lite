@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Chat } from "@/components/Chat";
-import { getConnection, SIGN_IN_URL } from "@/lib/api";
+import { getConnection, getLatestConversation, SIGN_IN_URL } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Chat · Claude Duet Lite" };
 
@@ -24,13 +24,7 @@ export default function ChatPage() {
 
 async function ChatOrSignIn() {
   const connection = await getConnection();
-  if (connection === null) {
-    return (
-      <p role="alert" className="py-8 text-sm">
-        The backend or its database does not answer. Start both, then reload this page.
-      </p>
-    );
-  }
+  if (connection === null) return <NoAnswer />;
   if (!connection.signedIn) {
     return (
       <div className="flex flex-col items-start gap-4 py-8">
@@ -44,5 +38,15 @@ async function ChatOrSignIn() {
       </div>
     );
   }
-  return <Chat signInUrl={SIGN_IN_URL} />;
+  const latest = await getLatestConversation();
+  if (latest === "FAILED") return <NoAnswer />;
+  return <Chat signInUrl={SIGN_IN_URL} latest={latest} />;
+}
+
+function NoAnswer() {
+  return (
+    <p role="alert" className="py-8 text-sm">
+      The backend or its database does not answer. Start both, then reload this page.
+    </p>
+  );
 }

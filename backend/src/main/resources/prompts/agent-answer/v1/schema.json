@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "answer", "source_labels", "question"],
+  "properties": {
+    "status": { "type": "string", "enum": ["answered", "partial", "not_found", "ask_user"] },
+    "answer": { "type": "string", "description": "The answer, or none" },
+    "source_labels": { "type": "array", "items": { "type": "string" } },
+    "question": { "type": "string", "description": "One question to the user, or none" }
+  }
+}

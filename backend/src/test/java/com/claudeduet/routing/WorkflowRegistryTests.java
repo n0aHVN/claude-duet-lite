@@ -15,9 +15,17 @@ class WorkflowRegistryTests {
 
 		for (Workflow workflow : new WorkflowRegistry().all()) {
 			Skill skill = library.find(workflow.skill()).orElseThrow();
-			assertThat(skill.requiredTools())
-				.allSatisfy(tool -> assertThat(workflow.capabilities()).anyMatch(able -> tool.startsWith(able.id())));
+			assertThat(workflow.capabilities())
+				.allSatisfy(able -> assertThat(skill.requiredTools()).anyMatch(tool -> tool.startsWith(able.id())));
 		}
+	}
+
+	@Test
+	void theDailyBriefHasEveryToolOfItsSkill() {
+		Workflow brief = new WorkflowRegistry().find("daily-brief").orElseThrow();
+
+		assertThat(new SkillLibrary().find(brief.skill()).orElseThrow().requiredTools())
+			.allSatisfy(tool -> assertThat(brief.capabilities()).anyMatch(able -> tool.startsWith(able.id())));
 	}
 
 	@Test

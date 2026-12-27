@@ -11,8 +11,9 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Định nghĩa `Message` (vai trò, nội dung) và `Reply` (nội dung, model, token, chi phí).
-2. Định nghĩa một lần gọi model.
+1. Định nghĩa `Message` (vai trò, nội dung, lời gọi tool) và `Reply` (nội dung, model, token, chi phí, lý do dừng, tool mà model xin).
+2. Định nghĩa `Request`: tin nhắn, schema, danh sách tool, và `ToolChoice` chỉ có `AUTO` hoặc `NONE`.
+3. Định nghĩa một lần gọi model.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -33,21 +34,28 @@ complete(
         inputTokens = 1294, outputTokens = 87, costUsd = 0.00004926)
 ```
 
+Với agent, model có thể xin tool thay vì trả lời:
+
+```text
+Reply(content = "", stopReason = TOOL_CALLS,
+      toolCalls = [ ToolCall("call_1", "gmail_get_message", "{ \"message_id\": \"S1\" }") ])
+```
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: không có class nào của dự án.
-- Called by: `CheckedCall`.
+- Called by: `BudgetedCall`.
 - Collaborates with: `OpenRouterClient` (bản thật), `FakeModel` (bản giả trong test).
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 
 - Được gọi khi: cần câu trả lời của model.
-- Nhận dữ liệu từ: `CheckedCall`: tin nhắn, tên schema, schema.
-- Trả dữ liệu cho: `CheckedCall`, dạng `Reply`.
+- Nhận dữ liệu từ: `BudgetedCall`, dạng `Request`.
+- Trả dữ liệu cho: `BudgetedCall`, dạng `Reply`.
 
 ## 6. Important Notes
 
-- Business rules: chỉ thử một lần; `CheckedCall` quyết định có thử lại không.
+- Business rules: chỉ thử một lần; `BudgetedCall` quyết định có thử lại không.
 - Design patterns: Strategy, đồng thời là "port" cho dịch vụ bên ngoài.
 - Things to be careful about: `costUsd` là `null` khi nhà cung cấp không báo; `null` khác 0.
 

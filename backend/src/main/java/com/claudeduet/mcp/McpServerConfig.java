@@ -2,6 +2,7 @@ package com.claudeduet.mcp;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -13,6 +14,7 @@ import com.claudeduet.connectors.calendar.CalendarConnector;
 import com.claudeduet.connectors.calendar.CalendarRange;
 import com.claudeduet.connectors.gmail.GmailConnector;
 import com.claudeduet.connectors.gmail.GmailQuery;
+import com.claudeduet.connectors.gmail.GmailQuery.Mailbox;
 import com.claudeduet.mcp.ToolDefinitions.Definition;
 import com.claudeduet.security.McpSecret;
 import io.modelcontextprotocol.server.McpServer;
@@ -71,6 +73,7 @@ public class McpServerConfig {
 		Map<String, Reader> readers = Map.of(ToolDefinitions.GMAIL_SEARCH,
 				(user, arguments) -> gmail.search(user,
 						GmailQuery.of((String) arguments.get("keywords"), (String) arguments.get("sender"),
+								Mailbox.of((String) arguments.get("mailbox")),
 								time(arguments, "from"), time(arguments, "to"),
 								Boolean.TRUE.equals(arguments.get("unread_only")), Instant.now()),
 						maxResults(arguments)),
@@ -101,11 +104,20 @@ public class McpServerConfig {
 			return ToolResult.failure(ex);
 		}
 		catch (RuntimeException ex) {
-			// Only the type: the message could repeat content
-			log.warn("Tool {} failed with {}", definition.name(), ex.getClass().getName());
+			// Only type and place: the message could repeat content
+			log.warn("Tool {} failed with {} at {}", definition.name(), ex.getClass().getName(), place(ex));
 			return ToolResult.failure(new ConnectorException(Code.CONNECTOR_UNAVAILABLE, definition.source(),
 					"The tool failed. Try again later"));
 		}
+	}
+
+	/** The first line of our own code. */
+	private static String place(RuntimeException ex) {
+		return Arrays.stream(ex.getStackTrace())
+			.filter(frame -> frame.getClassName().startsWith("com.claudeduet."))
+			.findFirst()
+			.map(StackTraceElement::toString)
+			.orElse("an unknown place");
 	}
 
 	private static UUID user(Definition definition, CallToolRequest request) {

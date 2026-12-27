@@ -5,16 +5,17 @@ Status: Draft. Controls are planned unless marked as in place.
 ## Threats and controls
 | Threat | Control | Remaining risk |
 |---|---|---|
-| Prompt injection in email or event text | Treat as data; permissions enforced in code; injection tests | A summary can still be misleading |
+| Prompt injection in email or event text | Treat as data; permissions enforced in code (in place); injection tests | A summary can still be misleading |
 | Unwanted side effect | `ASK` for drafts and new events; no send, update or delete tools | The user approves without reading |
 | Token or secret leak | Encrypted storage, redaction, `.env` ignored by git (in place) | Someone with full access to this computer |
-| Invented facts | Citation validation and abstention | A real source quoted out of context |
+| Invented facts | Citation validation, abstention and a completion check in code (in place) | A real source quoted out of context |
 | Runaway cost | Turn, time, token, cost and repetition limits; daily cap; off switch (CDL-35) | Spending up to the cap |
 | Network exposure | Backend and database bind to `127.0.0.1` (in place) | Other programs on this computer |
 | Fake meeting email creates an event (CDL-29) | The app only prepares the event; one approval of the exact details, with the source email shown | A convincing fake is approved |
 | Hidden instructions in a project document (ideas CDL-30, CDL-39) | Chunks are data in the user turn; type and size limits on upload | A wrong fact in a document is quoted |
 | Injection that stays in memory (CDL-37) | Email text alone cannot write memory; source and date kept; user can delete | A wrong entry until the user removes it |
 | An email makes the app send a false urgent message (CDL-47) | Ranked by content, not by its own claims; a message is the only result and it names the source; no tool call follows | A convincing fake is reported as urgent |
+| Email text in an earlier reply reaches the step that describes the message (CDL-52) | Data in the user turn; code checks every item and selects the path; only providers that keep no data | A misleading reply influences the next answer |
 | Email text returns as context when the user replies (CDL-49) | The message is untrusted data in the user turn; permissions and approval stay the same | A misleading summary influences the answer |
 | A rule hides an important email (idea CDL-50) | Saved only after confirmation with a warning; the address is compared, not the name; can be deleted | Security alerts of a muted sender are not seen |
 | A fake meeting email leads to a proposed event in the chat (idea CDL-51) | One fixed calendar read, started by code; nothing is created without approval of the exact details; the source email is shown | A convincing fake is approved with one click |
@@ -31,7 +32,10 @@ Status: Draft. Controls are planned unless marked as in place.
 
 ## Tool calls (CDL-11, in place)
 - `/mcp` accepts only a random secret that is made at each start; a browser session does not open it.
-- `ToolExecutor` checks tool name, arguments, run and Google access before each call and records every call, also refused ones.
+- `ToolPolicy` holds the list of actions in code: `ALLOW`, `ASK`, and everything else is forbidden. `ToolExecutor` asks it first,
+  then checks arguments, run and Google access, and records every call, also refused ones (CDL-17, in place).
+- An `ASK` action does not run. The run ends as `WAITING_APPROVAL`; approving it comes with CDL-24. No such action exists yet.
+- `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
 - A test reads the compiled code and fails if it uses any Gmail or Calendar request other than the three reads.
 
@@ -48,17 +52,24 @@ Then one email can make it leak the mailbox. This app has the first two by desig
 In a simple lookup the search values are fixed before any email is read, and there is only one call. So an email cannot
 even influence what is read.
 
+The agent (CDL-15) is different: it chooses the next read after it has seen an email. So an email can influence **what is read**,
+but only among the three reads of the same user, within the limits of the run. It cannot send anything, reach another user or raise
+a limit.
+
 **Proof**
 - `ReadOnlyTests`: the compiled code holds no Gmail or Calendar request that sends or changes, and asks only for read access.
 - `McpProtocolTests`: the server offers exactly the three read tools.
 - `LookupTests`: an instruction in an email causes no second call.
+- `AgentTests`: an action that an email asks for, such as sending, deleting or a higher limit, is refused and recorded; the agent goes on with its reads.
 - `Chat.test.ts`: the chat draws a reply without links, images or HTML.
 
 **Remaining risk**
 - Excerpts go to the model provider, see [Data sent to third parties](#data-sent-to-third-parties).
-- An email can still make an answer wrong or misleading. The source lines let the user check it.
+- An email can still make an answer wrong or misleading. The user can open each source and see the words behind the answer.
+- Opening a source checks the owner of the run and gives the same 404 for an unknown source and one of another user. Only the
+  place of a passage is saved with the run; the words come from Gmail each time (CDL-18).
 - A reply can contain a web address as text. The user can copy it and open it.
-- CDL-15 lets the model choose the next read after it has seen an email. The tools must stay read-only there.
+- An email can make the agent open other emails of the user. Their text then goes to the model provider too, and can appear in the answer to this user.
 - Drafts (CDL-24) and new events (CDL-29) open the third leg a little. Each one needs an approval of its exact content; no draft is sent and no event has guests.
 
 ## Permission matrix
@@ -86,11 +97,34 @@ Bound to user, run, action fingerprint and expiry; any argument change invalidat
 ## Data sent to third parties
 A simple lookup sends the beginning of up to 20 emails, or up to 20 events, to the model provider through OpenRouter (CDL-44).
 For this call the app accepts only providers that keep no data (`zdr`) and do not train on it (`data_collection: deny`). If
-the model has no such provider, the call fails and nothing is sent. The calls before it, which choose the route and the
-search values, hold only the words of the user and do not have this rule.
+the model has no such provider, the call fails and nothing is sent. The calls before it, which describe the message and give the search values, have the
+same rule (CDL-52), because they see earlier replies, and a reply can repeat what an email says.
 
-Checked on 2026-12-25: the only provider of `upstage/solar-mini-4-5` on OpenRouter is listed as keeping no data. By default
+Checked on 2026-12-27 in OpenRouter's list of providers that keep no data: `upstage/solar-mini-4-5` has Upstage, and
+`anthropic/claude-haiku-5.5` has Google and Amazon Bedrock, of which only Google is listed with structured outputs. By default
 OpenRouter also counts providers that keep text only to detect abuse; the account setting "ZDR only" excludes them.
-The answer itself, with sender and subject, is stored in the local database.
+The answer itself is stored in the local database, and next to it the sender, subject and time of each email it names, or
+title, start and end of an event. These details stay after Google is disconnected. The app also keeps each email
+that it has read, encrypted; see below.
 
+The agent sends more: up to 10,000 characters of each email that it opens, with the same rule for every one of its calls (CDL-15).
+
+The rule is the default in code: a prompt is sent without it only when it is on a list of three that never hold mailbox text.
+**Gap found on 2026-12-27:** before, the list was the other way round, and the two prompts of the daily brief (CDL-16, CDL-19) were missing. Briefs until
+then could go to a provider that keeps data. Fixed with CDL-31; a test covers it.
+
+## Saved steps and progress files (CDL-31)
+- While a run is open, `run_step` holds the model's answers, which can repeat a few words of an email or the search words. They are not encrypted, and are
+  deleted when the run ends, on disconnect, and 23 hours after the last step or at the next start.
+- `var/progress/` holds a file for each open agent run with states, labels and IDs, never text. Git ignores the folder.
+- Only the owner can continue a run, and every repeated read passes the permission check again.
+
+## Kept email (CDL-53)
+[ADR 0011](adr/0011-keep-email-text.md) keeps the preview and up to 10,000 characters of each email that the app has read.
+- Preview and text are encrypted like the Google token; sender, subject, time and the short reason of a priority are not. Someone with both the database and the key can read it.
+- Deleted when Google is disconnected, and when the app wants to use an email that is gone in Gmail.
+- **Known limit:** nothing is deleted by age. An email that was deleted in Gmail stays until the app tries to use it. This is accepted for a local demo with one user; CDL-54 (idea) is needed before anybody else uses the app.
+- Email text stays out of logs and traces, as before.
+
+## Paths that come later
 Later paths will send email, event and document excerpts too. Use a test account with non-sensitive data and check the provider's data retention settings. Each model can have another provider, so check again when a model changes, above all before a free model reads real email.

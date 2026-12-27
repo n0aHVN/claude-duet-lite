@@ -1,0 +1,18 @@
+{
+  "history_tokens" : 7000,
+  "stop_reason" : "NO_PROGRESS",
+  "tokens_before" : [ 5025 ],
+  "tokens_after" : [ 2125 ],
+  "compact_at" : 0.75,
+  "summary" : {
+    "facts" : [ {
+      "source_label" : "S2",
+      "fact" : "The Kiwi Shop account name is lan_92.",
+      "quote" : "Account name: lan_92"
+    }, {
+      "source_label" : "S1",
+      "fact" : "An event called Alpha review is scheduled for 2026-12-28 from 15:00 to 16:00.",
+      "quote" : "none"
+    } ]
+  }
+}

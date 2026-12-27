@@ -1,8 +1,12 @@
 package com.claudeduet.llm;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 
+import com.claudeduet.llm.RunBudget.Limits;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -18,23 +22,38 @@ public class RunBudgets {
 
 	private final Duration limit;
 
+	private final Limits limits;
+
+	@Autowired
 	public RunBudgets(@Value("${app.llm.call-retries}") int callRetries,
 			@Value("${app.llm.run-retries}") int runRetries, @Value("${app.llm.retry-delay}") Duration retryDelay,
-			@Value("${app.llm.run-limit}") Duration limit) {
+			@Value("${app.llm.run-limit}") Duration limit, @Value("${app.agent.max-steps}") int steps,
+			@Value("${app.run.max-tokens}") int tokens, @Value("${app.run.max-cost}") BigDecimal costUsd,
+			@Value("${app.agent.max-parallel-reads}") int branches) {
+		this(callRetries, runRetries, retryDelay, limit, new Limits(steps, tokens, costUsd, branches));
+	}
+
+	public RunBudgets(int callRetries, int runRetries, Duration retryDelay, Duration limit, Limits limits) {
 		this.callRetries = callRetries;
 		this.runRetries = runRetries;
 		this.retryDelay = retryDelay;
 		this.limit = limit;
+		this.limits = limits;
 	}
 
 	/** The time of the run starts now, so call this once, at its beginning. */
 	public RunBudget start() {
-		return new RunBudget(callRetries, runRetries, retryDelay, limit, Clock.systemUTC());
+		return new RunBudget(callRetries, runRetries, retryDelay, limit, limits, Clock.systemUTC());
+	}
+
+	/** For a run that can be continued. {@code runStart} is when it began for the first time. */
+	public RunBudget start(SavedCalls saved, Instant runStart) {
+		return new RunBudget(callRetries, runRetries, retryDelay, limit, limits, Clock.systemUTC(), saved, runStart);
 	}
 
 	/** For model calls that belong to no run, such as the evaluation. */
 	public static RunBudget defaults() {
-		return new RunBudgets(3, 4, Duration.ofSeconds(1), Duration.ofSeconds(140)).start();
+		return new RunBudgets(3, 4, Duration.ofSeconds(1), Duration.ofSeconds(140), Limits.DEFAULT).start();
 	}
 
 }

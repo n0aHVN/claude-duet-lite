@@ -20,6 +20,8 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
@@ -40,6 +42,8 @@ public class McpToolClient {
 
 	private McpSyncClient client;
 
+	private volatile boolean stopping;
+
 	public McpToolClient(McpSecret secret, Environment environment, @Value("${app.mcp.timeout}") Duration timeout) {
 		this.secret = secret;
 		this.environment = environment;
@@ -58,11 +62,21 @@ public class McpToolClient {
 			.build())));
 	}
 
+	/** From now on the web server takes no new connections, and the MCP server is behind it. */
+	@EventListener(ContextClosedEvent.class)
+	void stop() {
+		stopping = true;
+	}
+
+	/** @throws AppStoppingException when the app cannot read because it is being stopped */
 	private <T> T ask(Function<McpSyncClient, T> question) {
 		try {
 			return question.apply(client());
 		}
 		catch (RuntimeException ex) {
+			if (stopping) {
+				throw new AppStoppingException();
+			}
 			// Only the type: the message could repeat content
 			log.warn("The MCP server gave no answer: {}", ex.getClass().getName());
 			throw new ConnectorException(Code.CONNECTOR_UNAVAILABLE, null, "The tool did not answer. Try again later");

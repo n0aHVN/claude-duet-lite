@@ -6,24 +6,24 @@
 
 ## 1. Purpose (Mục đích)
 
-- Tồn tại để: điều phối toàn bộ vòng đời của một run: tạo, phân tích, chọn pattern, kết thúc.
+- Tồn tại để: điều phối một run đã được lưu: phân tích, chọn pattern, thực hiện, kết thúc.
 - Giải quyết: mọi yêu cầu phải được lưu và có trạng thái cuối rõ ràng, kể cả khi model lỗi.
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Lưu run trước khi gọi model, và tạo một `RunBudget` cho cả run.
+1. Nhận run đã lưu và ngữ cảnh từ `ConversationService`, tạo một `RunBudget` cho cả run.
 2. Gọi `RequestAnalyzer`, rồi đưa kết quả cho `PolicyEngine`.
-3. Chạy `DirectLookup` khi pattern là `DIRECT_TOOL`.
-4. Kết thúc run với trạng thái, lý do và câu trả lời; lưu `RouteDecision`.
-5. Lần ngược các câu hỏi trước khi người dùng trả lời một câu `CLARIFY`.
+3. Chạy `ContextAnswer` khi pattern là `ANSWER_FROM_CONTEXT`, `DirectLookup` khi là `DIRECT_TOOL`, `AgentLoop` khi là `SINGLE_AGENT`.
+4. Kết thúc run với trạng thái, lý do và câu trả lời; lưu `RouteDecision` và các nguồn (`Evidence`) mà câu trả lời nêu.
+5. Bỏ các lượt trước khi tin nhắn là một câu hỏi mới (`NEW`).
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
 | Method | Chức năng |
 |---|---|
-| `start()` | Chạy toàn bộ luồng và trả `Result` |
-| `earlier()` | Lấy các yêu cầu và câu hỏi trước, cũ nhất ở đầu, tối đa 5 |
-| `end()` | Lưu kết quả của run và quyết định route trong một transaction |
+| `start()` | Xử lý một run đã lưu và trả `Result` |
+| `ended()` | Trả lại kết quả của một run đã kết thúc, không chạy gì |
+| `end()` | Lưu kết quả, nguồn và quyết định route trong một transaction |
 
 ### Example (Ví dụ)
 
@@ -32,9 +32,11 @@ Một run có thể kết thúc theo các cách sau:
 | Yêu cầu | Pattern | `status` / `stopReason` |
 |---|---|---|
 | "What is my latest email" | `DIRECT_TOOL` | `COMPLETED` / `ANSWERED` |
+| "Who sent it?" ngay sau đó | `ANSWER_FROM_CONTEXT` | `COMPLETED` / `ANSWERED` |
 | "Can you do that thing again?" | `CLARIFY` | `COMPLETED` / `CLARIFICATION_ASKED` |
 | "Delete all emails from Lan" | `DENY` | `COMPLETED` / `DECLINED` |
-| "Find out why the budget meeting was moved" | `SINGLE_AGENT` | `FAILED` / `PATTERN_NOT_AVAILABLE` |
+| "Find out why the budget meeting was moved" | `SINGLE_AGENT` | `COMPLETED` / `ANSWERED` |
+| "Prepare my daily brief" | `WORKFLOW` | `COMPLETED` / `ANSWERED` |
 
 Hàm `source()` đổi mô tả của model thành nguồn cần đọc:
 
@@ -46,27 +48,30 @@ SourceType.valueOf("GMAIL")      → SourceType.GMAIL
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `RunBudgets`, `RequestAnalyzer`, `PolicyEngine`, `DirectLookup`, `ModelCallRecorder`, `RunRepository`, `RouteDecisionRepository`, `TransactionTemplate`.
-- Called by: `RunController`.
-- Collaborates with: `Run`, `RouteDecision`, `ModelException`, `InvalidPreviousRunException`.
+- Uses: `RunBudgets`, `RequestAnalyzer`, `PolicyEngine`, `ContextAnswer`, `DirectLookup`, `AgentLoop`, `ModelCallRecorder`, `RunRepository`, `RouteDecisionRepository`, `EvidenceRepository`, `TransactionTemplate`.
+- Called by: `ConversationService`.
+- Collaborates with: `Run`, `RouteDecision`, `ModelException`, `ConversationContext`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 
-- Được gọi khi: ngay sau khi `RunController` kiểm tra xong đầu vào.
-- Nhận dữ liệu từ: controller (user, yêu cầu, run trước).
-- Trả dữ liệu cho: controller, dạng `Result(run, route)`.
+- Được gọi khi: `ConversationService` đã nạp hội thoại và lưu run.
+- Nhận dữ liệu từ: `ConversationService` (run và ngữ cảnh).
+- Trả dữ liệu cho: `ConversationService`, dạng `Result(run, route)`.
 
 ## 6. Important Notes
 
 - Business rules:
   - `CLARIFY` và `DENY` kết thúc `COMPLETED`, vì app đã xử lý xong yêu cầu.
   - `DIRECT_TOOL` kết thúc theo `Outcome` của `DirectLookup`, ví dụ `ANSWERED` hoặc `NOT_FOUND`.
-  - Ba pattern còn lại hiện kết thúc `FAILED` với `PATTERN_NOT_AVAILABLE`, vì chưa có runtime.
+  - `SINGLE_AGENT` kết thúc theo `Outcome` của `AgentLoop`, ví dụ `ANSWERED`, `STEP_LIMIT` hoặc `NO_PROGRESS`.
+  - `WORKFLOW` kết thúc theo `Outcome` của `BriefWorkflow`, ví dụ `ANSWERED`, `SOURCE_MISSING` hoặc `STAGE_FAILED`.
+  - `MULTI_AGENT` kết thúc `FAILED` với `PATTERN_NOT_AVAILABLE`, vì chưa có runtime.
   - Model lỗi thì `FAILED` / `MODEL_FAILED`; hết thời gian thì `LIMIT_REACHED` / `OUT_OF_TIME`.
-  - Chỉ được trả lời một run của chính mình và đã dừng với `CLARIFICATION_ASKED`.
+  - Khi thông tin đã lưu không đủ trả lời, pattern đổi thành `SINGLE_AGENT`: agent mở lại email, và chỉ quyết định cuối được lưu.
+  - `TRY_AGAIN` là các lý do dừng mà người dùng có thể gửi lại đúng tin nhắn đó.
 - Design patterns: application service (điều phối, không chứa luật chọn pattern).
-- Things to be careful about: gọi model nằm ngoài transaction, để không giữ kết nối database trong lúc chờ. Khi quá 5 câu cũ, nó bỏ một câu ở giữa và giữ yêu cầu gốc. `Result.route` là `null` khi model lỗi trước lúc chọn pattern; nếu model lỗi trong `DirectLookup` thì route vẫn được lưu.
+- Things to be careful about: hỏi `ActiveRuns` trước khi chạy, để một run không chạy hai lần. "Bây giờ" là lúc run bắt đầu, để run chạy tiếp vẫn hiểu "hôm nay" như cũ. Khi run kết thúc thì các bước đã lưu bị xóa. Gọi model nằm ngoài transaction, để không giữ kết nối database trong lúc chờ. `Result.route` là `null` khi model lỗi trước lúc chọn pattern; nếu model lỗi trong `DirectLookup` thì route vẫn được lưu.
 
 ## 7. My Understanding
 
-`RunService` giống người điều phối: ghi sổ yêu cầu, hỏi model yêu cầu này là gì, hỏi `PolicyEngine` nên làm gì, rồi ghi kết quả. Nó không tự hiểu yêu cầu và cũng không tự chọn pattern.
+`RunService` giống người điều phối: nhận yêu cầu đã ghi sổ, hỏi model yêu cầu này là gì, hỏi `PolicyEngine` nên làm gì, rồi ghi kết quả. Nó không tự hiểu yêu cầu và cũng không tự chọn pattern.

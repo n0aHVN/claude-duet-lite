@@ -28,7 +28,8 @@ Rationale: control flow has to be predictable and testable.
 
 ### IV. Evidence over fluency
 - Factual claims MUST cite evidence from Gmail, Calendar or project-document results in the current
-  user's run.
+  user's run, or in an earlier run of the same conversation. Evidence of an earlier run MUST show when
+  it was read and MUST NOT answer a question about the present state.
 - When evidence is missing or a source fails, the result MUST say so and MUST NOT fill the gap.
 
 Rationale: a fluent but invented meeting time is worse than no answer.
@@ -87,4 +88,4 @@ This constitution governs specs, plans and tasks and prevails over them when the
 - **Compliance**: every plan is checked against these principles before implementation; any
   exception is recorded with its reason in the plan or an ADR.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 2.2.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-26

@@ -18,7 +18,10 @@ import com.claudeduet.llm.ModelClient.Message;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** One version of a prompt: {@code prompts/<name>/<version>/} with system.md, user.md and schema.json. */
+/**
+ * One version of a prompt: {@code prompts/<name>/<version>/} with system.md, user.md and schema.json. A prompt whose
+ * answer has no fixed form has no schema.json.
+ */
 public final class PromptTemplate {
 
 	private static final Pattern VARIABLE = Pattern.compile("\\{\\{(\\w+)}}");
@@ -40,14 +43,14 @@ public final class PromptTemplate {
 		this.version = version;
 		this.system = system;
 		this.user = user;
-		this.schema = JsonMapper.shared().readTree(schema);
+		this.schema = schema.isEmpty() ? null : JsonMapper.shared().readTree(schema);
 		this.sha256 = sha256(system + '\0' + user + '\0' + schema);
 	}
 
 	public static PromptTemplate load(String name, String version) {
 		String folder = "/prompts/" + name + "/" + version + "/";
 		return new PromptTemplate(name, version, read(folder + "system.md"), read(folder + "user.md"),
-				read(folder + "schema.json"));
+				(PromptTemplate.class.getResource(folder + "schema.json") != null) ? read(folder + "schema.json") : "");
 	}
 
 	/** Fills in the user message. Values are escaped, so they cannot open or close a tag. */
@@ -84,6 +87,7 @@ public final class PromptTemplate {
 		return version;
 	}
 
+	/** Null when the answer has no fixed form. */
 	public JsonNode schema() {
 		return schema;
 	}
@@ -106,7 +110,8 @@ public final class PromptTemplate {
 		}
 	}
 
-	private static String sha256(String text) {
+	/** For everything that must be recognised again without its text. */
+	public static String sha256(String text) {
 		try {
 			return HexFormat.of()
 				.formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));

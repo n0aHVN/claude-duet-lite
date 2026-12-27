@@ -10,6 +10,8 @@ import com.claudeduet.llm.ModelCallListener;
 import com.claudeduet.llm.ModelClient;
 import com.claudeduet.llm.OutputValidator;
 import com.claudeduet.llm.PromptTemplate;
+import com.claudeduet.llm.RunBudget;
+import com.claudeduet.llm.RunBudgets;
 import org.springframework.stereotype.Component;
 
 /** Lets the model choose a Skill by name and description. Code accepts only a Skill that exists, or none. */
@@ -33,12 +35,17 @@ public class SkillSelector {
 		this.library = library;
 	}
 
+	/** For a choice that belongs to no run. */
 	public Outcome<Choice> select(String request, ModelCallListener listener) {
+		return select(request, listener, RunBudgets.defaults());
+	}
+
+	public Outcome<Choice> select(String request, ModelCallListener listener, RunBudget budget) {
 		String skills = library.all()
 			.stream()
 			.map(skill -> "- " + skill.name() + ": " + skill.description())
 			.collect(Collectors.joining("\n"));
-		return call.run(Map.of("skills", skills, "request", request), this::check, listener);
+		return call.run(Map.of("skills", skills, "request", request), this::check, listener, budget);
 	}
 
 	public PromptTemplate template() {

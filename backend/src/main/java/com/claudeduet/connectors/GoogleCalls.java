@@ -18,6 +18,7 @@ import com.claudeduet.security.GoogleConnectionService;
 import com.google.api.client.googleapis.services.AbstractGoogleClientRequest;
 import com.google.api.client.http.HttpRequest;
 import com.google.api.client.http.HttpResponseException;
+import com.google.api.client.util.Types;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -121,7 +122,9 @@ public class GoogleCalls {
 			http.setLoggingEnabled(false);
 			http.setConnectTimeout(timeout(CONNECT_TIMEOUT));
 			http.setReadTimeout(timeout(READ_TIMEOUT));
-			return http.execute().parseAs(request.getResponseClass());
+			R answer = http.execute().parseAs(request.getResponseClass());
+			// Google sends no body when none of the wanted fields has a value, for example when nothing was found
+			return (answer != null) ? answer : Types.newInstance(request.getResponseClass());
 		}
 
 		private int timeout(Duration most) {

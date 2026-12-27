@@ -36,7 +36,7 @@ Grade(right = false, result = "selected MULTI_AGENT")
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `EmailAnalyzer`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry`, `EvidenceAnswerer`.
+- Uses: `EmailAnalyzer`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry`, `EvidenceAnswerer`, `ConversationContext`.
 - Called by: `SavedAnswers` (`run`), `Evaluation` và `AttackEvaluation` (`grade`).
 - Collaborates with: `CaseSet`, `EvaluationReport`.
 
@@ -50,7 +50,7 @@ Grade(right = false, result = "selected MULTI_AGENT")
 
 - Business rules: `run()` không bao giờ nhận kết quả mong đợi, nên đáp án không thể lọt vào prompt.
 - Design patterns: Strategy.
-- Things to be careful about: `RouteTask` chấm route sau `PolicyEngine`, và giả sử có đủ worker và ngân sách. App thật hiện dùng `NO_WORKERS`, nên có thể chọn khác. `Grade` tách "đúng" khỏi "đúng ngay từ câu đầu".
+- Things to be careful about: case route có thể kèm `conversation`; `RouteTask` dựng ngữ cảnh đó bằng code thật của app. `RouteTask` chấm route sau `PolicyEngine`, và giả sử có đủ worker và ngân sách. App thật hiện dùng `NO_WORKERS`, nên có thể chọn khác. `Grade` tách "đúng" khỏi "đúng ngay từ câu đầu".
 
 ## 7. My Understanding
 

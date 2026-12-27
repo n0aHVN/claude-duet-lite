@@ -10,6 +10,8 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import com.sun.net.httpserver.HttpServer;
 import tools.jackson.databind.JsonNode;
@@ -22,11 +24,22 @@ public final class FakeModel {
 
 	private final HttpServer server;
 
-	private final Queue<String> answers = new ConcurrentLinkedQueue<>();
+	private record Prepared(String finishReason, String content, List<Map<String, Object>> toolCalls) {
+	}
+
+	private final Queue<Prepared> answers = new ConcurrentLinkedQueue<>();
+
+	private final AtomicInteger calls = new AtomicInteger();
 
 	private final Queue<Integer> failures = new ConcurrentLinkedQueue<>();
 
 	public final List<JsonNode> requests = new CopyOnWriteArrayList<>();
+
+	/** Answer to every choice of a Skill for an agent. These calls are not in {@link #requests}. Null: like any other call. */
+	public volatile String skill;
+
+	/** Answer to every plan of an agent. These calls are not in {@link #requests}. Null: like any other call. */
+	public volatile String plan;
 
 	public volatile int status;
 
@@ -40,15 +53,24 @@ public final class FakeModel {
 		reset();
 		server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
 		server.createContext("/chat/completions", exchange -> {
-			requests.add(JsonMapper.shared().readTree(exchange.getRequestBody().readAllBytes()));
-			Integer failure = failures.poll();
-			String answer = (failure == null) ? answers.poll() : null;
+			JsonNode request = JsonMapper.shared().readTree(exchange.getRequestBody().readAllBytes());
+			boolean choosesSkill = skill != null && request.at("/response_format/json_schema/name").asString("").equals("skill_selection");
+			boolean plans = plan != null && request.at("/response_format/json_schema/name").asString("").equals("agent_plan");
+			boolean automatic = choosesSkill || plans;
+			if (!automatic) {
+				requests.add(request);
+			}
+			Integer failure = automatic ? null : failures.poll();
+			Prepared answer = automatic
+					? new Prepared("stop", plans ? plan : "{\"skill\":\"" + skill + "\"}", List.of())
+					: (failure == null) ? answers.poll() : null;
 			// Without a prepared answer the call fails, so a test cannot pass by accident.
 			int code = (failure != null) ? failure : (status == 200 && answer == null) ? 500 : status;
 			byte[] body = JsonMapper.shared()
 				.writeValueAsBytes(Map.of("model", "test/model-2026", "choices",
-						List.of(Map.of("finish_reason", "stop", "message",
-								Map.of("content", (answer != null) ? answer : ""))),
+						List.of(Map.of("finish_reason", (answer != null) ? answer.finishReason() : "stop", "message",
+								Map.of("content", (answer != null) ? answer.content() : "", "tool_calls",
+										(answer != null) ? answer.toolCalls() : List.of()))),
 						"usage", Map.of("prompt_tokens", 100, "completion_tokens", 20, "cost", 0.0004)));
 			exchange.getResponseHeaders().add("Content-Type", "application/json");
 			exchange.sendResponseHeaders(code, body.length);
@@ -63,10 +85,19 @@ public final class FakeModel {
 		failures.clear();
 		requests.clear();
 		status = 200;
+		skill = "none";
+		plan = "{\"steps\":[{\"action\":\"SEARCH_EMAIL\",\"done_when\":\"READ_SUCCEEDED\"}]}";
 	}
 
 	public void answer(String... contents) {
-		answers.addAll(List.of(contents));
+		List.of(contents).forEach(content -> answers.add(new Prepared("stop", content, List.of())));
+	}
+
+	/** One answer that asks for tools, each written as {@code name {"argument": "value"}}. */
+	public void askFor(String... tools) {
+		answers.add(new Prepared("tool_calls", "", Stream.of(tools).map(tool -> tool.split(" ", 2)).map(tool -> Map.<String, Object>of(
+				"id", "call_" + calls.incrementAndGet(), "type", "function", "function", Map.of("name", tool[0], "arguments", tool[1])))
+			.toList()));
 	}
 
 	/** The next calls fail with these statuses, before any prepared answer is given. */
@@ -79,9 +110,16 @@ public final class FakeModel {
 		return requests.get(request).at("/messages/1/content").asString();
 	}
 
+	/** The last message of one request, such as the result of a tool. */
+	public String lastMessage(int request) {
+		JsonNode messages = requests.get(request).path("messages");
+		return messages.get(messages.size() - 1).path("content").asString();
+	}
+
 	public Map<String, String> properties() {
 		return Map.of("app.llm.base-url", "http://127.0.0.1:" + server.getAddress().getPort(), "app.llm.api-key", KEY,
-				"app.llm.model", "test/model", "app.llm.routing-model", "test/routing", "app.llm.email-model", "");
+				"app.llm.model", "test/model", "app.llm.routing-model", "test/routing", "app.llm.email-model", "",
+				"app.llm.agent-model", "test/agent");
 	}
 
 }

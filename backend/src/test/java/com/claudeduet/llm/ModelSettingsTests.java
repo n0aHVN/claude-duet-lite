@@ -22,11 +22,12 @@ class ModelSettingsTests {
 	}
 
 	@Test
-	void startsWithSolarForRoutingAndTheFreeModelForTheRest() throws Exception {
+	void startsWithHaikuForRoutingSolarForTheAgentAndTheFreeModelForTheRest() throws Exception {
 		PropertySourcesPropertyResolver settings = settings(Map.of());
 
 		assertThat(settings.getProperty("app.llm.model")).isEqualTo("nvidia/nemotron-3.5-super-vl:free");
-		assertThat(settings.getProperty("app.llm.routing-model")).isEqualTo("upstage/solar-mini-4-5");
+		assertThat(settings.getProperty("app.llm.routing-model")).isEqualTo("anthropic/claude-haiku-5.5");
+		assertThat(settings.getProperty("app.llm.agent-model")).isEqualTo("upstage/solar-mini-4-5");
 		assertThat(settings.getProperty("app.llm.email-model")).isEmpty();
 	}
 
@@ -35,7 +36,7 @@ class ModelSettingsTests {
 		PropertySourcesPropertyResolver settings = settings(Map.of("OPENROUTER_MODEL_EMAIL", "test/email:free"));
 
 		assertThat(settings.getProperty("app.llm.email-model")).isEqualTo("test/email:free");
-		assertThat(settings.getProperty("app.llm.routing-model")).isEqualTo("upstage/solar-mini-4-5");
+		assertThat(settings.getProperty("app.llm.routing-model")).isEqualTo("anthropic/claude-haiku-5.5");
 	}
 
 	/** The client finds the model by these names, so renaming a prompt must fail here. */

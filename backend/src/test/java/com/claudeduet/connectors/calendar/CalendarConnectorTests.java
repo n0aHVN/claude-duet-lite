@@ -221,7 +221,7 @@ class CalendarConnectorTests extends IntegrationTest {
 		browser.signIn(FakeGoogle.ANNA, scopes, "refresh-2");
 		google.addMessage("a1", "Lan <lan@example.com>", "Alpha", List.of(), Map.of());
 
-		assertThat(gmail.search(user, GmailQuery.of("alpha", null, null, null, false, Instant.now()), 5).records()).hasSize(1);
+		assertThat(gmail.search(user, GmailQuery.of("alpha", null, null, null, null, false, Instant.now()), 5).records()).hasSize(1);
 		google.reads.clear();
 		ConnectorException failure = failure(() -> calendar.list(user, RANGE, 10));
 

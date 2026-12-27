@@ -1,15 +1,19 @@
 "use client";
 
 import { type FormEvent, type KeyboardEvent, useEffect, useReducer, useRef } from "react";
-import { sendRequestAction } from "@/app/actions";
+import { latestConversationAction, resumeAction, sendRequestAction } from "@/app/actions";
+import { Sources } from "@/components/Sources";
 import {
   charactersOver,
+  isAsked,
   isSendable,
+  isWaiting,
   MAX_REQUEST_LENGTH,
   type Message,
-  newConversation,
+  openConversation,
   PROBLEMS,
   reduce,
+  type SavedConversation,
   type SendResult,
   type Tone,
 } from "@/lib/conversation";
@@ -21,24 +25,57 @@ const LABEL_COLORS: Record<Tone, string> = {
   error: "bg-red-600/15 text-red-800 dark:text-red-300",
 };
 
-/** One conversation, kept only in the memory of this page. */
-export function Chat({ signInUrl }: { signInUrl: string }) {
-  const [state, dispatch] = useReducer(reduce, newConversation);
+/** How long the page waits before it asks again what became of a message. */
+const CHECK_MS = 3000;
+
+/** Starts with the latest conversation. The backend keeps it; this page only shows it. */
+export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedConversation | null }) {
+  const [state, dispatch] = useReducer(reduce, latest, openConversation);
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const over = charactersOver(state.draft);
+  const asked = isAsked(state);
+  const waiting = isWaiting(state);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [state.messages, state.sending]);
 
+  useEffect(() => {
+    if (!waiting) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let left = false;
+    async function check() {
+      const saved = await latestConversationAction().catch(() => "FAILED" as const);
+      if (left) return;
+      // While the backend is off it cannot say what became of the message
+      if (saved !== "FAILED") dispatch({ type: "loaded", saved });
+      timer = setTimeout(check, CHECK_MS);
+    }
+    timer = setTimeout(check, CHECK_MS);
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
+  }, [waiting]);
+
   async function send() {
     if (!isSendable(state)) return;
     dispatch({ type: "send" });
     box.current?.focus();
+    await receive(sendRequestAction(state.draft, state.conversationId));
+  }
+
+  async function resume(runId: string) {
+    dispatch({ type: "resume", runId });
+    box.current?.focus();
+    await receive(resumeAction(runId));
+  }
+
+  async function receive(answer: Promise<SendResult>) {
     let result: SendResult;
     try {
-      result = await sendRequestAction(state.draft, state.openQuestionId);
+      result = await answer;
     } catch {
       result = { problem: "NO_REPLY" };
     }
@@ -60,17 +97,39 @@ export function Chat({ signInUrl }: { signInUrl: string }) {
 
   return (
     <>
+      <div className="flex justify-end pt-3">
+        <button
+          type="button"
+          disabled={state.sending || state.messages.length === 0}
+          onClick={() => {
+            dispatch({ type: "new" });
+            box.current?.focus();
+          }}
+          className="text-sm underline underline-offset-4 disabled:opacity-40"
+        >
+          New conversation
+        </button>
+      </div>
       <div className="flex-1 overflow-y-auto py-6">
         {state.messages.length === 0 && !state.sending && (
           <p className="text-sm opacity-70">
-            Ask about your meetings and emails, for example “Prepare my daily brief”. The conversation is gone when you
-            reload the page.
+            Ask about your meetings and emails, for example “What is my latest email?”. Then you can ask on, for example
+            “Who sent it?”.
           </p>
         )}
         <ol role="log" aria-label="Conversation" className="flex flex-col gap-5">
           {state.messages.map((message, index) => (
             <li key={index} className={message.kind === "user" ? "self-end" : "self-start"}>
-              <MessageView message={message} />
+              {message.kind === "interrupted" ? (
+                <Interrupted
+                  text={message.text}
+                  disabled={state.sending}
+                  working={state.resuming === message.runId}
+                  onContinue={() => void resume(message.runId)}
+                />
+              ) : (
+                <MessageView message={message} />
+              )}
             </li>
           ))}
         </ol>
@@ -91,19 +150,9 @@ export function Chat({ signInUrl }: { signInUrl: string }) {
             )}
           </p>
         )}
-        {state.openQuestionId && !state.sending && (
-          <p id="question-hint" className="flex flex-wrap items-center gap-x-3 text-sm">
-            Your next message answers the question above.
-            <button
-              type="button"
-              onClick={() => {
-                dispatch({ type: "leaveQuestion" });
-                box.current?.focus();
-              }}
-              className="underline underline-offset-4"
-            >
-              Ask something else
-            </button>
+        {asked && (
+          <p id="question-hint" className="text-sm">
+            Answer the question above, or ask something else.
           </p>
         )}
         <div className="flex items-end gap-2 rounded-xl border border-current/25 p-2 focus-within:border-current/60">
@@ -112,7 +161,7 @@ export function Chat({ signInUrl }: { signInUrl: string }) {
             aria-label="Your request"
             aria-describedby="question-hint length-hint"
             aria-invalid={over > 0}
-            placeholder={state.openQuestionId ? "Your answer…" : "Ask anything…"}
+            placeholder={asked ? "Your answer…" : "Ask anything…"}
             rows={2}
             value={state.draft}
             onChange={(event) => dispatch({ type: "write", draft: event.target.value })}
@@ -135,6 +184,46 @@ export function Chat({ signInUrl }: { signInUrl: string }) {
   );
 }
 
+/** Nothing goes on by itself: the user decides. */
+function Interrupted({
+  text,
+  disabled,
+  working,
+  onContinue,
+}: {
+  text: string;
+  disabled: boolean;
+  working: boolean;
+  onContinue: () => void;
+}) {
+  return (
+    <div className="flex max-w-xl flex-col items-start gap-1.5">
+      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${LABEL_COLORS.notice}`}>Interrupted</span>
+      <p>{text}</p>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onContinue}
+        className="flex items-center gap-1.5 text-sm underline underline-offset-4 disabled:opacity-40"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`size-4 ${working ? "motion-safe:animate-spin" : ""}`}
+        >
+          <path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7" />
+        </svg>
+        Continue
+      </button>
+    </div>
+  );
+}
+
 /** Text comes from models and emails, so it is shown as text only: no HTML, Markdown or links. */
 function MessageView({ message }: { message: Message }) {
   if (message.kind === "user") {
@@ -145,12 +234,14 @@ function MessageView({ message }: { message: Message }) {
       </p>
     );
   }
+  if (message.kind !== "reply") return <p className="max-w-xl text-sm opacity-70">{message.text}</p>;
   return (
     <div className="flex max-w-xl flex-col items-start gap-1.5">
       <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${LABEL_COLORS[message.tone]}`}>
         {message.label}
       </span>
       <p className="whitespace-pre-wrap wrap-anywhere">{message.text}</p>
+      <Sources runId={message.runId} sources={message.sources} />
       {message.path && (
         <p className="text-xs opacity-70 wrap-anywhere">
           Path: {message.path}. Why: {message.reason}

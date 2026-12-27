@@ -31,7 +31,7 @@ class FoundEntriesTests {
 		assertThat(found.sourceLine("gmail:m1"))
 			.isEqualTo("Email from Lan <lan@example.com>, \"Budget\", 2026-12-25 01:30");
 		JsonNode entry = JsonMapper.shared().readTree(found.forModel()).path(0);
-		assertThat(entry.path("date").asString()).isEqualTo("2026-12-25 01:30");
+		assertThat(entry.path("date").asString()).isEqualTo("2026-12-25 01:30 (Friday)");
 		assertThat(entry.propertyNames()).containsExactlyInAnyOrder("id", "sender", "subject", "date", "excerpt",
 				"missing_fields");
 		assertThat(found.moreAvailable()).isTrue();

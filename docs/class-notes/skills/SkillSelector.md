@@ -19,7 +19,7 @@
 
 | Method | Chức năng |
 |---|---|
-| `select()` | Trả `Outcome<Choice>` |
+| `select()` | Trả `Outcome<Choice>`; lần gọi model được tính vào giới hạn của run |
 | `check()` | Tên phải tồn tại hoặc là `none` |
 | `template()` | Prompt đang dùng |
 
@@ -28,7 +28,8 @@
 | Yêu cầu | Model trả về |
 |---|---|
 | "What needs my attention today?" | `{ "skill": "morning-brief" }` |
-| "Why was the Project Alpha meeting moved?" | `{ "skill": "none" }` |
+| "Why was the Project Alpha meeting moved?" | `{ "skill": "meeting-investigation" }` |
+| "What is my latest email?" | `{ "skill": "none" }` |
 | Tên không có trong danh sách | Bị từ chối: `skill must be the name of a listed skill or none` |
 
 ## 4. Dependencies (Phụ thuộc)

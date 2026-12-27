@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["steps"],
+  "properties": {
+    "steps": {
+      "type": "array",
+      "description": "One to five steps in their order",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "done_when"],
+        "properties": {
+          "action": { "type": "string", "enum": ["SEARCH_EMAIL", "OPEN_EMAIL", "LIST_EVENTS"] },
+          "done_when": { "type": "string", "enum": ["READ_SUCCEEDED", "ITEM_FOUND", "EMAIL_OPENED"] }
+        }
+      }
+    }
+  }
+}

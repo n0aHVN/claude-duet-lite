@@ -2,7 +2,7 @@
 
 A bounded personal-work assistant for Gmail and Google Calendar that routes each request to a Workflow, a Single Agent or Multi-agent execution under one policy-enforcing harness.
 
-**Status (25/12/2026):** Google sign-in, checked model calls, request routing, simple questions about Gmail and Calendar in the chat, the `morning-brief` Skill and an [evaluation set](evaluation/README.md) work. The daily brief and the investigating agent are not built yet. Demo planned for 15/01/2027.
+**Status (27/12/2026):** Google sign-in, checked model calls, request routing, simple questions about Gmail and Calendar in the chat, follow-up questions, an agent for questions that need several reads, the `morning-brief` Skill and an [evaluation set](evaluation/README.md) work. The daily brief is not built yet. Demo planned for 15/01/2027.
 
 ## Problem
 Planning a day means reading Gmail and Google Calendar by hand. Important messages get missed, meetings mentioned in emails may never reach the calendar, and assistants that summarize can invent facts or act without consent.

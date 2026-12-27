@@ -53,7 +53,7 @@ Nếu lần 3 vẫn lỗi tạm thời: `CONNECTOR_UNAVAILABLE`, "Gmail did not 
 
 - Business rules: thiếu quyền thì `PERMISSION_DENIED`; người dùng ngắt kết nối giữa chừng thì bỏ kết quả.
 - Design patterns: Execute-around (hàm đọc được truyền vào `read`); retry với exponential backoff và jitter.
-- Things to be careful about: giới hạn 30 giây và 2 lần thử lại là chung cho cả lần đọc, không phải cho từng request. `send` chỉ dùng cho request chỉ đọc, vì có thể gửi lại. Mã 403 có hai nghĩa: thiếu quyền (không thử lại) hoặc quá nhanh (thử lại).
+- Things to be careful about: Google có thể trả về câu trả lời không có nội dung khi không tìm thấy gì; `send` đổi nó thành một đối tượng rỗng, không bao giờ trả `null`. Giới hạn 30 giây và 2 lần thử lại là chung cho cả lần đọc, không phải cho từng request. `send` chỉ dùng cho request chỉ đọc, vì có thể gửi lại. Mã 403 có hai nghĩa: thiếu quyền (không thử lại) hoặc quá nhanh (thử lại).
 
 ## 7. My Understanding
 
