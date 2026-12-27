@@ -13,7 +13,7 @@
 
 1. Call the prompt `lookup-answer`.
 2. Refuse an answer without a source or with a source that was not given.
-3. Write the source lines.
+3. Give the sources to save. It does not write them into the answer; the page shows them below it.
 
 ## 3. Key Methods
 
@@ -21,7 +21,7 @@
 |---|---|
 | `answer()` | The checked answer, or null when the model gave none twice |
 | `Answer.claim()`, `Answer.proven()` | What the answer claims and how many of its sources are real, for `CompletionCheck` |
-| `Answer.withSources()` | The text for the user with its source lines |
+| `Answer.text()` | The text for the user, without its sources |
 | `Answer.evidence()` | The rows to save, in the order in which the answer names them |
 
 ### Example
@@ -33,10 +33,8 @@ Entries: `gmail:18f2a`. The model answers:
 ```
 
 ```text
-withSources() → Lan sent it.
-
-                Sources:
-                - Email from Lan <lan@example.com>, "Budget", 2026-12-25 08:30
+text()     → Lan sent it.
+evidence() → one row: position 1, gmail:18f2a
 ```
 
 | Refused | Why |
@@ -49,7 +47,7 @@ withSources() → Lan sent it.
 
 - Uses: `CheckedCall`, the prompt `lookup-answer`.
 - Called by: `DirectLookup`, `ContextAnswer`.
-- Collaborates with: `FoundEntries`, which knows the IDs and the source lines.
+- Collaborates with: `FoundEntries`, which knows the IDs.
 
 ## 5. Position in Workflow
 

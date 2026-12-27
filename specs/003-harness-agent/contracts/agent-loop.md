@@ -13,8 +13,8 @@ A result is `{"is_error": false, "items": […], "more_available": false}` or
 `{"is_error": true, "code": "…", "message": "…"}`. Only code sets `is_error`. An opened email also says `truncated`. Every date
 has its weekday, because models often get it wrong.
 
-The agent must give `from` for both list tools. Without it a search silently covers 7 days and an older email looks as if it did
-not exist. Every refused read is recorded with the decision `DENY`.
+The agent must give `from` for the calendar. A Gmail search without it gets one year back from code: the tool alone would cover
+7 days, and an older email would look as if it did not exist. Every refused read is recorded with the decision `DENY`.
 
 | Refused read | `code` |
 |---|---|

@@ -65,7 +65,9 @@ a limit.
 
 **Remaining risk**
 - Excerpts go to the model provider, see [Data sent to third parties](#data-sent-to-third-parties).
-- An email can still make an answer wrong or misleading. The source lines let the user check it.
+- An email can still make an answer wrong or misleading. The user can open each source and see the words behind the answer.
+- Opening a source checks the owner of the run and gives the same 404 for an unknown source and one of another user. Only the
+  place of a passage is saved with the run; the words come from Gmail each time (CDL-18).
 - A reply can contain a web address as text. The user can copy it and open it.
 - An email can make the agent open other emails of the user. Their text then goes to the model provider too, and can appear in the answer to this user.
 - Drafts (CDL-24) and new events (CDL-29) open the third leg a little. Each one needs an approval of its exact content; no draft is sent and no event has guests.
@@ -102,8 +104,27 @@ Checked on 2026-12-27 in OpenRouter's list of providers that keep no data: `upst
 `anthropic/claude-haiku-5.5` has Google and Amazon Bedrock, of which only Google is listed with structured outputs. By default
 OpenRouter also counts providers that keep text only to detect abuse; the account setting "ZDR only" excludes them.
 The answer itself is stored in the local database, and next to it the sender, subject and time of each email it names, or
-title, start and end of an event. These details stay after Google is disconnected. The text of an email is never stored.
+title, start and end of an event. These details stay after Google is disconnected. The app also keeps each email
+that it has read, encrypted; see below.
 
 The agent sends more: up to 10,000 characters of each email that it opens, with the same rule for every one of its calls (CDL-15).
 
+The rule is the default in code: a prompt is sent without it only when it is on a list of three that never hold mailbox text.
+**Gap found on 2026-12-27:** before, the list was the other way round, and the two prompts of the daily brief (CDL-16, CDL-19) were missing. Briefs until
+then could go to a provider that keeps data. Fixed with CDL-31; a test covers it.
+
+## Saved steps and progress files (CDL-31)
+- While a run is open, `run_step` holds the model's answers, which can repeat a few words of an email or the search words. They are not encrypted, and are
+  deleted when the run ends, on disconnect, and 23 hours after the last step or at the next start.
+- `var/progress/` holds a file for each open agent run with states, labels and IDs, never text. Git ignores the folder.
+- Only the owner can continue a run, and every repeated read passes the permission check again.
+
+## Kept email (CDL-53)
+[ADR 0011](adr/0011-keep-email-text.md) keeps the preview and up to 10,000 characters of each email that the app has read.
+- Preview and text are encrypted like the Google token; sender, subject, time and the short reason of a priority are not. Someone with both the database and the key can read it.
+- Deleted when Google is disconnected, and when the app wants to use an email that is gone in Gmail.
+- **Known limit:** nothing is deleted by age. An email that was deleted in Gmail stays until the app tries to use it. This is accepted for a local demo with one user; CDL-54 (idea) is needed before anybody else uses the app.
+- Email text stays out of logs and traces, as before.
+
+## Paths that come later
 Later paths will send email, event and document excerpts too. Use a test account with non-sensitive data and check the provider's data retention settings. Each model can have another provider, so check again when a model changes, above all before a free model reads real email.

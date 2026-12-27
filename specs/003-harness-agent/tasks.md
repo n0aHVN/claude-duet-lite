@@ -124,35 +124,35 @@ without a call to Google, then "Is there a newer one?" with one.
 
 **Goal**: replay without asking the model again. **Independent test**: stop after the second step, continue.
 
-- [ ] T057 [P] [US5] Write the class notes `docs/class-notes/harness/StepLog.md`, `ActiveRuns.md`, `ResumeService.md`, `Planner.md`, `History.md`, `ProgressFile.md` and `docs/class-notes/persistence/RunStep.md`
-- [ ] T058 [US5] Write `backend/src/main/resources/db/migration/V6__run_step.sql` and create `persistence/RunStep.java` with its repository: data-model.md `run_step.step_key`, `run_step.kind`, `run_step.status`, `run_step.prompt_hash`, `run_step.result`; test in `persistence/PersistenceTests.java` that a key is unique within its run
-- [ ] T059 [P] [US5] Write tests in `harness/StepLogTests.java`: a finished model call is not repeated; a finished read is repeated with its values; a started change is checked and never repeated; another prompt hash; an email that is gone; no content in `run_step.result`
-- [ ] T060 [US5] Create `harness/StepLog.java` and send every model call and read of a run through it, in `routing/RunService.java`, `harness/DirectLookup.java`, `grounding/ContextAnswer.java` and `harness/AgentLoop.java`; "now" becomes the start time of the run (research R14)
-- [ ] T061 [US5] Create `harness/ActiveRuns.java` and `harness/ResumeService.java`: used steps, tokens and cost stay, the time starts again (FR-031), only one request continues a run
-- [ ] T062 [US5] Delete the `MODEL` and `READ` steps, but never a `CHANGE` step (FR-032), when a run ends, 23 hours after the last one, at the start of the app, and on disconnect in `security/GoogleConnectionService.java` (FR-033, research R15); tests in `api/ResumeTests.java` and `api/DisconnectTests.java`
-- [ ] T063 [US5] Add `POST /api/runs/{id}/resume` to `api/RunController.java` and `canContinue` to `api/ConversationController.java` (contracts/rest-api.md)
-- [ ] T064 [US5] Write `api/ResumeTests.java`: a stop after each step, with the same answer and no second model call; ended run, run of another user, two attempts at once, expired run, updated app, a stand-in change that is not made twice and whose record is still there after the run has ended
-- [ ] T065 [P] [US5] Add the interrupted question to `frontend/lib/conversation.ts` and its test: after `NO_REPLY` the question stays in the conversation instead of going back into the box, the page asks for the latest conversation until the backend answers, and the question is shown once (FR-030)
-- [ ] T066 [US5] Add the restart icon with a text label to `frontend/components/Chat.tsx` and the action to `frontend/app/actions.ts` (FR-030); test in `frontend/components/Chat.test.ts`
+- [X] T057 [P] [US5] Write the class notes a note in `docs/class-notes/` for each new class of CDL-31
+- [X] T058 [US5] Write `backend/src/main/resources/db/migration/V8__run_step.sql` and create `persistence/RunStep.java` with its repository: data-model.md `run_step.step_key`, `run_step.kind`, `run_step.status`, `run_step.prompt_hash`, `run_step.result`; test in `persistence/PersistenceTests.java` that a key is unique within its run
+- [X] T059 [P] [US5] Write tests in `harness/StepLogTests.java`: a finished model call is not repeated; a finished read is repeated with its values; a started change is checked and never repeated; another prompt hash; an email that is gone; no content in `run_step.result`
+- [X] T060 [US5] Create `harness/StepLog.java` and send every model call and read of a run through it, in `routing/RunService.java`, `harness/DirectLookup.java`, `grounding/ContextAnswer.java` and `harness/AgentLoop.java`; "now" becomes the start time of the run (research R14)
+- [X] T061 [US5] Create `harness/ActiveRuns.java` and `conversation/ResumeService.java`: used steps, tokens and cost stay, the time starts again (FR-031), only one request continues a run
+- [X] T062 [US5] Delete the `MODEL` and `READ` steps, but never a `CHANGE` step (FR-032), when a run ends, 23 hours after the last one, at the start of the app, and on disconnect in `security/GoogleConnectionService.java` (FR-033, research R15); tests in `api/ResumeTests.java` and `api/DisconnectTests.java`
+- [X] T063 [US5] Add `POST /api/runs/{id}/resume` to `api/RunController.java` and `canContinue` to `api/ConversationController.java` (contracts/rest-api.md)
+- [X] T064 [US5] Write `api/ResumeTests.java`: a stop after each step, with the same answer and no second model call; ended run, run of another user, two attempts at once, expired run, updated app, a stand-in change that is not made twice and whose record is still there after the run has ended
+- [X] T065 [P] [US5] Add the interrupted question to `frontend/lib/conversation.ts` and its test: after `NO_REPLY` the question stays in the conversation instead of going back into the box, the page asks for the latest conversation until the backend answers, and the question is shown once (FR-030)
+- [X] T066 [US5] Add the restart icon with a text label to `frontend/components/Chat.tsx` and the action to `frontend/app/actions.ts` (FR-030); test in `frontend/components/Chat.test.ts`
 
 ## Phase 13: User Story 6 - Keep the goal in a long investigation (P2)
 
 **Goal**: plan, shorter history, progress file. **Independent test**: more text than the history space holds.
 
-- [ ] T067 [P] [US6] Write the prompts `agent-plan/v1/` and `agent-summary/v1/`
-- [ ] T068 [P] [US6] Write tests in `harness/PlannerTests.java`: data-model.md `PlanStep.action`, `PlanStep.done_when`, `PlanStep.status`; a failed step leads to a new plan, at most twice; planning gets no action that changes something
-- [ ] T069 [P] [US6] Write tests in `harness/HistoryTests.java`: threshold, old results first, question, finish condition and source IDs stay, `NO_SPACE`, settings outside 0.70 to 0.80 are refused
-- [ ] T070 [US6] Create `harness/Planner.java` and use it in `harness/AgentLoop.java` (data-model.md `PlanStep.action`, `PlanStep.done_when`, `PlanStep.status`)
-- [ ] T071 [US6] Create `harness/History.java` with the settings `app.agent.history-tokens` and `app.agent.compact-at` (data-model.md, Settings) and use it in `harness/AgentLoop.java`; record the `AGENT` spans `plan` and `compaction` with tokens before and after (FR-037, FR-038)
-- [ ] T072 [US6] Create `harness/ProgressFile.java` (data-model.md, Progress file), add `var/` to `.gitignore`, and delete the file with the saved steps; tests in `harness/ProgressFileTests.java`, also that a new context finds the next step from it (FR-036)
-- [ ] T073 [US6] Write whole runs in `api/AgentTests.java`: a history that is shortened and still gives the right answer; no private text in the progress file
-- [ ] T074 [US6] Save one summary from made-up mail with its token counts in `evaluation/compaction/` through `live/LiveAgentTests.java`, and add the folder to `evaluation/README.md`
+- [X] T067 [P] [US6] Write the prompts `agent-plan/v1/` and `agent-summary/v1/`
+- [X] T068 [P] [US6] Write tests in `harness/PlannerTests.java`: data-model.md `PlanStep.action`, `PlanStep.done_when`, `PlanStep.status`; a failed step leads to a new plan, at most twice; planning gets no action that changes something
+- [X] T069 [P] [US6] Write tests in `harness/HistoryTests.java`: threshold, old results first, question, finish condition and source IDs stay, `NO_SPACE`, settings outside 0.70 to 0.80 are refused
+- [X] T070 [US6] Create `harness/Planner.java` and use it in `harness/AgentLoop.java` (data-model.md `PlanStep.action`, `PlanStep.done_when`, `PlanStep.status`)
+- [X] T071 [US6] Create `harness/History.java` with the settings `app.agent.history-tokens` and `app.agent.compact-at` (data-model.md, Settings) and use it in `harness/AgentLoop.java`; record the `AGENT` spans `plan` and `compaction` with tokens before and after (FR-037, FR-038)
+- [X] T072 [US6] Create `persistence/ProgressFile.java` (data-model.md, Progress file), add `var/` to `.gitignore`, and delete the file with the saved steps; tests in `persistence/ProgressFileTests.java`, also that a new context finds the next step from it (FR-036)
+- [X] T073 [US6] Write whole runs in `api/AgentTests.java`: a history that is shortened and still gives the right answer; no private text in the progress file
+- [X] T074 [US6] Save one summary from made-up mail with its token counts in `evaluation/compaction/` through `live/LiveAgentTests.java`, and add the folder to `evaluation/README.md`
 
 ## Phase 14: End of CDL-31
 
-- [ ] T075 [P] Update `docs/03-architecture.md`, `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md`, `docs/07-ui-design.md`, `docs/08-test-and-evaluation-plan.md`, `docs/project-summary.md` and the class notes of the changed classes
-- [ ] T076 Run `verify` and the frontend checks, and record the results in `docs/08-test-and-evaluation-plan.md`
-- [ ] T077 Do row 10 of quickstart.md with the user, save the trace of the continued run without private text, tick the CDL-31 criteria in `docs/backlog.md` and close the ticket
+- [X] T075 [P] Update `docs/03-architecture.md`, `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md`, `docs/07-ui-design.md`, `docs/08-test-and-evaluation-plan.md`, `docs/project-summary.md` and the class notes of the changed classes
+- [X] T076 Run `verify` and the frontend checks, and record the results in `docs/08-test-and-evaluation-plan.md`
+- [X] T077 Do row 10 of quickstart.md with the user, save the trace of the continued run without private text, tick the CDL-31 criteria in `docs/backlog.md` and close the ticket
 
 ## Dependencies
 

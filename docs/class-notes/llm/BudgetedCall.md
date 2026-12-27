@@ -12,8 +12,9 @@
 ## 2. Responsibilities
 
 1. Ask the budget before each call.
-2. Try again after a temporary failure.
-3. Charge the call to the budget and report it to the listener.
+2. Take a saved answer instead of a call when the run continues.
+3. Try again after a temporary failure.
+4. Charge the call to the budget and report it to the listener.
 
 ## 3. Key Methods
 
@@ -49,7 +50,7 @@ A run may use 50,000 tokens and has used 30,000. The next request is estimated a
 
 - Business rules: only this class repeats a model call. An answer of an agent counts as a step; a call without an answer does not.
 - Design patterns: wrapper around the client.
-- Things to be careful about: tokens before a call are an estimate: the last counted size plus one token for every 3 new characters.
+- Things to be careful about: a saved answer still counts for the limits. Tokens before a call are an estimate: the last counted size plus one token for every 3 new characters.
 
 ## 7. My Understanding
 

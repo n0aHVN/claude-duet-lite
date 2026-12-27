@@ -33,7 +33,7 @@ Code receives every message and loads the conversation first; the model is one s
 Interactive diagrams: [target architecture](diagrams/duetmini-target-architecture.html), [flow of one message](diagrams/duetmini-message-flow.html).
 
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
-Every model call also passes the off switch (CDL-35). Each finished step is saved, so a stopped run can continue (CDL-31).
+Every model call also passes the off switch (CDL-35). Each finished step is saved in `run_step`. When the user continues an interrupted run, code executes it again from the top: saved model answers are used again, reads are repeated. The agent plans its reads first, and its history is shortened at 75% of its space (CDL-31).
 
 ## From email to calendar event (CDL-29)
 ```mermaid
@@ -47,6 +47,10 @@ flowchart LR
   A -->|deny or expire| X[No event]
 ```
 Everything up to the approval card is automatic. The email's text can never skip the card.
+
+## Daily brief (CDL-16)
+Five fixed stages: read, facts, rank, write, check. Code does the facts and the check; the model ranks and writes. Picture with all
+checks and exits: [daily brief workflow](diagrams/daily-brief-workflow.md).
 
 ## Email watch (CDL-47)
 ```mermaid
@@ -64,7 +68,7 @@ A fixed workflow: the model ranks and writes, code decides what is reported and 
 - Every check that calls the model, and every message, is a `run` with a `schedule_key`, so its cost and trace are recorded. A check that found nothing urgent has an empty reply and is not shown in the chat.
 - The key, such as `email-digest:2027-01-07T11`, is unique per user, so a period never runs twice. A failed period is not repeated; its email goes into the next hourly message.
 - The timer starts these workflows. They are not in the list that the router can choose from.
-- Only email IDs and priorities are stored. Text is read from Gmail when a message is written, so deleted email is left out.
+- Text and priority come from the kept emails ([ADR 0011](adr/0011-keep-email-text.md), CDL-53). Gmail is asked whether an email still exists before a message is written, so deleted email is left out.
 - A message belongs to the latest conversation of the user, or starts one. The user can then ask on about it (CDL-49).
 - The chat page asks for new messages about every 10 seconds.
 
@@ -117,7 +121,7 @@ The analyzer returns an assessment, never a plan:
 
 Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → answer from the conversation if the saved details suffice → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14). A selected pattern that is not built yet ends the run as `FAILED` with `PATTERN_NOT_AVAILABLE`. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
 
-Six more fields say how the message belongs to the conversation (CDL-52, [contract](../specs/003-harness-agent/contracts/request-analysis-v2.md), [examples since v3](../specs/003-harness-agent/contracts/request-analysis-v3.md)):
+Six more fields say how the message belongs to the conversation (CDL-52, [contract](../specs/003-harness-agent/contracts/request-analysis-v2.md), [examples since v3](../specs/003-harness-agent/contracts/request-analysis-v3.md), workflow `urgent-emails` since [v4](../specs/004-daily-brief-skills/contracts/daily-brief.md)):
 
 | Field | Says | Used by code |
 |---|---|---|

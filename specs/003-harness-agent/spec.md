@@ -157,7 +157,7 @@ for the first two steps, and the answer is the same as without the stop.
 **Acceptance Scenarios**:
 
 1. **Given** a run that was interrupted, **When** I continue it, **Then** the model is not asked again for the finished steps,
-   and what they had read is read again from Google.
+   and what they had read is read again.
 2. **Given** an interruption during a step that changes something, **When** the run continues, **Then** the app first checks
    whether the change already happened and never makes it twice.
 3. **Given** a run that has ended, **When** someone tries to continue it, **Then** nothing runs and the earlier result is
@@ -343,14 +343,15 @@ It is answered without reading Gmail.
 
 - **FR-029**: Each finished step MUST be saved once, under a key that is unique within the run. A saved step of the model MUST
   return its result without asking the model again. A saved read MUST hold only its values and the IDs that it found; its
-  content MUST be read again from the source, with the same values and through the same permission check.
+  content MUST be read again with the same values and through the same permission check. The text of an email may then come
+  from the kept emails of [spec 004](../004-daily-brief-skills/spec.md) (changed on 2026-12-27).
 - **FR-030**: The chat MUST show the user's latest interrupted question with a restart icon below it, as long as it can be
   continued, also after the page is loaded again. The icon MUST have a text label for screen readers. Pressing it continues
   the run. The app MUST NOT continue a run by itself.
 - **FR-031**: A continued run MUST keep the steps, tokens and cost that it already used. Only its time starts again.
 - **FR-032**: A step that changes something MUST NOT be repeated automatically. Its state MUST be checked first. The record of
   such a step, with its key and the ID of what was made, MUST stay after the run has ended.
-- **FR-033**: Content that was read from emails and events MUST NOT be saved, except the details of FR-042. What the model wrote during the run, which can
+- **FR-033**: Content that was read from emails and events MUST NOT be saved, except the details of FR-042 and, since 2026-12-27, the kept emails of spec 004. What the model wrote during the run, which can
   repeat details of it, MUST be deleted when the run ends, when Google is disconnected, and at the latest 24 hours after the
   interruption, or at the next start when the app was off then. After that the run can no longer be continued.
 

@@ -45,7 +45,7 @@ A `run` already holds one message and its reply, so there is no separate message
 ## Considered and not adopted
 | Idea | Why not |
 |---|---|
-| Save whole tool results, with the text of emails | The owner decided on 2026-12-26 that email text is not saved. Text is read again |
+| Save whole tool results, with the text of emails | The owner decided on 2026-12-26 that email text is not saved. Changed on 2026-12-27: [ADR 0011](0011-keep-email-text.md) keeps email, but not with the answers |
 | New tables for messages, executions and steps | `run`, `route_decision` and `run_step` hold the same data |
 | Resuming as a path that the router selects | The owner chose the restart icon, which needs no model |
 | No model for understanding the message | Fixed rules cannot tell "Who sent it?" from a new question in two languages |

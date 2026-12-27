@@ -14,7 +14,8 @@
 1. Give each item one label for the whole run, also those that the conversation already knows.
 2. Turn a label back into the ID of the email.
 3. Say whether a read brought something new.
-4. Write the source lines and the rows for `Evidence`.
+4. Find the words that the model copied from an opened email.
+5. Write the rows for `Evidence`.
 
 ## 3. Key Methods
 
@@ -22,7 +23,8 @@
 |---|---|
 | `add()` | Takes over the result of a read and returns it for the model, with labels |
 | `emailId()` | The ID of an email by its label, or empty |
-| `sources()` | The source lines for some labels |
+| `isOpened()` | Whether an answer with this email needs a quote |
+| `find()` | Where the copied words are in the opened email, or empty |
 | `evidence()` | The rows to save for them |
 
 ### Example
@@ -33,12 +35,12 @@ The conversation knows `S1`. A search then finds that email again and one more:
 add(search result) → items: [ { "label": "S1", "subject": "Budget", … }, { "label": "S2", "subject": "Your account", … } ]
 emailId("S2")      → 18f2b
 emailId("S9")      → empty, so the read is refused
-sources(["S2"])    → - Email from Shop <shop@example.com>, "Your account", 2026-12-20 10:15
+find("S2", "account name is lan_92") → start 5, length 22, after S2 was opened
 ```
 
 ## 4. Dependencies
 
-- Uses: `FoundEntries`, `KnownItem`.
+- Uses: `FoundEntries`, `KnownItem`, `Passages`.
 - Called by: `AgentLoop`.
 - Collaborates with: `Evidence`.
 

@@ -35,7 +35,7 @@
 
 - Uses: the table `evidence`.
 - Called by: `FoundEntries`, `RunService`, `ConversationService`.
-- Collaborates with: `Run`; a deleted run deletes its evidence.
+- Collaborates with: `Run`; a deleted run deletes its evidence. `EvidencePassage` holds the proven places in it.
 
 ## 5. Position in Workflow
 

@@ -6,7 +6,7 @@
 |---|---|---|
 | `V4__conversation.sql` | CDL-52 | `conversation`, `evidence`, `run.conversation_id`, path `ANSWER_FROM_CONTEXT` |
 | `V5__ask_decision.sql` | CDL-17 | `span.decision` also allows `ASK` |
-| `V6__run_step.sql` | CDL-31 | `run_step` |
+| `V8__run_step.sql` | CDL-31 | `run_step` |
 
 ### `conversation`
 | Column | Rule |
@@ -34,11 +34,11 @@ The rows stay after Google is disconnected, like the replies. A detail that the 
 ### `run_step`
 | Column | Rule |
 |---|---|
-| `run_id`, `step_key` | key; for example `analysis`, `plan-1`, `turn-3`, `read-3-2`, `summary-4`, `answer` |
+| `run_id`, `step_key` | key; name of the prompt or `read-` and a hash of tool and values, then a number: `agent-step-3`, `read-3fa9c0d1e2b45678-1` |
 | `kind` | `MODEL`, `READ` or `CHANGE` |
 | `status` | `STARTED` or `DONE` |
 | `prompt_hash` | model calls only |
-| `result` | JSONB. Model: its answer, tokens, cost. Read: tool, values, IDs found, error code. Change: ID of what was made |
+| `result` | JSONB. Model: its answer, tokens, cost. Read: IDs found or an error code, never the values. Change: ID of what was made |
 | `created_at` | the newest one counts for the 23 hours |
 
 `MODEL` and `READ` rows are deleted when the run ends, on disconnect, and 23 hours after the last one, or at the next start

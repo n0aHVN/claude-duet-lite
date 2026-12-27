@@ -21,6 +21,8 @@
 |---|---|
 | `record()` | Saves one call |
 | `exit()` | Saves how an agent ended: reason, steps, tokens, cost |
+| `plan()`, `compaction()`, `resumed()` | Save the states of a plan, the size before and after shortening, and that a run was continued |
+| `stage()` | Saves one stage of a workflow: result and counts, never content |
 | `sanitize()` | Keeps dates, limits and flags; hides everything else |
 
 ### Example

@@ -22,7 +22,7 @@
 |---|---|
 | `of()` | Labels the items of the given exchanges |
 | `NEW` | The context of a message that starts something new |
-| `messages()` | The exchanges as text, without labels |
+| `messages()` | The exchanges as text, with the sources of each reply but without labels |
 | `messagesWithItems()` | The same with the items of each reply |
 | `find()` | The items for a list of labels |
 

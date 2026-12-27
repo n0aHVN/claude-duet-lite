@@ -15,7 +15,7 @@
 2. Ask the model for search values, and check them with the rules of the tool.
 3. Make exactly one tool call.
 4. Let `EntryAnswerer` ask the model for an answer and check its sources.
-5. Return the reply with source lines and the named sources to save, or say plainly why there is no answer.
+5. Return the reply and the named sources to save, or say plainly why there is no answer.
 
 ## 3. Key Methods
 
@@ -36,7 +36,7 @@
 4. One tool call reads three emails
 5. The model fills in the prompt lookup-answer:
    { "status": "answered", "answer": "…", "source_ids": ["gmail:18f2a", "gmail:18f29", "gmail:18f25"] }
-6. Code checks the three IDs and adds the lines under "Sources:"
+6. Code checks the three IDs and returns one source for each
 ```
 
 How it can end:

@@ -12,7 +12,7 @@
 ## 2. Responsibilities (Trách nhiệm)
 
 1. Chạy các yêu cầu có nhãn qua `SkillSelector`, 4 cuộc gọi song song.
-2. Tính precision và recall.
+2. Tính precision và recall, chung và cho từng Skill, cùng bảng nhầm lẫn.
 3. Ghi `report.log`.
 
 ## 3. Key Methods (Các phương thức quan trọng)
@@ -30,9 +30,12 @@ Một đoạn của `report.log`:
 
 ```text
 right  morning-brief | What needs my attention today?
-right  none | Why was the Project Alpha meeting moved?
-should select a Skill: 10 of 10 right
+should select a Skill: 14 of 14 right
 precision 1.00, recall 1.00, failed calls 0
+meeting-investigation: precision 1.00, recall 1.00
+
+expected -> chosen: requests
+meeting-investigation -> meeting-investigation: 7
 ```
 
 ## 4. Dependencies (Phụ thuộc)

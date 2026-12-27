@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Hold status, reason, reply and the evidence to save.
+1. Hold status, reason, reply, the evidence to save and the places of the proven words in it.
 2. Hold the names of the reasons that several paths share.
 
 ## 3. Key Methods
@@ -20,6 +20,7 @@
 |---|---|
 | `Outcome(status, stopReason, reply)` | A result without sources |
 | `evidence()` | The rows to save with the run |
+| `passages()` | Where in the opened emails the words are that prove the answer |
 
 ### Example
 
@@ -33,8 +34,8 @@
 
 ## 4. Dependencies
 
-- Uses: `Run.Status`, `Evidence`.
-- Called by: `DirectLookup`, `ContextAnswer`, `AgentLoop`; later the workflows.
+- Uses: `Run.Status`, `Evidence`, `EvidencePassage`.
+- Called by: `DirectLookup`, `ContextAnswer`, `AgentLoop`, `BriefWorkflow`.
 - Collaborates with: `RunService`, which saves it.
 
 ## 5. Position in Workflow

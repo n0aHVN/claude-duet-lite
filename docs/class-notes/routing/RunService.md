@@ -22,6 +22,7 @@
 | Method | Chức năng |
 |---|---|
 | `start()` | Xử lý một run đã lưu và trả `Result` |
+| `ended()` | Trả lại kết quả của một run đã kết thúc, không chạy gì |
 | `end()` | Lưu kết quả, nguồn và quyết định route trong một transaction |
 
 ### Example (Ví dụ)
@@ -35,7 +36,7 @@ Một run có thể kết thúc theo các cách sau:
 | "Can you do that thing again?" | `CLARIFY` | `COMPLETED` / `CLARIFICATION_ASKED` |
 | "Delete all emails from Lan" | `DENY` | `COMPLETED` / `DECLINED` |
 | "Find out why the budget meeting was moved" | `SINGLE_AGENT` | `COMPLETED` / `ANSWERED` |
-| Một yêu cầu cần `WORKFLOW` hoặc `MULTI_AGENT` | `WORKFLOW` | `FAILED` / `PATTERN_NOT_AVAILABLE` |
+| "Prepare my daily brief" | `WORKFLOW` | `COMPLETED` / `ANSWERED` |
 
 Hàm `source()` đổi mô tả của model thành nguồn cần đọc:
 
@@ -63,12 +64,13 @@ SourceType.valueOf("GMAIL")      → SourceType.GMAIL
   - `CLARIFY` và `DENY` kết thúc `COMPLETED`, vì app đã xử lý xong yêu cầu.
   - `DIRECT_TOOL` kết thúc theo `Outcome` của `DirectLookup`, ví dụ `ANSWERED` hoặc `NOT_FOUND`.
   - `SINGLE_AGENT` kết thúc theo `Outcome` của `AgentLoop`, ví dụ `ANSWERED`, `STEP_LIMIT` hoặc `NO_PROGRESS`.
-  - Hai pattern còn lại hiện kết thúc `FAILED` với `PATTERN_NOT_AVAILABLE`, vì chưa có runtime.
+  - `WORKFLOW` kết thúc theo `Outcome` của `BriefWorkflow`, ví dụ `ANSWERED`, `SOURCE_MISSING` hoặc `STAGE_FAILED`.
+  - `MULTI_AGENT` kết thúc `FAILED` với `PATTERN_NOT_AVAILABLE`, vì chưa có runtime.
   - Model lỗi thì `FAILED` / `MODEL_FAILED`; hết thời gian thì `LIMIT_REACHED` / `OUT_OF_TIME`.
   - Khi thông tin đã lưu không đủ trả lời, pattern đổi thành `SINGLE_AGENT`: agent mở lại email, và chỉ quyết định cuối được lưu.
   - `TRY_AGAIN` là các lý do dừng mà người dùng có thể gửi lại đúng tin nhắn đó.
 - Design patterns: application service (điều phối, không chứa luật chọn pattern).
-- Things to be careful about: gọi model nằm ngoài transaction, để không giữ kết nối database trong lúc chờ. `Result.route` là `null` khi model lỗi trước lúc chọn pattern; nếu model lỗi trong `DirectLookup` thì route vẫn được lưu.
+- Things to be careful about: hỏi `ActiveRuns` trước khi chạy, để một run không chạy hai lần. "Bây giờ" là lúc run bắt đầu, để run chạy tiếp vẫn hiểu "hôm nay" như cũ. Khi run kết thúc thì các bước đã lưu bị xóa. Gọi model nằm ngoài transaction, để không giữ kết nối database trong lúc chờ. `Result.route` là `null` khi model lỗi trước lúc chọn pattern; nếu model lỗi trong `DirectLookup` thì route vẫn được lưu.
 
 ## 7. My Understanding
 

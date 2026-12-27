@@ -3,7 +3,7 @@
 > **Project Brief & 20-Day Implementation Plan, version 2**  
 > **Project type:** AI Engineering / Agentic Application  
 > **Target level:** L2c → L3a applied technical demonstration  
-> **Timebox:** 24/12/2026 to 12/01/2027 · about 3.7 hours/day · about 74 focused engineering hours · demo on 15/01/2027  
+> **Timebox:** 24/12/2026 to 12/01/2027 · about 3.8 hours/day · about 77 focused engineering hours · demo on 15/01/2027  
 > **Primary reviewer audience:** Senior Software Engineers, AI Engineers, Tech Leads, Solution Architects  
 > **Document status:** Written 23/12/2026. Google sign-in with encrypted token storage is built; everything else here is planned. Results must be evidenced in the final demo.  
 > **Replaces:** the [original brief](https://github.com/n0aHVN/claude-duet-lite/blob/4b3f67504e52e1b981dff7348743c19bd3f65fe8/docs/project-brief.md), which stays in the git history. Section 12 lists what changed. Ticket details are in the [backlog](backlog.md); Jira holds current status.
@@ -93,6 +93,7 @@ Everything up to the card is automatic. Text in an email can never skip the card
 | End-of-day review | Workflow | Asks how today's calendar items went and sums up the day | Idea |
 | Rules for senders | Harness memory | Keeps a sender out of urgent messages or all reports | Idea |
 | Event from a new meeting email | Workflow, Skill, human approval | Asks in the chat at once, warns about a clash, creates after one click | Idea |
+| Send an email | Workflow, human approval | Sends an approved email at once or later, never twice | Idea |
 
 ### 2.5 User stories and acceptance outcomes
 
@@ -195,6 +196,12 @@ As a user, I want the app to ask me in the chat as soon as an email announces a 
 As a user, I want to ask on about the answer that I just got, so that I do not have to describe the email or meeting again.
 
 - Acceptance: "What does that email say?" opens the email of the last answer, and the reply names it as the source.
+
+**US-19: Send an email** (CDL-55, idea)  
+As a user, I want to send an email from the app, at once or at a set time, after I approved its exact text and recipients.
+
+- Acceptance: nothing is sent without approval, and nothing is sent twice.
+- Today sending is forbidden. The constitution has to change before this is scheduled.
 
 ### 2.6 Explicit non-goals
 
@@ -510,12 +517,12 @@ claude-duet-lite/
 
 ## 8. 20-Day Implementation Plan
 
-**Capacity assumption:** one developer with AI coding assistance, about 73.5 hours over 20 days, or 3.7 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
+**Capacity assumption:** one developer with AI coding assistance, about 76.5 hours over 20 days, or 3.8 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
 
 | Sprint | Focus | Dates | Hours |
 |---|---|---|---:|
 | S1 | Prompt and Skill | to 27/12 | 13 |
-| S2 | Tools, agent and daily brief | 28/12–01/01 | 25 |
+| S2 | Tools, agent and daily brief | 28/12–01/01 | 28 |
 | S3 | Approval, memory and multi-agent | 02/01–06/01 | 19 |
 | S4 | Email watch, operations and hardening | 07/01–10/01 | 14.5 |
 | S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
@@ -562,7 +569,7 @@ If the schedule slips, drop in this order. No DoD item needs these:
 
 | Risk | Response |
 |---|---|
-| 3.7 hours every day with no days off | Check progress at each sprint end and use the cut line early |
+| 3.8 hours every day with no days off | Check progress at each sprint end and use the cut line early |
 | OpenRouter may not count as an approved stack | Ask the mentor before starting CDL-12 |
 | Google test-mode sign-in expires after 7 days | Sign in again shortly before the demo |
 | MCP SDK may not fit Spring Boot 4 | Verify in CDL-11 and record any workaround in an ADR |
@@ -643,7 +650,7 @@ The project succeeds when it delivers a usable end-to-end outcome and explains i
 
 | Topic | Original brief | This version | Reason |
 |---|---|---|---|
-| Timebox | 40 h, 2 h/day | About 73.5 h, 3.7 h/day | Work needed to cover the DoD without RAG |
+| Timebox | 40 h, 2 h/day | About 76.5 h, 3.8 h/day | Work needed to cover the DoD without RAG |
 | Order | Connectors first | Prompt and Skill first | Hand-in dates of the training program |
 | RAG | Deferred | Designed, then postponed on 26/12/2026 | Owner's decision; the design is in [ADR 0008](adr/0008-small-document-rag.md) |
 | Calendar writes | Denied | Creating an event after approval | Owner's decision ([ADR 0006](adr/0006-calendar-event-creation.md)) |

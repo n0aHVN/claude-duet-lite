@@ -46,7 +46,7 @@
 
 - Business rules: the user comes from the session, never from the request.
 - Design patterns: thin controller.
-- Things to be careful about: a message whose run never ended has no reply and no status. `canContinue` stays false until CDL-31.
+- Things to be careful about: a message whose run never ended has no reply and no status. `canContinue` is true only for the newest interrupted message; the chat then shows the restart icon.
 
 ## 7. My Understanding
 

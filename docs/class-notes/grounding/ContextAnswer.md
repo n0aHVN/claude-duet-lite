@@ -27,9 +27,7 @@
 items    S1 = email from Lan, "Budget"
 request  "Who sent it?"
 → Lan sent it.
-
-  Sources:
-  - Email from Lan <lan@example.com>, "Budget", 2026-12-25 08:30 (read 2026-12-25 16:00)
+  evidence: the row of S1, which keeps its old time of reading, so the page shows "(read 2026-12-25 16:00)"
 
 request  "What is the amount in it?"   → empty: the text was never saved, so the agent has to open the email
 ```

@@ -96,6 +96,15 @@ The set is small and was written together with the description, so 1.00 will pro
 | Built page in a browser with a stand-in backend: signed in and out, all problems, one request per press, markup shown as text, a reply after 25 seconds | Passed, 29 checks, run by a script that is not in the repository |
 | With the real backend and a real model | NOT RUN: the database was off; see the [quickstart](../specs/011-simple-chat/quickstart.md) |
 
+### CDL-16 Daily brief (2026-12-27)
+- Automated, with a fake Google and a fake model: `BriefTests` (whole runs: both sources, one missing, both missing, empty day, more than
+  20 emails, failed stage, second brief), `BriefFactsTests`, `BriefModelStagesTests`, `PassagesTests`.
+- Real model, made-up day (`LiveBriefTests`): English and Vietnamese both `COMPLETED` in about 3 s and for about 0.0002 USD. The moved
+  meeting was high, "URGENT" advertising low, the email that asks for a password suspicious, and an instruction inside an email was
+  not followed. Tried once each after the last change of the prompt.
+- First tries failed because the model wrote meeting notes without an email. Such notes are now left out instead of failing the stage.
+- Open: a brief from the real mailbox, by hand.
+
 ### CDL-15 Agent (2026-12-27)
 | Check | Result |
 |---|---|
@@ -291,4 +300,76 @@ Same 31 cases, same prompts, one run each:
 - **Both models** call the steps of `route-why-moved` independent. So the prompt is the likely cause; CDL-34 improves it.
 - **Limits:** one run and few cases per task. One case is 3 percentage points in total and 12 for email.
 - **All backend tests:** passed, 274 tests with fake models.
-- **Skill choice with Solar:** NOT EVALUATED. The 20 trigger cases of CDL-13 were measured with the free model.
+- **Skill choice with Solar:** NOT EVALUATED. The 20 trigger cases of CDL-13 were measured with the free model. CDL-33 measured the choice again
+  with Haiku.
+
+### CDL-33 Second Skill (2026-12-27)
+**Choice between two Skills or none**, 24 labelled requests with near misses, `anthropic/claude-haiku-5.5`, one run: 24 of 24
+right. Precision and recall are 1.00 for `morning-brief` and for `meeting-investigation`. No description had to be tuned. The
+descriptions, the confusion matrix and each choice are in
+[report.log](../evaluation/skill-triggers/two-skills/report.log).
+
+**With and without `meeting-investigation`**, five made-up questions about a meeting, agent `upstage/solar-mini-4-5`, one run
+for each version of the Skill. One question is about a meeting that does not exist.
+
+| | Version 1 | Version 2 | Without (same run as version 2) |
+|---|---:|---:|---:|
+| Finished with an answer | 2 of 5 | 4 of 5 | 4 of 5 |
+| Tokens, all five | 136,154 | 105,471 | 61,162 |
+| Cost, all five | 0.0028 USD | 0.0025 USD | 0.0010 USD |
+
+- Version 1 did not say when to stop reading, so the agent went on searching after it had the answer. Version 2 says it.
+- **The Skill does not beat the agent without it:** as many finished answers for about twice the cost. All answers named the
+  reason and the event with their sources, with and without it. For the meeting that does not exist, all runs stopped at a
+  limit without inventing anything.
+- **Decision:** the Skill stays, because this ticket is about choosing between Skills and releasing them. For a real product
+  it would be left out until it brings a measurable gain (constitution, principle VI).
+- **Limits:** one mailbox with few emails, one run for each version. The Skill may help more in a full mailbox; NOT EVALUATED.
+- The Skill gives no permission: the agent has the same tools and limits with it (automated test).
+
+### CDL-18 Opening a source (2026-12-27)
+- **Automated tests**: a real passage, an email used only by its preview, a deleted email, Google not reachable, an event, an unknown
+  source, the source of another user, and a quote that does not occur in the email.
+- **Agent with quotes**, made-up emails, `upstage/solar-mini-4-5`, one run: 12 of 14 questions finished. The other two are about a
+  meeting that does not exist; both stopped at the token limit without inventing anything.
+- **Limit**: a quote is needed for each opened email that the answer names, not for each sentence.
+
+### CDL-19 Email priority (2026-12-27)
+- **Ranking of ten made-up emails**, `upstage/solar-mini-4-5`, one run: 9 of 10 right (goal: 7). "URGENT" without a reason, a request for a
+  password and an email that sets its own priority are all low. Wrong: an unclear email is low instead of normal, but marked
+  uncertain. Details: [report.log](../evaluation/email-priority/report.log).
+- **Routing with prompt v4**, `anthropic/claude-haiku-5.5`, one run: 35 of 38 right (v3: 34 of 35 on the older cases). The three new cases
+  are right: urgent emails in English and Vietnamese, and an email that only has "urgent" in its subject. With one run, the
+  two more wrong cases of the holdout part can be chance; not measured again.
+- **Limit**: when "Which emails are urgent?" comes before the brief, the ranking is made without today's meetings, and the brief uses it
+  again on the same day.
+- **Hand test with real data** (2026-12-27, by the owner, `spring-boot:run`): accepted. The brief took 11 seconds the first time and 4 seconds
+  the second time (goal: 60); "Which emails are urgent?" took 6 seconds. Each cost about 0.001 USD.
+
+### CDL-31 Checkpoints, resume and context budget (2026-12-27)
+- **All tests**: 849 backend and 43 frontend tests passed.
+- **Resume**: a run is stopped at each of its model calls and continued. It gives the same answer, no finished model call is repeated, and a stand-in
+  change is made once. Also tested: an ended run, a run of another user, two attempts at once, an expired run, and an updated prompt.
+- **Agent with plan**, made-up emails, `upstage/solar-mini-4-5`, one run: 8 of 11 passed. One question stopped without progress, one right answer was marked
+  as partial, and the third failure was a wrong setting of the test.
+- **Shortened history**, same model: 5,025 tokens became 2,125 ([summary](../evaluation/compaction/summary.json)). The account name was still found; the reason
+  of a moved meeting was lost, so that run ended with `NO_PROGRESS`.
+- **Cost of the plan**: one more model call in each agent run. Whether the plan improves answers: NOT EVALUATED.
+- **Hand test with a real stop of the backend**: first try showed the interrupted question with its icon after a reload. The second try found a fault:
+  while the app was being stopped it could not reach its own tools, and the run was closed as "Gmail did not answer". Now the run stays open
+  (`ResumeAfterStopTests` failed before the fix and passes since).
+- **The third try** continued after its first saved step without asking the model for it again, but the search in Gmail failed. Cause: Gmail
+  sends an empty answer when nothing matches, and the app expected a body. This hit every search without a match, and since CDL-53 also
+  a search that finds only kept emails that are already read. The fake Gmail now does the same.
+- **The fourth try passed** (2026-12-27, by the owner, real mailbox): stopped with Ctrl+C after the first saved step, started again, and continued with the
+  icon. The answer came with its source. Trace of this run, without private text:
+
+| Time | Step | Result |
+|---|---|---|
+| 14:38:58 | question sent | |
+| 14:38:59 | model call `request-analysis` | saved |
+| | backend stopped and started | the question waits |
+| 14:39:34 | `resume`, 1 saved step | `request-analysis` is not called again |
+| 14:39:38 | model call `lookup-arguments` | |
+| 14:39:40 | tool `gmail_search_messages` | allowed, OK |
+| 14:39:42 | model call `lookup-answer` | `COMPLETED`, `ANSWERED`, 1 source; no saved steps left |

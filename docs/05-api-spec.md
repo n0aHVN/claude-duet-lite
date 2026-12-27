@@ -11,13 +11,13 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/connection` | Session and Google access state | Built |
 | `POST /api/session/sign-out` | End this browser session | Built |
 | `DELETE /api/connection` | Disconnect Google, end all sessions | Built |
-| `POST /api/runs` `{ "request": "...", "conversationId": null }` | Send a message ([contract](../specs/003-harness-agent/contracts/rest-api.md)). An empty `conversationId` starts a new conversation; the answer holds its ID. `route` is null when the model failed before a path was chosen | Built; workflow and multi-agent paths answer `PATTERN_NOT_AVAILABLE` until CDL-16 and CDL-21 |
+| `POST /api/runs` `{ "request": "...", "conversationId": null }` | Send a message ([contract](../specs/003-harness-agent/contracts/rest-api.md)). An empty `conversationId` starts a new conversation; the answer holds its ID. `route` is null when the model failed before a path was chosen | Built; the multi-agent path answers `PATTERN_NOT_AVAILABLE` until CDL-21. `sources` lists the sources of the reply, which does not repeat them |
 | `GET /api/conversations/latest` | Messages of the latest conversation, for the chat page after a reload; 204 when there is none | Built |
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
-| `GET /api/runs/{id}/evidence/{sourceId}` | Source excerpt | Planned (CDL-18) |
+| `GET /api/runs/{id}/evidence/{position}` | One source of an answer with exactly the passages that support it ([contract](../specs/004-daily-brief-skills/contracts/open-source.md)) | Built |
 | `POST /api/approvals/{id}/approve` or `/deny` | Decide an action | Planned (CDL-24, CDL-29) |
-| `POST /api/runs/{id}/resume` | Continue a stopped run | Planned (CDL-31) |
+| `POST /api/runs/{id}/resume` | Continue an interrupted run ([contract](../specs/003-harness-agent/contracts/rest-api.md)); 404 `RUN_NOT_FOUND`, 409 `RUN_ACTIVE` | Built |
 | `POST /api/runs/{id}/feedback` | Rate a result | Planned (CDL-35) |
 | `GET /api/costs` | Cost per run and per day | Planned (CDL-35) |
 | `GET /api/memory`, `PUT` or `DELETE /api/memory/{id}` | View, edit, delete remembered senders | Planned (CDL-37) |
@@ -54,7 +54,7 @@ A simple lookup (`DIRECT_TOOL`) ends in one of these ways:
 
 | `status` | `stopReason` | Meaning |
 |---|---|---|
-| `COMPLETED` | `ANSWERED` | `reply` holds the answer and its sources |
+| `COMPLETED` | `ANSWERED` | `reply` holds the answer, `sources` its sources |
 | `COMPLETED` | `NOT_FOUND` | Nothing matched, or nothing that was read answers the question; `reply` names the period |
 | `FAILED` | `RETRIEVAL_FAILED` | The source could not be read, or its permission is missing |
 | `FAILED` | `INSUFFICIENT_EVIDENCE` | Two answers in a row had no valid source; none is shown |
@@ -70,6 +70,22 @@ The agent (`SINGLE_AGENT`) uses the first four of these, and:
 | `LIMIT_REACHED` | `STEP_LIMIT`, `TOKEN_LIMIT`, `COST_LIMIT`, `OUT_OF_TIME` | Stopped at a limit; `reply` holds what was found so far |
 | `LIMIT_REACHED` | `NO_PROGRESS` | It repeated the same reads without anything new |
 | `FAILED` | `NO_DECISION` | The model neither read anything nor could say why |
+
+Every path can also end as:
+
+| `status` | `stopReason` | Meaning |
+|---|---|---|
+| `FAILED` | `INTERRUPTED` | The app stopped, and nobody continued the run within 23 hours, or Google was disconnected |
+| `FAILED` | `CANNOT_CONTINUE` | The app was updated, so the saved steps do not fit any more |
+
+The daily brief (`WORKFLOW`) ends as `COMPLETED` / `ANSWERED`, or `NOT_FOUND` on an empty day, and:
+
+| `status` | `stopReason` | Meaning |
+|---|---|---|
+| `PARTIAL` | `SOURCE_MISSING` | Gmail or Google Calendar could not be read; `reply` names it |
+| `FAILED` | `STAGE_FAILED` | One stage gave no valid result; `reply` names only the stage |
+| `FAILED` | `RETRIEVAL_FAILED` | Neither source could be read |
+| `LIMIT_REACHED` | `TOKEN_LIMIT`, `COST_LIMIT`, `OUT_OF_TIME` | Stopped at a limit; there is no brief |
 
 ## Evidence outcomes
 `UNKNOWN`, `NOT_FOUND`, `INSUFFICIENT_EVIDENCE`, `RETRIEVAL_FAILED`.

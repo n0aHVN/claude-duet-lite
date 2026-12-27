@@ -60,7 +60,7 @@ Các câu trả lời bị từ chối:
 | `"confidence": 1.5` | luật | `confidence must be from 0 to 1` |
 | `"required_capabilities": ["slack"]` | schema | `does not have a value in the enumeration ["gmail", "calendar"]` |
 
-Prompt `v3` có thêm 5 ví dụ mẫu, để câu trống nghĩa tự nối với câu trả lời ngay trước:
+Từ `v3`, prompt có thêm 5 ví dụ mẫu, để câu trống nghĩa tự nối với câu trả lời ngay trước:
 
 | Lượt trước | Tin nhắn | Kết quả mẫu |
 |---|---|---|

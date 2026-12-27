@@ -20,6 +20,7 @@
 | Method | Chức năng |
 |---|---|
 | `start()` | Bắt đầu một run và trả kết quả khi run đã kết thúc |
+| `resume()` | `POST /api/runs/{id}/resume`: chạy tiếp một run bị ngắt; 404 nếu không phải của user, 409 nếu run đang chạy |
 | `route()` | Đổi `RouteDecision` thành DTO; giữ `null` nếu chưa chọn được pattern |
 | `invalidRequest()` | Trả 400 `INVALID_REQUEST` |
 | `invalidConversation()` | Trả 400 `INVALID_CONVERSATION` |
@@ -40,14 +41,17 @@ Câu trả lời:
   "conversationId": "a90e…",
   "status": "COMPLETED",
   "stopReason": "ANSWERED",
-  "reply": "Your latest email is from Lan …\n\nSources:\n- Email from Lan <lan@example.com>, \"Budget\", 2026-12-25 08:30",
+  "reply": "Your latest email is from Lan …",
   "route": {
     "recommendedPattern": "DIRECT_TOOL",
     "selectedPattern": "DIRECT_TOOL",
     "workflow": null,
     "confidence": 0.95,
     "reason": "One read of one source is enough"
-  }
+  },
+  "sources": [
+    { "position": 1, "type": "GMAIL", "line": "Email from Lan <lan@example.com>, \"Budget\", 2026-12-25 08:30" }
+  ]
 }
 ```
 

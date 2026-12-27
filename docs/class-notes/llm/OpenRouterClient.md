@@ -46,12 +46,12 @@ Phần chính của request gửi tới `/chat/completions`:
 }
 ```
 
-`zdr` và `data_collection` có ở `request_analysis`, `lookup_arguments`, `lookup_answer`, `agent_step` và `agent_answer`, vì các prompt đó chứa nội dung email hoặc câu trả lời cũ có thể nhắc lại nội dung email.
+`zdr` và `data_collection` có ở **mọi** prompt, trừ ba prompt không bao giờ chứa email thật: `skill_selection`, `email_analysis` và `evidence_answer`. Prompt mới vì vậy được bảo vệ sẵn, kể cả khi quên khai báo.
 
 | Prompt | Model mặc định |
 |---|---|
 | `request_analysis`, `skill_selection`, `lookup_arguments`, `lookup_answer` | `anthropic/claude-haiku-5.5`, qua `OPENROUTER_MODEL_ROUTING` |
-| `agent_step`, `agent_answer` | `upstage/solar-mini-4-5`, qua `OPENROUTER_MODEL_AGENT` |
+| `agent_plan`, `agent_step`, `agent_summary`, `agent_answer` | `upstage/solar-mini-4-5`, qua `OPENROUTER_MODEL_AGENT` |
 | `email_analysis` | model riêng nếu có đặt, không thì model mặc định |
 
 Với agent, request có thêm danh sách tool:

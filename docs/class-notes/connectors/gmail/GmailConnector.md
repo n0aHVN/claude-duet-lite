@@ -7,7 +7,7 @@
 ## 1. Purpose (Mục đích)
 
 - Tồn tại để: tìm và mở email của người dùng, chỉ đọc.
-- Giải quyết: che chi tiết của Gmail API và trả về bằng chứng dạng chung.
+- Giải quyết: che chi tiết của Gmail API, không tải lại email đã đọc, và trả về bằng chứng dạng chung.
 
 ## 2. Responsibilities (Trách nhiệm)
 
@@ -15,6 +15,7 @@
 2. Mở một email theo mã.
 3. Loại email ở Spam và Trash.
 4. Đổi email thành `EvidenceRecord`.
+5. Lưu email đã đọc vào `KeptEmails`, và dùng lại sau khi hỏi Gmail xem email còn không.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -36,11 +37,18 @@ GET messages/18f29?format=metadata
 GET messages/18f25?format=metadata
 ```
 
-`get(userId, "18f2a")` chỉ gửi 1 request với `format=full`, và trả về tối đa 10.000 ký tự đầu của nội dung. `truncated` cho biết email có bị cắt không.
+Tìm lại lần nữa thì chỉ còn 2 request, vì cả ba email đã được lưu:
+
+```text
+GET messages?q=…&maxResults=3             → [18f2a, 18f29, 18f25]   có email mới thì vẫn thấy
+GET messages?q=… is:unread&maxResults=3   → [18f2a]                 trạng thái chưa đọc luôn hỏi lại
+```
+
+`get(userId, "18f2a")` gửi 1 request với `format=full` ở lần đầu, các lần sau dùng `format=minimal` để chỉ hỏi email còn không. Nó trả về tối đa 10.000 ký tự đầu của nội dung. `truncated` cho biết email có bị cắt không.
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `GoogleCalls`, `MessageText`, `EvidenceRecord`, `ReadResult`, thư viện Gmail.
+- Uses: `GoogleCalls`, `KeptEmails`, `MessageText`, `EvidenceRecord`, `ReadResult`, thư viện Gmail.
 - Called by: `McpServerConfig`.
 - Collaborates with: `GmailQuery`, `ConnectorException`, `GoogleConnectionService.GMAIL_SCOPE`.
 
@@ -54,7 +62,7 @@ GET messages/18f25?format=metadata
 
 - Business rules: không có hàm gửi, sửa hay xóa; `max_results` từ 1 đến 20.
 - Design patterns: Adapter.
-- Things to be careful about: `search` gửi một request để liệt kê và thêm một request cho mỗi email, tất cả dùng chung giới hạn của `GoogleCalls`. Email bị xóa giữa hai request được bỏ qua. Đoạn trích của `search` bị cắt còn 500 ký tự, của `get` còn 10.000.
+- Things to be careful about: `search` gửi một request để liệt kê và thêm một request cho mỗi email, tất cả dùng chung giới hạn của `GoogleCalls`. Email bị xóa giữa hai request được bỏ qua. Mở một email đã bị xóa hoặc nằm trong thùng rác thì báo không tìm thấy và xóa luôn bản đã lưu. Email chỉ được lưu sau khi `GoogleCalls` xác nhận kết nối vẫn còn. Đoạn trích của `search` bị cắt còn 500 ký tự, của `get` còn 10.000.
 
 ## 7. My Understanding
 

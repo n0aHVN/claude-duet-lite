@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 104 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 27/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 131 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 27/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -98,7 +98,7 @@ flowchart LR
 | `EmailAnalyzer`, `EmailRules`, `EmailAnalysis`, `Email` | Chương trình đo trong `evaluation`, và test |
 | `SkillSelector` | `SkillTriggers`, `SkillSession`, và test |
 
-App đã trả lời được câu hỏi chỉ cần đọc một nguồn một lần (`DIRECT_TOOL`, class `DirectLookup`), và câu hỏi tiếp mà thông tin đã lưu là đủ (`ANSWER_FROM_CONTEXT`, class `ContextAnswer`). Ba pattern `WORKFLOW`, `SINGLE_AGENT`, `MULTI_AGENT` vẫn kết thúc với `FAILED` / `PATTERN_NOT_AVAILABLE`. Đây là hành vi đúng ở giai đoạn này, không phải lỗi.
+App đã trả lời được câu hỏi chỉ cần đọc một nguồn một lần (`DIRECT_TOOL`, class `DirectLookup`), và câu hỏi tiếp mà thông tin đã lưu là đủ (`ANSWER_FROM_CONTEXT`, class `ContextAnswer`). Câu cần đọc nhiều lần do `AgentLoop` trả lời (`SINGLE_AGENT`), còn báo cáo trong ngày do `BriefWorkflow` làm (`WORKFLOW`). Chỉ `MULTI_AGENT` chưa có và kết thúc với `FAILED` / `PATTERN_NOT_AVAILABLE`.
 
 ## Ví dụ mẫu
 
@@ -147,8 +147,10 @@ Mỗi class một file, thư mục giống package trong code.
 | [ConnectionController](api/ConnectionController.md) | Cho frontend biết và thay đổi trạng thái kết nối Google và session |
 | [RunController](api/RunController.md) | Nhận yêu cầu của người dùng qua `POST /api/runs` |
 | [ConversationController](api/ConversationController.md) | Show the latest conversation again after a reload |
+| [SourceResponse](api/SourceResponse.md) | One line below a reply for each source |
+| [SourceController](api/SourceController.md) | Open a source and show exactly the words behind the answer |
 
-### `conversation` (4)
+### `conversation` (5)
 
 | Class | Exists to |
 |---|---|
@@ -156,8 +158,9 @@ Mỗi class một file, thư mục giống package trong code.
 | [ConversationContext](conversation/ConversationContext.md) | Hold what a message may refer to: earlier exchanges and known items |
 | [KnownItem](conversation/KnownItem.md) | Be one known email or event with its label, such as `S1` |
 | [InvalidConversationException](conversation/InvalidConversationException.md) | Say that a `conversationId` cannot be used |
+| [ResumeService](conversation/ResumeService.md) | Continue an interrupted run when the user asks for it, and end old ones |
 
-### `routing` (6)
+### `routing` (7)
 
 | Class | Tồn tại để |
 |---|---|
@@ -167,6 +170,7 @@ Mỗi class một file, thư mục giống package trong code.
 | [PolicyEngine](routing/PolicyEngine.md) | Chọn pattern xử lý bằng luật cố định, không dùng model |
 | [WorkflowRegistry](routing/WorkflowRegistry.md) | Giữ danh sách các công việc đã biết và lặp lại |
 | [Capability](routing/Capability.md) | Liệt kê những gì một yêu cầu có thể cần: `GMAIL`, `CALENDAR` |
+| [RunActiveException](routing/RunActiveException.md) | Another request is handling this run |
 
 ### `common` (2)
 
@@ -175,7 +179,7 @@ Mỗi class một file, thư mục giống package trong code.
 | [Backoff](common/Backoff.md) | Say how long to wait before the next try |
 | [UserClock](common/UserClock.md) | Give the clock in the time zone of the user |
 
-### `llm` (15)
+### `llm` (17)
 
 | Class | Tồn tại để |
 |---|---|
@@ -194,6 +198,8 @@ Mỗi class một file, thư mục giống package trong code.
 | [EmailRules](llm/EmailRules.md) | Kiểm tra các luật nghiệp vụ của bản ghi email |
 | [Email](llm/Email.md) | Chứa đúng những phần của email mà model được xem |
 | [EmailAnalysis](llm/EmailAnalysis.md) | Chứa những gì model tìm thấy trong một email |
+| [SavedCalls](llm/SavedCalls.md) | Let a model call ask first whether its answer is saved |
+| [CannotContinueException](llm/CannotContinueException.md) | A saved step does not fit this version of the app |
 
 ### `security` (11)
 
@@ -226,11 +232,12 @@ Các tool MCP gọi chúng. `DirectLookup` và `AgentLoop` dùng chúng.
 | [ConnectorException](connectors/ConnectorException.md) | Báo một lần đọc thất bại, với mã lỗi ổn định |
 | [HtmlText](connectors/HtmlText.md) | Đổi HTML thành chữ thường |
 
-### `connectors.gmail` (3)
+### `connectors.gmail` (4)
 
 | Class | Tồn tại để |
 |---|---|
 | [GmailConnector](connectors/gmail/GmailConnector.md) | Tìm và mở email của người dùng, chỉ đọc |
+| [KeptEmails](connectors/gmail/KeptEmails.md) | Keep emails that were read, encrypted, with their ranking |
 | [GmailQuery](connectors/gmail/GmailQuery.md) | Mô tả điều kiện tìm email và tạo chuỗi tìm kiếm an toàn |
 | [MessageText](connectors/gmail/MessageText.md) | Tìm phần chữ đọc được trong một email |
 
@@ -241,7 +248,7 @@ Các tool MCP gọi chúng. `DirectLookup` và `AgentLoop` dùng chúng.
 | [CalendarConnector](connectors/calendar/CalendarConnector.md) | Liệt kê sự kiện trong lịch chính của người dùng, chỉ đọc |
 | [CalendarRange](connectors/calendar/CalendarRange.md) | Mô tả khoảng thời gian cần xem lịch |
 
-### `mcp` (6)
+### `mcp` (8)
 
 How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` uses `gmail_search_messages` and `calendar_list_events`; `AgentLoop` uses all three tools.
 
@@ -253,8 +260,10 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [McpToolClient](mcp/McpToolClient.md) | Call the tools of our own MCP server |
 | [McpServerConfig](mcp/McpServerConfig.md) | Run the MCP server inside the backend |
 | [ToolResult](mcp/ToolResult.md) | Carry the answer of one tool call, good or bad |
+| [AppStoppingException](mcp/AppStoppingException.md) | The app is being stopped; the run stays open |
+| [SavedReads](mcp/SavedReads.md) | Let a read of a continued run find the same items as before |
 
-### `harness` (5)
+### `harness` (9)
 
 | Class | Purpose |
 |---|---|
@@ -263,8 +272,24 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [AgentTools](harness/AgentTools.md) | The tools as the model sees them |
 | [RepeatCheck](harness/RepeatCheck.md) | Notices an agent that goes in circles |
 | [Outcome](harness/Outcome.md) | How a path ended: status, reason, reply and the sources to save |
+| [StepLog](harness/StepLog.md) | Remembers the finished steps of a run, so that it can continue |
+| [ActiveRuns](harness/ActiveRuns.md) | Knows which runs are being handled right now |
+| [Planner](harness/Planner.md) | Plans the reads; code decides when a step is done |
+| [History](harness/History.md) | Keeps the messages of an agent within a fixed space |
 
-### `grounding` (5)
+### `workflows` (5)
+
+The daily brief. The stages as a picture: [daily brief workflow](../diagrams/daily-brief-workflow.md)
+
+| Class | Purpose |
+|---|---|
+| [BriefWorkflow](workflows/BriefWorkflow.md) | Runs the five stages of the daily brief in a fixed order |
+| [BriefFacts](workflows/BriefFacts.md) | Periods, order of meetings, clashes: everything that needs no model |
+| [EmailRanker](workflows/EmailRanker.md) | Lets the model rank emails and checks its quotes |
+| [BriefWriter](workflows/BriefWriter.md) | Lets the model write the sentences and checks them |
+| [BriefText](workflows/BriefText.md) | Puts the text together and numbers the sources |
+
+### `grounding` (6)
 
 | Class | Purpose |
 |---|---|
@@ -273,10 +298,11 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [EntryAnswerer](grounding/EntryAnswerer.md) | Gets an answer from entries and checks that it names real ones |
 | [ContextAnswer](grounding/ContextAnswer.md) | Answers from the saved details of the conversation, without a read |
 | [CompletionCheck](grounding/CompletionCheck.md) | Decides in code whether a run may end as `COMPLETED` |
+| [Passages](grounding/Passages.md) | Finds the words that a model copied from an email |
 
 ### `skills` (6)
 
-Đây là Skill của chính app (`backend/src/main/resources/skills/`), không phải `.claude/skills/`. Chưa có run nào mở Skill.
+Đây là Skill của chính app (`backend/src/main/resources/skills/`), không phải `.claude/skills/`. `BriefWorkflow` mở Skill `morning-brief` khi chạy báo cáo.
 
 | Class | Tồn tại để |
 |---|---|
@@ -287,7 +313,7 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [Skill](skills/Skill.md) | Chứa phần tóm tắt của một Skill mà không có nội dung |
 | [InvalidSkillChoiceException](skills/InvalidSkillChoiceException.md) | Báo rằng model đã hai lần nêu một Skill không hợp lệ |
 
-### `persistence` (15)
+### `persistence` (20)
 
 Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm hoặc đổi một trường thì phải viết migration mới. Bảng dữ liệu: [data model](../04-data-model.md).
 
@@ -303,11 +329,18 @@ Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm ho�
 | [ConversationRepository](persistence/ConversationRepository.md) | Read and save `Conversation` |
 | [Evidence](persistence/Evidence.md) | Keep which email or event a reply named, without its text |
 | [EvidenceRepository](persistence/EvidenceRepository.md) | Read and save `Evidence` |
+| [EvidencePassage](persistence/EvidencePassage.md) | Where in an email the words are that an answer is based on |
+| [EvidencePassageRepository](persistence/EvidencePassageRepository.md) | Read and save `EvidencePassage` |
+| [KeptEmail](persistence/KeptEmail.md) | Hold one email that was read, encrypted |
+| [KeptEmailRepository](persistence/KeptEmailRepository.md) | Read, change and delete kept emails |
 | [RouteDecision](persistence/RouteDecision.md) | Lưu pattern mà một run nhận được và lý do |
 | [RouteDecisionRepository](persistence/RouteDecisionRepository.md) | Lưu và đọc `RouteDecision` |
 | [RoutePattern](persistence/RoutePattern.md) | Liệt kê các cách xử lý một yêu cầu |
 | [Span](persistence/Span.md) | Ghi vết một bước của run |
 | [SpanRepository](persistence/SpanRepository.md) | Lưu và đọc các span |
+| [RunStep](persistence/RunStep.md) | One finished step of a run |
+| [RunStepRepository](persistence/RunStepRepository.md) | Reads, saves and deletes the steps |
+| [ProgressFile](persistence/ProgressFile.md) | Plan and progress of an open run as a file, without private text |
 
 ### `observability` (2)
 
@@ -334,3 +367,4 @@ Các chương trình dòng lệnh để đo chất lượng, không thuộc ứn
 | [AttackReport](evaluation/AttackReport.md) | Tạo báo cáo Markdown của các lần tấn công |
 | [PromptSamples](evaluation/PromptSamples.md) | Chạy các email mẫu qua prompt `email-analysis` và lưu đầu ra cùng log |
 | [SkillTriggers](evaluation/SkillTriggers.md) | Đo xem model có chọn đúng Skill không |
+| [PriorityCases](evaluation/PriorityCases.md) | Measure the ranking of ten made-up emails |

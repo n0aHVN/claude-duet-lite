@@ -16,7 +16,7 @@ CDL-52, CDL-15, CDL-17, CDL-31.
 
 **Primary Dependencies**: Spring Boot 4, MCP Java SDK, Next.js 16; nothing new
 
-**Storage**: PostgreSQL, migrations `V4` to `V6`; a progress file outside version control
+**Storage**: PostgreSQL, migrations `V4`, `V5` and `V8` (`V6` and `V7` belong to spec 004); a progress file outside version control
 
 **Testing**: JUnit; whole runs over HTTP with stand-ins for Google and the model, Testcontainers for the database; Node tests
 for the chat rules; opt-in tests with the real model and made-up mail
@@ -74,7 +74,7 @@ backend/src/main/java/com/claudeduet/
 ├── observability/         CDL-15: step number and AGENT spans
 └── api/                   CDL-52: RunController, ConversationController. CDL-31: resume
 backend/src/main/resources/
-├── db/migration/          V4__conversation.sql, V5__ask_decision.sql, V6__run_step.sql
+├── db/migration/          V4__conversation.sql, V5__ask_decision.sql, V8__run_step.sql
 └── prompts/               request-analysis/v2, lookup-arguments/v2, agent-step/v1, agent-answer/v1, agent-plan/v1, agent-summary/v1
 frontend/                  lib/conversation.ts, components/Chat.tsx, app/actions.ts, app/chat/page.tsx
 evaluation/                cases/route.json, compaction/ (made-up sample)

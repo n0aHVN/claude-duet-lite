@@ -33,6 +33,7 @@ No body. The answer is the same as for `POST /api/runs`.
 | Already ended, or expired | 200 with the earlier result; nothing runs |
 | Being handled right now | 409 `RUN_ACTIVE` |
 | Unknown, or of another user | 404 `RUN_NOT_FOUND` |
+| The app is being stopped, also for `POST /api/runs` | 503; the run stays open and can be continued |
 
 ## `stopReason`, new values
 

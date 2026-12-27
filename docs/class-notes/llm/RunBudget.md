@@ -57,7 +57,7 @@ Limits: 3 extra tries for a call, 4 for the run, 140 seconds. One attempt takes 
 
 - Business rules: at most 3 extra tries for one call, 4 for the run, 140 seconds in total. A try starts only if it can end in time, even when it takes its longest time.
 - Design patterns: shared budget.
-- Things to be careful about: use one object for the whole run. A new object means a new budget. The correction of an invalid answer is not an extra try, but it needs time.
+- Things to be careful about: a run that continues keeps its used steps, tokens and cost; only its time starts again. Use one object for the whole run. A new object means a new budget. The correction of an invalid answer is not an extra try, but it needs time.
 
 ## 7. My Understanding
 

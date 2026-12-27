@@ -28,13 +28,13 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Task list | Past runs; this is the run history |
 | Conversation (CDL-42, CDL-52) | One request, one result. Every message knows the last 5 exchanges. The latest conversation is shown again after a reload; a message without a reply gets the label "No reply" |
 | New conversation (CDL-52) | A button above the messages; the next message knows nothing of the old conversation. Typed text stays |
-| Interrupted question (CDL-31) | Stays in the conversation with a restart icon (↻) below it, also after a reload. The icon continues the run from its last finished step |
+| Interrupted question (CDL-31, built) | Stays in the conversation with a restart icon (↻) below it, also after a reload. The icon continues the run from its last finished step |
 | Message from the app (CDL-47) | Appears in the conversation with the label Urgent or Hourly update, its time and its sources. Never changes typed text. Unread ones are shown when the page is opened |
 | Reply to a message (CDL-49) | The user picks a message; the next request answers it |
 | End-of-day review (idea, CDL-48) | A numbered list of today's calendar items; the user answers in plain words |
 | Proposed event (idea, CDL-51) | A message with the exact event, the events that overlap and the source email; buttons Create and Skip |
 | Progress | Polls the run about once a second; streaming only if time allows |
-| Source tags | Open the excerpt |
+| Sources (CDL-18, built) | A numbered list below the reply. A click shows exactly the passage behind the answer and a link to Gmail, or says that the email is gone. Text only |
 | Approval card | Inline: draft or event preview, expiry, **Approve** / **Deny**. An event prepared from an email shows its source and marks a default end time |
 | Run details | Recommended and selected pattern, reason, tool calls, stop reason, cost |
 | Memory page | Remembered senders with source and date; edit and delete (CDL-37) |

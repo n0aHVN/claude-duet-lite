@@ -54,7 +54,7 @@ send(user, "Who sent it?", c-of-ben)  → InvalidConversationException, nothing 
 
 - Business rules: a message without a reply is left out of the context. While the app keeps asking back, the first question always stays, because it says what the task is. A reply such as "Gmail did not answer" does not close an open question, so the user can send the answer again.
 - Design patterns: application service.
-- Things to be careful about: no transaction may stay open while the model works, so only saving the message is in one.
+- Things to be careful about: a continued run gets the conversation as it was when its message was sent. No transaction may stay open while the model works, so only saving the message is in one.
 
 ## 7. My Understanding
 

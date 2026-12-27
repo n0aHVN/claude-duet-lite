@@ -21,7 +21,7 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Google sign-in, encrypted token storage, disconnect | Built |
 | Checked model calls: prompt, JSON schema, one correction | Built |
 | Routing a request with `POST /api/runs` | Built |
-| `morning-brief` Skill: choosing and loading it | Built, but no run uses it yet |
+| Skills `morning-brief` (daily brief) and `meeting-investigation` (agent) | Built |
 | Reading one email into checked fields | Built, but used only by the evaluation, with made-up emails |
 | Evaluation set and model comparison | Built |
 | Prompt injection evaluation with Utility and Security scores | Built |
@@ -30,10 +30,12 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Follow-up questions such as "Who sent it?", answered from saved details | Built |
 | Simple lookup: one question, one read of Gmail or Calendar, an answer with sources | Built |
 | Agent: a question that needs several reads, such as a search and then a whole email | Built |
+| Continue an interrupted question with the restart icon in the chat | Built |
 | Gmail connector: search and open emails, read-only | Built. Lookups search, the agent also opens emails |
 | Calendar connector: list events, read-only | Built; one live read passed. Used by lookups |
 | MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups and the agent |
-| Workflows and workers | Not built |
+| Workflows | Daily brief (CDL-16) |
+| Workers | Not built |
 | Approval, creating events, memory, run screens | Not built |
 | Questions about project documents (RAG) | Postponed, an idea in the [backlog](backlog.md#ideas) |
 
@@ -103,7 +105,7 @@ DuetMini/
 │       │   ├── application.properties    Settings and default models
 │       │   ├── db/migration/             Flyway: V1 to V4
 │       │   ├── prompts/<name>/v1/, v2/   system.md, user.md, schema.json
-│       │   └── skills/morning-brief/     The app's own Skill
+│       │   └── skills/                   The app's own Skills
 │       └── test/java/com/claudeduet/     Tests; fakes are in support/
 ├── frontend/             Next.js application
 │   ├── app/              Pages, styles and server actions
@@ -131,9 +133,10 @@ Two kinds of skills exist. `.claude/skills/` helps agents that develop this proj
 | `evaluation` | Command-line runners that measure model quality | Built |
 | `connectors`, `connectors.gmail`, `connectors.calendar` | Shared Google calls (limits, retries, errors), reading email, listing events | Built |
 | `mcp` | Offer the reads as tools; check and record every call | Built |
-| `harness` | Authorize and run tools, enforce limits | Empty |
-| `workflows`, `agent`, `orchestrator` | Carry out the selected pattern | Empty |
-| `grounding` | Check that claims have sources | Empty |
+| `harness` | Simple lookups, the agent loop with its limits and plan, saved steps for continuing | Built |
+| `workflows` | The daily brief and the urgent emails, in five fixed stages | Built |
+| `agent`, `orchestrator` | Workers and their coordinator | Empty |
+| `grounding` | Check that claims have sources | Built |
 | `common` | Shared types and error codes | Empty |
 
 "Empty" means that the folder only has a `package-info.java`. What each package may not do is in the [architecture](03-architecture.md#module-boundaries).
