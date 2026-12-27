@@ -3,6 +3,7 @@ package com.claudeduet.llm;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 
 import com.claudeduet.llm.RunBudget.Limits;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,11 @@ public class RunBudgets {
 	/** The time of the run starts now, so call this once, at its beginning. */
 	public RunBudget start() {
 		return new RunBudget(callRetries, runRetries, retryDelay, limit, limits, Clock.systemUTC());
+	}
+
+	/** For a run that can be continued. {@code runStart} is when it began for the first time. */
+	public RunBudget start(SavedCalls saved, Instant runStart) {
+		return new RunBudget(callRetries, runRetries, retryDelay, limit, limits, Clock.systemUTC(), saved, runStart);
 	}
 
 	/** For model calls that belong to no run, such as the evaluation. */

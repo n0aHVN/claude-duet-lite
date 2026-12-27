@@ -7,9 +7,14 @@ import java.util.UUID;
 
 import com.claudeduet.persistence.AppUser;
 import com.claudeduet.persistence.AppUserRepository;
+import com.claudeduet.persistence.KeptEmailRepository;
 import com.claudeduet.persistence.OAuthCredential;
 import com.claudeduet.persistence.OAuthCredential.Status;
 import com.claudeduet.persistence.OAuthCredentialRepository;
+import com.claudeduet.persistence.Run;
+import com.claudeduet.persistence.ProgressFile;
+import com.claudeduet.persistence.RunRepository;
+import com.claudeduet.persistence.RunStepRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.session.FindByIndexNameSessionRepository;
@@ -31,16 +36,29 @@ public class GoogleConnectionService {
 
 	private final OAuthCredentialRepository credentials;
 
+	private final KeptEmailRepository emails;
+
+	private final RunRepository runs;
+
+	private final RunStepRepository steps;
+
 	private final TokenCipher cipher;
+
+	private final ProgressFile progress;
 
 	private final GoogleTokenClient tokenClient;
 
 	private final FindByIndexNameSessionRepository<? extends Session> sessions;
 
-	public GoogleConnectionService(AppUserRepository users, OAuthCredentialRepository credentials, TokenCipher cipher,
-			GoogleTokenClient tokenClient, FindByIndexNameSessionRepository<? extends Session> sessions) {
+	public GoogleConnectionService(AppUserRepository users, OAuthCredentialRepository credentials,
+			KeptEmailRepository emails, RunRepository runs, RunStepRepository steps, ProgressFile progress,
+			TokenCipher cipher, GoogleTokenClient tokenClient, FindByIndexNameSessionRepository<? extends Session> sessions) {
 		this.users = users;
 		this.credentials = credentials;
+		this.emails = emails;
+		this.runs = runs;
+		this.steps = steps;
+		this.progress = progress;
 		this.cipher = cipher;
 		this.tokenClient = tokenClient;
 		this.sessions = sessions;
@@ -113,7 +131,7 @@ public class GoogleConnectionService {
 	}
 
 	/**
-	 * Deletes the stored keys and ends every browser session, then asks Google to cancel the access.
+	 * Deletes the stored keys, all kept emails and the steps of interrupted runs and ends every browser session, then asks Google to cancel the access.
 	 * Local deletion comes first, so it succeeds even when Google cannot be reached.
 	 * @return whether Google confirmed
 	 */
@@ -121,6 +139,11 @@ public class GoogleConnectionService {
 		Optional<OAuthCredential> credential = credentials.findById(userId);
 		Optional<String> refreshToken = credential.flatMap(this::refreshToken);
 		credential.ifPresent((stored) -> credentials.deleteById(stored.getUserId()));
+		// After the keys, so that no later read can keep an email again
+		emails.deleteAllOf(userId);
+		runs.endOpenOf(userId, Run.INTERRUPTED, Run.INTERRUPTED_REPLY, Instant.now());
+		steps.deleteProgressOfUser(userId);
+		progress.keepOnly(runs.findOpenIds());
 		sessions.findByPrincipalName(userId.toString()).keySet().forEach(sessions::deleteById);
 		return refreshToken.map(tokenClient::revoke).orElse(false);
 	}

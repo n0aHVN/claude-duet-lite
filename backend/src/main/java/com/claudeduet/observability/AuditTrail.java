@@ -4,6 +4,7 @@ import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -21,6 +22,8 @@ public class AuditTrail {
 	static final String TYPE = "TOOL";
 
 	static final String AGENT = "AGENT";
+
+	static final String STAGE = "STAGE";
 
 	/**
 	 * @param known names of the arguments that the tool has
@@ -49,6 +52,28 @@ public class AuditTrail {
 	public void exit(UUID runId, String reason, Used used, Duration duration) {
 		spans.save(new Span(runId, AGENT, "exit", Map.of("steps", used.steps(), "tokens", used.tokens(), "cost_usd",
 				used.costUsd()), null, reason, null, duration.toMillis()));
+	}
+
+	/** An interrupted run goes on. {@code steps} is how many saved steps it has. */
+	public void resumed(UUID runId, int steps) {
+		spans.save(new Span(runId, AGENT, "resume", Map.of("saved_steps", steps), null, "RESUMED", null, 0));
+	}
+
+	/** A plan of the agent, with the state of each step so far. */
+	public void plan(UUID runId, int number, List<String> steps) {
+		spans.save(new Span(runId, AGENT, "plan", Map.of("plan", number, "steps", steps), null, "PLANNED", null, 0));
+	}
+
+	/** The history of an agent was shortened. The tokens are an estimate. */
+	public void compaction(UUID runId, int before, int after, int droppedPreviews, boolean summarised) {
+		spans.save(new Span(runId, AGENT, "compaction", Map.of("tokens_before", before, "tokens_after", after, "dropped_previews",
+				droppedPreviews, "summarised", summarised), null, "SHORTENED", null, 0));
+	}
+
+	/** One stage of a workflow. {@code counts} holds numbers and fixed names, never content. */
+	public void stage(UUID runId, String name, String outcome, String errorCode, Map<String, Object> counts,
+			Duration duration) {
+		spans.save(new Span(runId, STAGE, name, counts, null, outcome, errorCode, duration.toMillis()));
 	}
 
 	/** Which arguments were used, with the value of harmless ones and the length of the others. */

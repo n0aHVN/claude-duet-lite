@@ -9,23 +9,34 @@ import com.claudeduet.connectors.SourceType;
 import com.claudeduet.conversation.ConversationContext;
 import com.claudeduet.conversation.KnownItem;
 import com.claudeduet.grounding.ContextAnswer;
+import com.claudeduet.harness.ActiveRuns;
 import com.claudeduet.harness.AgentLoop;
 import com.claudeduet.harness.DirectLookup;
 import com.claudeduet.harness.Outcome;
+import com.claudeduet.harness.StepLog;
+import com.claudeduet.llm.CannotContinueException;
 import com.claudeduet.llm.ModelException;
 import com.claudeduet.llm.RunBudget;
 import com.claudeduet.llm.RunBudgets;
+import com.claudeduet.mcp.AppStoppingException;
+import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
+import com.claudeduet.persistence.Evidence;
+import com.claudeduet.persistence.EvidencePassageRepository;
 import com.claudeduet.persistence.EvidenceRepository;
 import com.claudeduet.persistence.RouteDecision;
 import com.claudeduet.persistence.RouteDecisionRepository;
 import com.claudeduet.persistence.RoutePattern;
+import com.claudeduet.persistence.ProgressFile;
 import com.claudeduet.persistence.Run;
 import com.claudeduet.persistence.Run.Status;
 import com.claudeduet.persistence.RunRepository;
+import com.claudeduet.persistence.RunStepRepository;
 import com.claudeduet.routing.PolicyEngine.Resources;
 import com.claudeduet.routing.PolicyEngine.Route;
 import com.claudeduet.routing.RequestAnalysis.Relation;
+import com.claudeduet.routing.WorkflowRegistry.Workflow;
+import com.claudeduet.workflows.BriefWorkflow;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -46,10 +57,10 @@ public class RunService {
 
 	/** The user can send the same message again after these. */
 	public static final Set<String> TRY_AGAIN = Set.of(MODEL_FAILED, Outcome.OUT_OF_TIME,
-			Outcome.INTERNAL_ERROR, Outcome.RETRIEVAL_FAILED);
+			Outcome.INTERNAL_ERROR, Outcome.RETRIEVAL_FAILED, Outcome.STAGE_FAILED, Run.INTERRUPTED, Outcome.CANNOT_CONTINUE);
 
 	/** {@code route} is null when the run has not ended, or when the model failed before a pattern was selected. */
-	public record Result(Run run, RouteDecision route) {
+	public record Result(Run run, RouteDecision route, List<Evidence> sources) {
 	}
 
 	private final RequestAnalyzer analyzer;
@@ -62,6 +73,10 @@ public class RunService {
 
 	private final AgentLoop agent;
 
+	private final WorkflowRegistry workflows;
+
+	private final BriefWorkflow brief;
+
 	private final ModelCallRecorder recorder;
 
 	private final RunBudgets budgets;
@@ -72,27 +87,72 @@ public class RunService {
 
 	private final EvidenceRepository evidence;
 
+	private final EvidencePassageRepository passages;
+
+	private final RunStepRepository steps;
+
+	private final ProgressFile progress;
+
+	private final ActiveRuns active;
+
+	private final AuditTrail audit;
+
 	private final TransactionTemplate transaction;
 
 	public RunService(RequestAnalyzer analyzer, PolicyEngine policy, ContextAnswer contextAnswer, DirectLookup lookup,
-			AgentLoop agent, ModelCallRecorder recorder, RunBudgets budgets, RunRepository runs, RouteDecisionRepository routes,
-			EvidenceRepository evidence, TransactionTemplate transaction) {
+			AgentLoop agent, WorkflowRegistry workflows, BriefWorkflow brief, ModelCallRecorder recorder, RunBudgets budgets, RunRepository runs, RouteDecisionRepository routes,
+			EvidenceRepository evidence, EvidencePassageRepository passages, RunStepRepository steps,
+			ProgressFile progress, ActiveRuns active, AuditTrail audit, TransactionTemplate transaction) {
 		this.analyzer = analyzer;
 		this.policy = policy;
 		this.contextAnswer = contextAnswer;
 		this.lookup = lookup;
 		this.agent = agent;
+		this.workflows = workflows;
+		this.brief = brief;
 		this.recorder = recorder;
 		this.budgets = budgets;
 		this.runs = runs;
 		this.routes = routes;
 		this.evidence = evidence;
+		this.passages = passages;
+		this.steps = steps;
+		this.progress = progress;
+		this.active = active;
+		this.audit = audit;
 		this.transaction = transaction;
 	}
 
-	/** {@code run} is saved and still open. {@code context} is what was said before it. */
+	/**
+	 * {@code run} is saved and still open. {@code context} is what was said before it. A run that was interrupted goes on
+	 * after its last finished step.
+	 * @throws RunActiveException when another request is handling this run
+	 */
 	public Result start(Run run, ConversationContext context) {
-		RunBudget budget = budgets.start();
+		StepLog log = active.start(run.getId()).orElseThrow(RunActiveException::new);
+		try {
+			// Another request can have ended it a moment ago
+			Run current = runs.findById(run.getId()).orElseThrow();
+			if (current.getStatus() != null) {
+				return ended(current);
+			}
+			if (log.size() > 0) {
+				audit.resumed(run.getId(), log.size());
+			}
+			return handle(run, context, budgets.start(log, run.getStartedAt()));
+		}
+		finally {
+			active.end(run.getId());
+		}
+	}
+
+	/** What a run that has ended gave. */
+	public Result ended(Run run) {
+		return new Result(run, routes.findById(run.getId()).orElse(null),
+				evidence.findByKeyRunIdInOrderByKeyPosition(List.of(run.getId())));
+	}
+
+	private Result handle(Run run, ConversationContext context, RunBudget budget) {
 		String request = run.getRequest();
 		Route route = null;
 		Outcome outcome = null;
@@ -118,6 +178,11 @@ public class RunService {
 			else if (route.selected() == RoutePattern.DIRECT_TOOL) {
 				outcome = lookup.run(run.getId(), source(analysis), request, earlier, budget);
 			}
+			else if (route.selected() == RoutePattern.WORKFLOW) {
+				Workflow workflow = workflows.find(route.workflow()).orElseThrow();
+				outcome = brief.run(run, new BriefWorkflow.Task(workflow.name(), workflow.skill(),
+						workflow.capabilities().contains(Capability.CALENDAR)), budget);
+			}
 			if (route.selected() == RoutePattern.SINGLE_AGENT) {
 				outcome = agent.run(run.getId(), request, before, named, budget);
 			}
@@ -125,17 +190,25 @@ public class RunService {
 		catch (ModelException ex) {
 			return end(run, route, failure(ex));
 		}
+		catch (CannotContinueException ex) {
+			return end(run, route, new Outcome(Status.FAILED, Outcome.CANNOT_CONTINUE,
+					"The app was updated since this was interrupted, so I cannot continue it. Please ask again."));
+		}
+		catch (AppStoppingException ex) {
+			// The run stays open and can be continued
+			throw ex;
+		}
 		catch (RuntimeException ex) {
 			end(run, route, new Outcome(Status.FAILED, Outcome.INTERNAL_ERROR, "Something went wrong. Please try again."));
 			throw ex;
 		}
 		return end(run, route, switch (route.selected()) {
-			case ANSWER_FROM_CONTEXT, DIRECT_TOOL, SINGLE_AGENT -> outcome;
+			case ANSWER_FROM_CONTEXT, DIRECT_TOOL, SINGLE_AGENT, WORKFLOW -> outcome;
 			case CLARIFY -> new Outcome(Status.COMPLETED, CLARIFICATION_ASKED, route.question());
 			case DENY -> new Outcome(Status.COMPLETED, DECLINED,
 					"I cannot do that. I never send or delete emails, change or delete events, or invite people.");
-			// CDL-16 and CDL-21 replace this for the patterns that they build.
-			case WORKFLOW, MULTI_AGENT -> new Outcome(Status.FAILED, PATTERN_NOT_AVAILABLE,
+			// CDL-21 replaces this.
+			case MULTI_AGENT -> new Outcome(Status.FAILED, PATTERN_NOT_AVAILABLE,
 					"I understood the request, but this kind of task is not available yet.");
 		});
 	}
@@ -156,15 +229,19 @@ public class RunService {
 	}
 
 	private Result end(Run run, Route route, Outcome outcome) {
-		return transaction.execute(state -> {
+		Result result = transaction.execute(state -> {
 			// A question comes from the model, and PostgreSQL cannot store the character NUL.
 			run.end(outcome.status(), outcome.stopReason(), outcome.reply().replace("\0", ""));
 			Run ended = runs.save(run);
 			evidence.saveAll(outcome.evidence());
+			passages.saveAll(outcome.passages());
+			steps.deleteProgressOf(run.getId());
 			RouteDecision decision = (route != null) ? routes.save(new RouteDecision(run.getId(), route.recommended(),
 					route.selected(), route.workflow(), route.confidence(), route.reason())) : null;
-			return new Result(ended, decision);
+			return new Result(ended, decision, outcome.evidence());
 		});
+		progress.delete(run.getId());
+		return result;
 	}
 
 }

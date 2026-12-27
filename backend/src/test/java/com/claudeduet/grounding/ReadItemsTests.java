@@ -88,9 +88,24 @@ class ReadItemsTests {
 
 		List<String> labels = List.of("S3", "S1", "S3");
 
-		assertThat(items.sources(labels).strip().lines()).hasSize(2)
-			.satisfiesExactly(line -> assertThat(line).contains("Alpha review"), line -> assertThat(line).contains("Subject a"));
 		assertThat(items.evidence(run, labels)).extracting(Evidence::getSourceId).containsExactly("calendar:e1", "gmail:a");
+	}
+
+	@Test
+	void findsWordsOnlyInTheTextOfAnOpenedEmail() {
+		items.add(content(email("a")), false);
+		String text = content(email("a")).path("records").path(0).path("excerpt").asString();
+		assertThat(items.isOpened("S1")).isFalse();
+		assertThat(items.find("S1", text)).isEmpty();
+
+		items.add(content(email("a")), true);
+		// A later search gives the preview again
+		items.add(content(email("a")), false);
+
+		assertThat(items.isOpened("S1")).isTrue();
+		assertThat(items.find("S1", text)).isPresent();
+		assertThat(items.find("S1", "words that are not there")).isEmpty();
+		assertThat(items.find("S9", text)).isEmpty();
 	}
 
 	@Test

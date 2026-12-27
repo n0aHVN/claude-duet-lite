@@ -121,7 +121,7 @@ class DirectLookupTests {
 		assertThat(outcome.status()).isEqualTo(Status.COMPLETED);
 		assertThat(outcome.stopReason()).isEqualTo("ANSWERED");
 		assertThat(outcome.reply())
-			.isEqualTo("It is about the budget.\n\nSources:\n- Email from Lan, \"Budget\", 2026-12-25 08:30");
+			.isEqualTo("It is about the budget.");
 		assertThat(outcome.evidence()).singleElement().satisfies(evidence -> {
 			assertThat(evidence.getSourceId()).isEqualTo("gmail:m1");
 			assertThat(evidence.getSentAt()).isEqualTo("2026-12-25T01:30:00Z");

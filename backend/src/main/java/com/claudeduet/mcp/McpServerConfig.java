@@ -2,6 +2,7 @@ package com.claudeduet.mcp;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -103,11 +104,20 @@ public class McpServerConfig {
 			return ToolResult.failure(ex);
 		}
 		catch (RuntimeException ex) {
-			// Only the type: the message could repeat content
-			log.warn("Tool {} failed with {}", definition.name(), ex.getClass().getName());
+			// Only type and place: the message could repeat content
+			log.warn("Tool {} failed with {} at {}", definition.name(), ex.getClass().getName(), place(ex));
 			return ToolResult.failure(new ConnectorException(Code.CONNECTOR_UNAVAILABLE, definition.source(),
 					"The tool failed. Try again later"));
 		}
+	}
+
+	/** The first line of our own code. */
+	private static String place(RuntimeException ex) {
+		return Arrays.stream(ex.getStackTrace())
+			.filter(frame -> frame.getClassName().startsWith("com.claudeduet."))
+			.findFirst()
+			.map(StackTraceElement::toString)
+			.orElse("an unknown place");
 	}
 
 	private static UUID user(Definition definition, CallToolRequest request) {

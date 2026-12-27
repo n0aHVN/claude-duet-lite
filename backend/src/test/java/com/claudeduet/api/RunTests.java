@@ -139,13 +139,13 @@ class RunTests extends IntegrationTest {
 	}
 
 	@Test
-	void recordsTheRouteOfAPatternThatIsNotBuiltYet() {
+	void recordsTheRouteOfAWorkflowThatFailed() {
 		model.answer(BRIEF);
 
 		JsonNode run = start("Prepare my daily brief", null);
 
 		assertThat(run.path("status").asString()).isEqualTo("FAILED");
-		assertThat(run.path("stopReason").asString()).isEqualTo("PATTERN_NOT_AVAILABLE");
+		assertThat(run.path("stopReason").asString()).isEqualTo("STAGE_FAILED");
 		assertThat(run.at("/route/selectedPattern").asString()).isEqualTo("WORKFLOW");
 		assertThat(run.at("/route/workflow").asString()).isEqualTo("daily-brief");
 	}

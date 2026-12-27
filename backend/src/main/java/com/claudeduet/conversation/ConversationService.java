@@ -1,5 +1,6 @@
 package com.claudeduet.conversation;
 
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,7 +74,7 @@ public class ConversationService {
 	public Result send(UUID userId, String request, UUID conversationId) {
 		Conversation conversation = (conversationId == null) ? new Conversation(userId)
 				: conversations.findByIdAndUserId(conversationId, userId).orElseThrow(InvalidConversationException::new);
-		Loaded loaded = load(conversationId);
+		Loaded loaded = load(conversationId, Instant.MAX);
 		// Ends before the model is called, so that no connection to the database waits for the model.
 		Run run = transaction.execute(state -> {
 			conversation.messageReceived();
@@ -83,10 +84,16 @@ public class ConversationService {
 		return runService.start(run, loaded.context());
 	}
 
-	/** The caller has checked that the conversation belongs to the user. Null means a new conversation. */
-	Loaded load(UUID conversationId) {
+	/**
+	 * The caller has checked that the conversation belongs to the user. Null means a new conversation. Only messages from
+	 * before {@code limit} count, so that a message that continues later knows the same as at first.
+	 */
+	Loaded load(UUID conversationId, Instant limit) {
 		List<Run> newestFirst = (conversationId == null) ? List.of()
-				: runs.findTop50ByConversationIdAndStatusIsNotNullOrderByStartedAtDesc(conversationId);
+				: runs.findTop50ByConversationIdAndStatusIsNotNullOrderByStartedAtDesc(conversationId)
+					.stream()
+					.filter(run -> run.getStartedAt().isBefore(limit))
+					.toList();
 		if (newestFirst.isEmpty()) {
 			return new Loaded(ConversationContext.NEW, null);
 		}
@@ -132,8 +139,14 @@ public class ConversationService {
 			Map<UUID, RouteDecision> decisions = routes.findAllById(messages.stream().map(Run::getId).toList())
 				.stream()
 				.collect(Collectors.toMap(RouteDecision::getRunId, Function.identity()));
+			Map<UUID, List<Evidence>> sources = evidence
+				.findByKeyRunIdInOrderByKeyPosition(messages.stream().map(Run::getId).toList())
+				.stream()
+				.collect(Collectors.groupingBy(source -> source.getKey().runId()));
 			return new Latest(conversation.getId(),
-					messages.stream().map(run -> new Result(run, decisions.get(run.getId()))).toList());
+					messages.stream()
+						.map(run -> new Result(run, decisions.get(run.getId()), sources.getOrDefault(run.getId(), List.of())))
+						.toList());
 		});
 	}
 

@@ -3,10 +3,15 @@ package com.claudeduet.harness;
 import java.util.List;
 
 import com.claudeduet.persistence.Evidence;
+import com.claudeduet.persistence.EvidencePassage;
 import com.claudeduet.persistence.Run.Status;
 
-/** How a path ends a run: what the user reads, and the sources that the reply names. */
-public record Outcome(Status status, String stopReason, String reply, List<Evidence> evidence) {
+/**
+ * How a path ends a run: what the user reads, and the sources that the reply is based on. The page shows them below the
+ * reply, so it does not list them itself. {@code passages} are the proven words in the opened emails among them.
+ */
+public record Outcome(Status status, String stopReason, String reply, List<Evidence> evidence,
+		List<EvidencePassage> passages) {
 
 	public static final String ANSWERED = "ANSWERED";
 
@@ -33,14 +38,26 @@ public record Outcome(Status status, String stopReason, String reply, List<Evide
 	/** An action waits for the approval of the user. Nothing was changed. */
 	public static final String APPROVAL_REQUIRED = "APPROVAL_REQUIRED";
 
+	/** A step of a workflow gave no result that passed its checks. */
+	public static final String STAGE_FAILED = "STAGE_FAILED";
+
 	public static final String NO_PROGRESS = "NO_PROGRESS";
 
 	public static final String OUT_OF_TIME = "OUT_OF_TIME";
 
 	public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
 
+	/** A saved step does not fit the updated app. */
+	public static final String CANNOT_CONTINUE = "CANNOT_CONTINUE";
+
 	public Outcome {
 		evidence = List.copyOf(evidence);
+		passages = List.copyOf(passages);
+	}
+
+	/** For sources of which only details or previews were used. */
+	public Outcome(Status status, String stopReason, String reply, List<Evidence> evidence) {
+		this(status, stopReason, reply, evidence, List.of());
 	}
 
 	/** For a reply that names no source. */

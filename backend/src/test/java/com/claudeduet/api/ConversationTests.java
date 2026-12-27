@@ -3,6 +3,7 @@ package com.claudeduet.api;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import com.claudeduet.support.FakeGoogle;
 import com.claudeduet.support.IntegrationTest;
@@ -79,7 +80,9 @@ class ConversationTests extends IntegrationTest {
 
 	private static String agentAnswer(String text, String... labels) {
 		return JsonMapper.shared()
-			.writeValueAsString(Map.of("status", "answered", "answer", text, "source_labels", labels, "question", "none"));
+			.writeValueAsString(Map.of("quotes", Stream.of(labels)
+				.flatMap(label -> Stream.of("Quokka body", "Wombat body").map(words -> Map.of("source_label", label, "quote", words)))
+				.toList(), "status", "answered", "answer", text, "source_labels", labels, "question", "none"));
 	}
 
 	private void askForTheLatest() {
@@ -111,7 +114,8 @@ class ConversationTests extends IntegrationTest {
 		JsonNode run = say("Who sent it?", WHO, answer("Lan sent it.", "gmail:m1"));
 
 		assertThat(path(run)).isEqualTo("ANSWER_FROM_CONTEXT");
-		assertThat(run.path("reply").asString()).startsWith("Lan sent it.\n\nSources:\n- Email from Lan ")
+		assertThat(run.path("reply").asString()).isEqualTo("Lan sent it.");
+		assertThat(run.at("/sources/0/line").asString()).startsWith("Email from Lan ")
 			.contains("\"Budget\"", "(read ");
 		assertThat(reads(run)).isZero();
 		assertThat(google.reads).isEmpty();
@@ -196,7 +200,8 @@ class ConversationTests extends IntegrationTest {
 
 		assertThat(path(run)).isEqualTo("SINGLE_AGENT");
 		assertThat(run.path("status").asString()).isEqualTo("COMPLETED");
-		assertThat(run.path("reply").asString()).startsWith("It is about a quokka.").contains("Budget");
+		assertThat(run.path("reply").asString()).isEqualTo("It is about a quokka.");
+		assertThat(run.at("/sources/0/line").asString()).contains("Budget");
 		assertThat(google.reads).singleElement().satisfies(read -> assertThat(read.getPath()).endsWith("/messages/m1"));
 		assertThat(model.prompt(1)).contains("<meant_items>\nS1 Email from Lan");
 		assertThat(model.lastMessage(2)).contains("Quokka body").doesNotContain("Wombat");
@@ -212,7 +217,8 @@ class ConversationTests extends IntegrationTest {
 
 		JsonNode run = send("What does the second one say?", "DONE", agentAnswer("It is about a wombat.", "S2"));
 
-		assertThat(run.path("reply").asString()).startsWith("It is about a wombat.").contains("Plan").doesNotContain("Budget");
+		assertThat(run.path("reply").asString()).isEqualTo("It is about a wombat.");
+		assertThat(run.path("sources").toString()).contains("Plan").doesNotContain("Budget");
 	}
 
 	@Test
@@ -223,7 +229,7 @@ class ConversationTests extends IntegrationTest {
 		model.askFor(OPEN_FIRST);
 
 		JsonNode run = send("What does that email say?", "DONE",
-				"{\"status\":\"not_found\",\"answer\":\"none\",\"source_labels\":[],\"question\":\"none\"}");
+				"{\"quotes\":[],\"status\":\"not_found\",\"answer\":\"none\",\"source_labels\":[],\"question\":\"none\"}");
 
 		assertThat(run.path("stopReason").asString()).isEqualTo("NOT_FOUND");
 		assertThat(run.path("reply").asString()).contains("no longer in Gmail");
@@ -267,7 +273,8 @@ class ConversationTests extends IntegrationTest {
 		assertThat(messages.at("/2/reply").isNull()).isTrue();
 		assertThat(messages.at("/2/status").isNull()).isTrue();
 		assertThat(messages.at("/2/route").isNull()).isTrue();
-		assertThat(messages.at("/2/canContinue").asBoolean(true)).isFalse();
+		assertThat(messages.at("/2/canContinue").asBoolean()).isTrue();
+		assertThat(messages.at("/1/canContinue").asBoolean(true)).isFalse();
 	}
 
 	@Test
@@ -361,7 +368,7 @@ class ConversationTests extends IntegrationTest {
 		assertThat(model.prompt(1)).contains("<meant_items>\nS1 Event \"Alpha\"").doesNotContain("wombat");
 		// Read again, under the label that the conversation already uses
 		assertThat(model.lastMessage(2)).contains("\"label\":\"S1\"", "quokka plan").doesNotContain("S2");
-		assertThat(run.path("reply").asString()).contains("Event \"Alpha\", 2026-12-25 10:00").doesNotContain("(read ");
+		assertThat(run.at("/sources/0/line").asString()).isEqualTo("Event \"Alpha\", 2026-12-25 10:00");
 		assertThat(google.reads).hasSize(1);
 	}
 

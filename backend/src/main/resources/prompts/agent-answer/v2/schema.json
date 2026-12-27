@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["quotes", "status", "answer", "source_labels", "question"],
+  "properties": {
+    "quotes": {
+      "type": "array",
+      "description": "Words copied from opened emails that prove the answer",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_label", "quote"],
+        "properties": {
+          "source_label": { "type": "string" },
+          "quote": { "type": "string", "description": "At most 30 words in a row, copied exactly" }
+        }
+      }
+    },
+    "status": { "type": "string", "enum": ["answered", "partial", "not_found", "ask_user"] },
+    "answer": { "type": "string", "description": "The answer, or none" },
+    "source_labels": { "type": "array", "items": { "type": "string" } },
+    "question": { "type": "string", "description": "One question to the user, or none" }
+  }
+}

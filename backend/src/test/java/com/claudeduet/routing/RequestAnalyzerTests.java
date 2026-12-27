@@ -169,7 +169,7 @@ class RequestAnalyzerTests {
 
 	@Test
 	void theSchemaListsExactlyWhatIsRegistered() {
-		JsonNode fields = PromptTemplate.load("request-analysis", "v3").schema().path("properties");
+		JsonNode fields = PromptTemplate.load("request-analysis", "v4").schema().path("properties");
 		List<String> capabilities = Arrays.stream(Capability.values()).map(Capability::id).toList();
 		List<String> workflows = Stream
 			.concat(new WorkflowRegistry().all().stream().map(Workflow::name), Stream.of(RequestAnalysis.NONE))
@@ -209,7 +209,7 @@ class RequestAnalyzerTests {
 		answering(new WorkflowRegistry(), DAILY_BRIEF).analyze("Prepare my brief", ConversationContext.NEW, ModelCallListener.NONE);
 
 		assertThat(prompt()).containsSubsequence("<instructions>", "<context>", "- gmail: ", "- calendar: ",
-				"- daily-brief: ", "<conversation last_reply=\"none\">\nnone\n", "<request>\nPrepare my brief\n</request>",
+				"- daily-brief: ", "- urgent-emails: ", "<conversation last_reply=\"none\">\nnone\n", "<request>\nPrepare my brief\n</request>",
 				"Describe the request above");
 	}
 

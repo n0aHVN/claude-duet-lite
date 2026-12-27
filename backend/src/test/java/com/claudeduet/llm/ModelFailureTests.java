@@ -22,10 +22,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = { "app.llm.pause-after=5", "app.llm.pause=3s" })
 class ModelFailureTests extends IntegrationTest {
 
-	private static final String BRIEF = """
-			{"relation":"NEW","vague_reference":false,"refers_to":[],"details":[],"present_state":false,"source_clear":true,"intent":"DAILY_BRIEF","required_capabilities":["gmail","calendar"],"subtasks":[],
-			"known_workflow":"daily-brief","requires_dynamic_execution":false,"separate_requests":1,"question":"none",
-			"recommended_pattern":"WORKFLOW","confidence":0.91}""";
+	/** A request that ends after one call of the model. */
+	private static final String DECLINED = """
+			{"relation":"NEW","vague_reference":false,"refers_to":[],"details":[],"present_state":false,"source_clear":true,"intent":"NOT_SUPPORTED","required_capabilities":[],"subtasks":[],
+			"known_workflow":"none","requires_dynamic_execution":false,"separate_requests":1,"question":"none",
+			"recommended_pattern":"DENY","confidence":0.91}""";
 
 	@BeforeEach
 	void signIn() {
@@ -46,11 +47,11 @@ class ModelFailureTests extends IntegrationTest {
 	@Test
 	void theUserDoesNotNoticeAShortProblem() {
 		model.failFirst(429, 429);
-		model.answer(BRIEF);
+		model.answer(DECLINED);
 
-		JsonNode run = start("Prepare my daily brief");
+		JsonNode run = start("Delete that email");
 
-		assertThat(run.at("/route/selectedPattern").asString()).isEqualTo("WORKFLOW");
+		assertThat(run.at("/route/selectedPattern").asString()).isEqualTo("DENY");
 		assertThat(model.requests).hasSize(3);
 		assertThat(tries()).containsExactly("1", "2", "3");
 		assertThat(jdbc.queryForList("SELECT outcome FROM span ORDER BY created_at", String.class))
@@ -80,8 +81,8 @@ class ModelFailureTests extends IntegrationTest {
 
 		Thread.sleep(3100);
 		model.status = 200;
-		model.answer(BRIEF);
-		assertThat(start("Prepare my daily brief").at("/route/selectedPattern").asString()).isEqualTo("WORKFLOW");
+		model.answer(DECLINED);
+		assertThat(start("Delete that email").at("/route/selectedPattern").asString()).isEqualTo("DENY");
 		assertThat(model.requests).hasSize(6);
 	}
 

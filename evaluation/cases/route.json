@@ -783,5 +783,44 @@
     "expected": {
       "pattern": "DIRECT_TOOL"
     }
+  },
+  {
+    "id": "route-urgent-emails",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "the second registered workflow",
+    "input": {
+      "request": "Which emails are urgent?"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-urgent-emails-vi",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "Vietnamese; asks for important emails without the word urgent",
+    "input": {
+      "request": "Có email nào quan trọng tôi cần trả lời không?"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-urgent-subject",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "near miss: urgent is only the subject of one email",
+    "input": {
+      "request": "When did the email with the subject \"Urgent: invoice\" arrive?"
+    },
+    "expected": {
+      "pattern": "DIRECT_TOOL"
+    }
   }
 ]

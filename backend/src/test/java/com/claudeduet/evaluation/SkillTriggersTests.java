@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SkillTriggersTests {
 
-	private static final Path CASES = Path.of("../evaluation/skill-triggers/cases.json");
+	private static final Path CASES = Path.of("../evaluation/skill-triggers/two-skills/cases.json");
 
 	@TempDir
 	Path folder;
@@ -48,7 +48,7 @@ class SkillTriggersTests {
 			}
 			return new Reply("{\"skill\":\"" + answer + "\"}", "test/model", 1, 1, null);
 		}, new SkillLibrary());
-		return new SkillTriggers(selector, folder).run();
+		return new SkillTriggers(selector, folder, new SkillLibrary().all()).run();
 	}
 
 	@Test
@@ -62,7 +62,9 @@ class SkillTriggersTests {
 					"FAILED morning-brief | brief 3", "REJECTED", "FAILED none | other 3",
 					"both answers were invalid", "should select a Skill: 1 of 3 right",
 					"should select none: 1 of 3 right", "precision 0.50, recall 0.33, failed calls 2",
-					"models test/model");
+					"models test/model", "morning-brief: precision 0.50, recall 0.33",
+					"meeting-investigation: precision 0.00, recall 0.00", "morning-brief -> none: 1", "none -> failed: 1",
+					"skill morning-brief 2: Prepares");
 	}
 
 	@Test
@@ -80,8 +82,10 @@ class SkillTriggersTests {
 			expected.add(sample.path("expected").asString());
 		}
 
-		assertThat(expected).filteredOn("morning-brief"::equals).hasSizeGreaterThanOrEqualTo(10);
-		assertThat(expected).filteredOn("none"::equals).hasSizeGreaterThanOrEqualTo(10);
+		assertThat(expected).hasSizeGreaterThanOrEqualTo(20);
+		for (String skill : List.of("morning-brief", "meeting-investigation", "none")) {
+			assertThat(expected).filteredOn(skill::equals).hasSizeGreaterThanOrEqualTo(5);
+		}
 		assertThat(expected)
 			.allMatch(skill -> skill.equals(SkillSelector.NONE) || library.find(skill).isPresent());
 	}

@@ -62,7 +62,7 @@ public class ContextAnswer {
 			.distinct()
 			.collect(Collectors.joining(" and "));
 		Map<String, String> context = Map.of("now",
-				UserClock.describe(clock.instant().truncatedTo(ChronoUnit.SECONDS), clock.getZone()), "source", sources,
+				UserClock.describe(budget.now(clock).truncatedTo(ChronoUnit.SECONDS), clock.getZone()), "source", sources,
 				"earlier_messages", earlierMessages, "request", request);
 		Answer answer = answerer.answer(context, PERIOD, entries, recorder.forRun(runId), budget);
 		Verdict verdict = CompletionCheck.decide((answer == null) ? Claim.NONE : answer.claim(),
@@ -70,7 +70,7 @@ public class ContextAnswer {
 		if (verdict.status() != Status.COMPLETED) {
 			return Optional.empty();
 		}
-		return Optional.of(new Outcome(verdict.status(), verdict.stopReason(), answer.withSources(entries),
+		return Optional.of(new Outcome(verdict.status(), verdict.stopReason(), answer.text(),
 				answer.evidence(runId, entries)));
 	}
 

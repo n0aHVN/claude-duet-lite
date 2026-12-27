@@ -48,14 +48,12 @@ public final class EntryAnswerer {
 			return sourceIds.stream().distinct().toList();
 		}
 
-		/** The text for the user. The program writes the source lines. */
-		public String withSources(FoundEntries entries) {
-			return answer.strip() + ids().stream()
-				.map(id -> "\n- " + entries.sourceLine(id))
-				.collect(Collectors.joining("", "\n\nSources:", ""));
+		/** The text for the user, without its sources. */
+		public String text() {
+			return answer.strip();
 		}
 
-		/** One row for each source line, in the same order. */
+		/** One row for each source, in the order of the answer. */
 		public List<Evidence> evidence(UUID runId, FoundEntries entries) {
 			List<String> ids = ids();
 			return IntStream.range(0, ids.size()).mapToObj(i -> entries.evidence(runId, i + 1, ids.get(i))).toList();

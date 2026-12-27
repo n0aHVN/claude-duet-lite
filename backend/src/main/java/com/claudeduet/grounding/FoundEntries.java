@@ -83,6 +83,16 @@ public final class FoundEntries {
 		return new FoundEntries(content, true, zone);
 	}
 
+	/** The line of a saved source. It says when the source was read when that was before {@code runStart}. */
+	public static String sourceLine(Evidence evidence, Instant runStart, ZoneId zone) {
+		if (evidence.getRetrievedAt().isBefore(runStart)) {
+			return ofKnown(List.of(evidence), zone).sourceLine(evidence.getSourceId());
+		}
+		ObjectNode content = JsonMapper.shared().createObjectNode();
+		content.putArray("records").add(record(evidence));
+		return of(content, zone).sourceLine(evidence.getSourceId());
+	}
+
 	private static ObjectNode record(Evidence evidence) {
 		Map<String, Object> found = new LinkedHashMap<>();
 		if (evidence.getSourceType() == SourceType.GMAIL) {

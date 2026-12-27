@@ -1,5 +1,13 @@
 import { cookies } from "next/headers";
-import { problemFrom, type Route, type RunReply, type SavedConversation, type SendResult } from "./conversation";
+import {
+  problemFrom,
+  type Route,
+  type RunReply,
+  type SavedConversation,
+  type SendResult,
+  type Source,
+} from "./conversation";
+import { type OpenedSource, type SourceResult } from "./source";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
 
@@ -43,6 +51,9 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 
 // A run makes at most two model calls of 65 seconds
 const RUN_TIMEOUT_MS = 150_000;
+
+// One read of Gmail, which the backend limits itself
+const SOURCE_TIMEOUT_MS = 40_000;
 
 async function callWithSession(
   path: string,
@@ -107,12 +118,15 @@ export async function getLatestConversation(): Promise<SavedConversation | null 
     // Only what the page shows goes to the browser
     return {
       id,
-      messages: messages.map(({ request, reply, status, stopReason, route }) => ({
+      messages: messages.map(({ runId, request, reply, status, stopReason, route, sources, canContinue }) => ({
+        runId,
         request,
         reply,
         status,
         stopReason,
         route: routeOf(route),
+        sources: sourcesOf(sources),
+        canContinue: canContinue ?? false,
       })),
     };
   } catch {
@@ -124,21 +138,54 @@ function routeOf(route: Route | null): Route | null {
   return route && { selectedPattern: route.selectedPattern, workflow: route.workflow ?? null, reason: route.reason };
 }
 
+/** A backend from before CDL-18 sends no sources. */
+function sourcesOf(sources: Source[] | undefined): Source[] {
+  return (sources ?? []).map(({ position, type, line }) => ({ position, type, line }));
+}
+
+/** Reads one source of a reply again. The backend checks that the run belongs to the user. */
+export async function openSource(runId: string, position: number): Promise<SourceResult> {
+  try {
+    const res = await callWithSession(`/api/runs/${runId}/evidence/${position}`, {}, SOURCE_TIMEOUT_MS);
+    if (res.status === 401) return { problem: "SIGNED_OUT" };
+    if (res.status === 404) return { problem: "NOT_FOUND" };
+    if (!res.ok) return { problem: "FAILED" };
+    const { type, startsAt, endsAt, allDay, text, textState, gmailUrl }: OpenedSource = await res.json();
+    return { source: { type, startsAt, endsAt, allDay, text, textState, gmailUrl } };
+  } catch {
+    return { problem: "FAILED" };
+  }
+}
+
 /** Starts a run and waits until it has ended. Without {@link conversationId} it starts a new conversation. */
 export async function startRun(request: string, conversationId: string | null): Promise<SendResult> {
+  return waitForRun("/api/runs", JSON.stringify({ request, conversationId }));
+}
+
+/** Lets an interrupted run go on and waits until it has ended. */
+export async function resumeRun(runId: string): Promise<SendResult> {
+  return waitForRun(`/api/runs/${runId}/resume`);
+}
+
+async function waitForRun(path: string, body?: string): Promise<SendResult> {
   const connection = await getConnection();
   if (!connection) return { problem: "UNREACHABLE" };
   if (!connection.signedIn) return { problem: "SIGNED_OUT" };
   try {
     const res = await callWithSession(
-      "/api/runs",
+      path,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json", [connection.csrf.header]: connection.csrf.token },
-        body: JSON.stringify({ request, conversationId }),
+        headers: {
+          ...(body !== undefined && { "Content-Type": "application/json" }),
+          [connection.csrf.header]: connection.csrf.token,
+        },
+        body,
       },
       RUN_TIMEOUT_MS,
     );
+    // Another tab lets the same run go on, or the backend is being stopped
+    if (res.status === 409 || res.status === 503) return { problem: "NO_REPLY" };
     if (!res.ok) {
       const error: { code?: string } | null = await res.json().catch(() => null);
       return { problem: problemFrom(res.status, error?.code) };
@@ -146,11 +193,13 @@ export async function startRun(request: string, conversationId: string | null): 
     const run: RunReply = await res.json();
     return {
       run: {
+        id: run.id,
         conversationId: run.conversationId,
         status: run.status,
         stopReason: run.stopReason,
         reply: run.reply ?? "",
         route: routeOf(run.route),
+        sources: sourcesOf(run.sources),
       },
     };
   } catch {

@@ -5,6 +5,7 @@ import {
   type Conversation,
   isAsked,
   isSendable,
+  isWaiting,
   newConversation,
   openConversation,
   pathText,
@@ -14,9 +15,12 @@ import {
   reduce,
   replyLabel,
   type RunReply,
+  type SavedMessage,
 } from "./conversation.ts";
 
 const run = (changes: Partial<RunReply> = {}): RunReply => ({
+  id: "r1",
+  sources: [],
   conversationId: "c1",
   status: "COMPLETED",
   stopReason: null,
@@ -138,7 +142,7 @@ describe("conversation", () => {
   });
 
   test("goes on when a message was not delivered", () => {
-    for (const code of ["UNREACHABLE", "SIGNED_OUT", "NO_REPLY", "NOT_ACCEPTED", "BACKEND_FAILED"] as const) {
+    for (const code of ["UNREACHABLE", "SIGNED_OUT", "NOT_ACCEPTED", "BACKEND_FAILED"] as const) {
       const state = fail(send(asked, "Monday"), code);
       assert.equal(state.conversationId, "c1");
       assert.equal(isAsked(state), true);
@@ -153,7 +157,7 @@ describe("conversation", () => {
 });
 
 describe("loading the page", () => {
-  const saved = { request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null };
+  const saved = { runId: "r1", sources: [{ position: 1, type: "GMAIL", line: "Email from Lan" }], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
 
   test("without a conversation shows an empty one", () => {
     assert.equal(openConversation(null), newConversation);
@@ -161,7 +165,7 @@ describe("loading the page", () => {
 
   test("shows saved messages like the ones that just arrived", () => {
     const route = { selectedPattern: "ANSWER_FROM_CONTEXT", workflow: null, reason: "The saved details answer this" };
-    const arrived = receive(send(newConversation, "one"), run({ conversationId: "c1", reply: "first", route }));
+    const arrived = receive(send(newConversation, "one"), run({ conversationId: "c1", reply: "first", route, sources: saved.sources }));
     assert.deepEqual(openConversation({ id: "c1", messages: [{ ...saved, route }] }), arrived);
   });
 
@@ -171,13 +175,76 @@ describe("loading the page", () => {
   });
 
   test("shows a message without a reply", () => {
-    const open = { request: "two", reply: null, status: null, stopReason: null, route: null };
-    const state = openConversation({ id: "c1", messages: [saved, open] });
+    const open = { runId: "r2", sources: [], request: "two", reply: null, status: null, stopReason: null, route: null, canContinue: false };
+    const state = openConversation({ id: "c1", messages: [open, saved, { ...open, runId: "r3" }] });
     assert.deepEqual(
-      state.messages.map((message) => (message.kind === "reply" ? message.label : message.text)),
-      ["one", "Done", "two", "No reply"],
+      state.messages.map((message) => (message.kind === "reply" ? message.label : message.kind)),
+      ["user", "No reply", "user", "Done", "user", "waiting"],
     );
+    assert.equal(isWaiting(state), true);
     assert.equal(isSendable(write(state, "two")), true);
+  });
+});
+
+describe("an interruption", () => {
+  const done: SavedMessage = { runId: "r1", sources: [], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+  const cut: SavedMessage = { ...done, runId: "r2", request: "two", reply: null, status: null, canContinue: true };
+  const load = (state: Conversation, ...messages: SavedMessage[]) => reduce(state, { type: "loaded", saved: { id: "c1", messages } });
+  const first = receive(send(newConversation, "one"), run({ reply: "first" }));
+  const unsure = fail(send(first, "two"), "NO_REPLY");
+  const cutState = load(unsure, done, cut);
+  const kinds = (state: Conversation) => state.messages.map((message) => message.kind);
+
+  test("leaves the question in the conversation while the page asks what became of it", () => {
+    assert.deepEqual(kinds(unsure), ["user", "reply", "user", "waiting"]);
+    assert.equal(unsure.draft, "");
+    assert.equal(unsure.problem, null);
+    assert.equal(isWaiting(unsure), true);
+    assert.equal(isWaiting(first), false);
+  });
+
+  test("offers to go on, and shows the question once", () => {
+    assert.deepEqual(kinds(cutState), ["user", "reply", "user", "interrupted"]);
+    assert.equal(isWaiting(cutState), false);
+    assert.deepEqual(openConversation({ id: "c1", messages: [done, cut] }).messages, cutState.messages);
+  });
+
+  test("shows the answer when the app had gone on working", () => {
+    const state = load(unsure, done, { ...cut, reply: "second", status: "COMPLETED", canContinue: false });
+    assert.deepEqual(state.messages.map((message) => message.text), ["one", "first", "two", "second"]);
+  });
+
+  test("gives the text back when the app never got it", () => {
+    const state = load(write(unsure, "three"), done);
+    assert.deepEqual(kinds(state), ["user", "reply"]);
+    assert.equal(state.draft, "two\nthree");
+    assert.equal(state.problem, "NO_REPLY");
+    assert.equal(reduce(fail(send(newConversation, "one"), "NO_REPLY"), { type: "loaded", saved: null }).draft, "one");
+  });
+
+  test("puts the answer below its own question", () => {
+    const later = receive(send(cutState, "three"), run({ id: "r3", reply: "third" }));
+    const working = reduce(later, { type: "resume", runId: "r2" });
+    assert.equal(working.sending, true);
+    assert.equal(reduce(working, { type: "resume", runId: "r2" }), working);
+    const state = receive(working, run({ id: "r2", reply: "second" }));
+    assert.deepEqual(state.messages.map((message) => message.text), ["one", "first", "two", "second", "three", "third"]);
+    assert.equal(state.sending, false);
+    assert.equal(state.resuming, null);
+  });
+
+  test("can be continued again after a problem", () => {
+    const working = reduce(cutState, { type: "resume", runId: "r2" });
+    assert.deepEqual(kinds(fail(working, "UNREACHABLE")), kinds(cutState));
+    assert.equal(fail(working, "UNREACHABLE").problem, "UNREACHABLE");
+    assert.equal(isWaiting(fail(working, "NO_REPLY")), true);
+    assert.deepEqual(kinds(load(fail(working, "NO_REPLY"), done, cut)), kinds(cutState));
+  });
+
+  test("does not change another conversation", () => {
+    assert.equal(reduce(unsure, { type: "loaded", saved: { id: "c2", messages: [{ ...cut, runId: "r9" }] } }), unsure);
+    const anew = reduce(unsure, { type: "new" });
+    assert.equal(load(anew, done, cut), anew);
   });
 });
 
@@ -201,6 +268,9 @@ describe("states", () => {
       ["PARTIAL", "SOURCE_MISSING", "Partly answered"],
       ["PARTIAL", "SOURCE_CUT", "Email only partly read"],
       ["FAILED", "NO_DECISION", "Not understood"],
+      ["FAILED", "STAGE_FAILED", "One step failed"],
+      ["FAILED", "INTERRUPTED", "Interrupted"],
+      ["FAILED", "CANNOT_CONTINUE", "Cannot continue"],
     ];
     for (const [status, stopReason, label] of cases) {
       assert.equal(replyLabel(status, stopReason).label, label);
@@ -226,12 +296,12 @@ describe("problems", () => {
   });
 
   test("keep what was written while waiting", () => {
-    const state = fail(write(send(newConversation, "one"), "two"), "NO_REPLY");
+    const state = fail(write(send(newConversation, "one"), "two"), "UNREACHABLE");
     assert.equal(state.draft, "one\ntwo");
   });
 
   test("disappear when the user sends again", () => {
-    const state = reduce(fail(send(newConversation, "one"), "NO_REPLY"), { type: "send" });
+    const state = reduce(fail(send(newConversation, "one"), "UNREACHABLE"), { type: "send" });
     assert.equal(state.problem, null);
     assert.equal(state.sending, true);
   });

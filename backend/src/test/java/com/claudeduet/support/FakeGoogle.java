@@ -251,7 +251,7 @@ public final class FakeGoogle {
 	public void addMessage(String id, String from, String subject, List<String> labels, Map<String, Object> body) {
 		Map<String, Object> payload = new LinkedHashMap<>(body);
 		payload.put("headers", List.of(Map.of("name", "From", "value", from), Map.of("name", "Subject", "value", subject)));
-		messages.put(id, Map.of("id", id, "labelIds", labels, "internalDate", "1798000200000", "snippet",
+		messages.put(id, Map.of("id", id, "threadId", "thread-" + id, "labelIds", labels, "internalDate", "1798000200000", "snippet",
 				"Preview of " + id, "payload", payload));
 	}
 
@@ -286,7 +286,7 @@ public final class FakeGoogle {
 		return true;
 	}
 
-	/** Does not search: it returns every message, also from Spam and Trash, up to the requested number. */
+	/** Does not search: it returns every message, also from Spam and Trash, up to the requested number. It knows only is:unread. */
 	private void gmail(HttpExchange exchange) throws IOException {
 		if (!accepted(exchange)) {
 			return;
@@ -298,14 +298,25 @@ public final class FakeGoogle {
 			reply(exchange, (message != null) ? 200 : 404, (message != null) ? message : Map.of());
 			return;
 		}
-		int most = Integer.parseInt(UriComponentsBuilder.fromUri(uri).build().getQueryParams().getFirst("maxResults"));
-		List<String> ids = List.copyOf(messages.keySet());
+		MultiValueMap<String, String> query = UriComponentsBuilder.fromUri(uri).build().getQueryParams();
+		int most = Integer.parseInt(query.getFirst("maxResults"));
+		boolean unreadOnly = decode(query.getFirst("q")).contains("is:unread");
+		List<String> ids = List.copyOf(messages.keySet())
+			.stream()
+			.filter(found -> !unreadOnly || String.valueOf(messages.get(found)).contains("UNREAD"))
+			.toList();
 		Map<String, Object> body = new LinkedHashMap<>();
 		if (!ids.isEmpty()) {
 			body.put("messages", ids.stream().limit(most).map(found -> Map.of("id", found)).toList());
 		}
 		if (ids.size() > most) {
 			body.put("nextPageToken", "next");
+		}
+		if (body.isEmpty()) {
+			// The app asks for these two fields only, so without a match nothing is left to send
+			exchange.sendResponseHeaders(204, -1);
+			exchange.close();
+			return;
 		}
 		reply(exchange, 200, body);
 	}

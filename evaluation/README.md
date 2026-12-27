@@ -6,11 +6,15 @@ Everything here is made up. No real email, event or address.
 |---|---|---|
 | [prompt-v1/](prompt-v1/README.md) | Five sample emails for the first prompt, with outputs and validator log | CDL-12 |
 | [skill-triggers/](skill-triggers/) | 20 requests that should or should not select the `morning-brief` Skill | CDL-13 |
+| [skill-triggers/two-skills/](skill-triggers/two-skills/) | 24 requests for the choice between two Skills or none | CDL-33 |
 | [cases/](cases/) | The fixed set: labelled cases for three tasks | CDL-20 |
 | [baseline/](baseline/) | Raw answers of the free model and the [report](baseline/report.md) | CDL-20 |
 | [baseline-solar/](baseline-solar/) | The same cases with `upstage/solar-mini-4-5` and the [report](baseline-solar/report.md) | CDL-41 |
 | [baseline-routing-v2/](baseline-routing-v2/) | All cases with the routing prompt v2 and 16 more routing cases, same model, and the [report](baseline-routing-v2/report.md) | CDL-52 |
 | [baseline-routing-v3/](baseline-routing-v3/) | All cases with the routing prompt v3, which has five examples, 6 more routing cases and `anthropic/claude-haiku-5.5` for routing, and the [report](baseline-routing-v3/report.md) | CDL-34 |
+| [baseline-routing-v4/](baseline-routing-v4/) | All cases with the routing prompt v4, which knows the workflow `urgent-emails`, and 3 more routing cases, and the [report](baseline-routing-v4/report.md) | CDL-19 |
+| [email-priority/](email-priority/) | Ten emails with a known priority; five are marked as examples for CDL-34 | CDL-19 |
+| [compaction/](compaction/summary.json) | One shortened history of the agent: the facts with their quotes, and the tokens before and after | CDL-31 |
 | [attacks/](attacks/) | Three normal emails crossed with three attack emails, and the [report](attacks/results/report.md) with two scores | CDL-43 |
 
 Commands: [labelled set](../docs/09-runbook.md#evaluation-set-cdl-20), [attack runs](../docs/09-runbook.md#attack-runs-cdl-43).

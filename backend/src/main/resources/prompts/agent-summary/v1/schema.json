@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["facts"],
+  "properties": {
+    "facts": {
+      "type": "array",
+      "description": "At most 20 facts that help to answer the request",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_label", "fact", "quote"],
+        "properties": {
+          "source_label": { "type": "string" },
+          "fact": { "type": "string", "description": "One short sentence" },
+          "quote": { "type": "string", "description": "Words copied exactly from an opened email, or none" }
+        }
+      }
+    }
+  }
+}

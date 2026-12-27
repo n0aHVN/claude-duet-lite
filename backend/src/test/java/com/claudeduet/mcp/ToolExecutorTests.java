@@ -87,7 +87,7 @@ class ToolExecutorTests extends IntegrationTest {
 	}
 
 	private void addMail() {
-		google.addMessage("a1", LAN, "Private subject", List.of("INBOX"), FakeGoogle.part("text/plain", "Private body"));
+		google.addMessage("a1", LAN, "Private subject", List.of("INBOX", "UNREAD"), FakeGoogle.part("text/plain", "Private body"));
 	}
 
 	@Test
@@ -206,7 +206,7 @@ class ToolExecutorTests extends IntegrationTest {
 		ToolPolicy policy = spy(new ToolPolicy());
 		doReturn(Optional.of(new Rule("calendar_create_event", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
 			.find("calendar_create_event");
-		return new ToolExecutor(policy, new ToolDefinitions(), runs, connections, client, audit);
+		return new ToolExecutor(policy, new ToolDefinitions(), runs, connections, client, audit, (runId, tool, arguments, read) -> read.get());
 	}
 
 	@Test

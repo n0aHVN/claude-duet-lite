@@ -21,6 +21,8 @@ class SkillLibraryTests {
 			description: Does one thing. Use when asked.
 			metadata:
 			  version: "2"
+			  owner: Team
+			  scope: One thing
 			  required-tools: gmail_search_messages calendar_list_events
 			---
 			# Text
@@ -34,6 +36,8 @@ class SkillLibraryTests {
 		Path path = folder.resolve("skills").resolve(skill).resolve(file);
 		Files.createDirectories(path.getParent());
 		Files.writeString(path, content);
+		// Every Skill needs one
+		Files.writeString(folder.resolve("skills").resolve(skill).resolve("CHANGELOG.md"), "Changes");
 	}
 
 	private SkillLibrary load() {
@@ -49,7 +53,14 @@ class SkillLibraryTests {
 		SkillLibrary library = new SkillLibrary();
 		Skill skill = library.find("morning-brief").orElseThrow();
 
-		assertThat(library.all()).containsExactly(skill);
+		assertThat(library.all()).extracting(Skill::name).containsExactly("meeting-investigation", "morning-brief");
+		assertThat(library.all()).allSatisfy(one -> {
+			assertThat(one.description()).contains("Use when", "Do not use");
+			assertThat(one.owner()).isNotBlank();
+			assertThat(one.scope()).isNotBlank();
+			assertThat(library.file(one, "CHANGELOG.md")).isEmpty();
+		});
+		assertThat(library.linkedFiles(skill)).containsExactly("references/priority-rubric.md", "references/output-format.md");
 		assertThat(skill.requiredTools()).containsExactly("gmail_search_messages", "gmail_get_message",
 				"calendar_list_events");
 		assertThat(skill.description()).contains("Use when", "Do not use");
@@ -92,6 +103,8 @@ class SkillLibraryTests {
 			name: my-skill                                  | x: y                 | the name must
 			description: Does one thing. Use when asked.    | x: y                 | the description must
 			version: "2"                                    | x: y                 | metadata.version is missing
+			owner: Team                                     | x: y                 | metadata.owner or metadata.scope is missing
+			scope: One thing                                | x: y                 | metadata.owner or metadata.scope is missing
 			gmail_search_messages                           | gmail_send_message   | unknown tool gmail_send_message
 			details.md                                      | missing.md           | references/missing.md is missing
 			name: my-skill                                  | name: [              | not valid YAML
@@ -120,12 +133,22 @@ class SkillLibraryTests {
 		write(longName, "SKILL.md", plain.replace("my-skill", longName));
 		assertRefused("the name must");
 		Files.delete(folder.resolve("skills").resolve(longName).resolve("SKILL.md"));
+		Files.delete(folder.resolve("skills").resolve(longName).resolve("CHANGELOG.md"));
+		Files.delete(folder.resolve("skills").resolve(longName));
 
 		write("my-skill", "SKILL.md", plain.replace("Does one thing.", "x".repeat(1025)));
 		assertRefused("the description must");
 
 		write("my-skill", "SKILL.md", plain + "line\n".repeat(500));
 		assertRefused("fewer than 500 lines");
+	}
+
+	@Test
+	void refusesASkillWithoutAListOfItsChanges() throws IOException {
+		write("my-skill", "SKILL.md", VALID.replace("[details](references/details.md)", ""));
+		Files.delete(folder.resolve("skills").resolve("my-skill").resolve("CHANGELOG.md"));
+
+		assertRefused("CHANGELOG.md is missing");
 	}
 
 	@Test

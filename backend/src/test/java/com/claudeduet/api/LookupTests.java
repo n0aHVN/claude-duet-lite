@@ -77,7 +77,9 @@ class LookupTests extends IntegrationTest {
 
 		assertEnded(run, "COMPLETED", "ANSWERED");
 		assertThat(run.path("reply").asString())
-			.startsWith("It is about the budget.\n\nSources:\n- Email from Lan <lan@example.com>, \"Budget\", ");
+			.isEqualTo("It is about the budget.");
+		assertThat(run.at("/sources/0/line").asString()).startsWith("Email from Lan <lan@example.com>, \"Budget\", ")
+			.doesNotContain("(read ");
 		assertThat(model.requests).hasSize(3);
 		assertThat(toolCalls()).isEqualTo(1);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM span WHERE type = 'MODEL_CALL'", Integer.class)).isEqualTo(3);
@@ -109,7 +111,7 @@ class LookupTests extends IntegrationTest {
 		JsonNode run = ask(CALENDAR, TODAY, answer("Alpha, 10:00", "calendar:e1"));
 
 		assertEnded(run, "COMPLETED", "ANSWERED");
-		assertThat(run.path("reply").asString()).endsWith("- Event \"Alpha\", 2026-12-25 10:00");
+		assertThat(run.at("/sources/0/line").asString()).isEqualTo("Event \"Alpha\", 2026-12-25 10:00");
 		assertThat(google.reads).singleElement()
 			.satisfies(read -> assertThat(read.getQuery()).contains("timeMin=2026-12-24T17:00", "timeMax=2026-12-25T17:00"));
 	}

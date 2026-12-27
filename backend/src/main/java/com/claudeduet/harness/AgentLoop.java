@@ -2,15 +2,16 @@ package com.claudeduet.harness;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -29,6 +30,9 @@ import com.claudeduet.grounding.CompletionCheck.Found;
 import com.claudeduet.grounding.CompletionCheck.Verdict;
 import com.claudeduet.grounding.ReadItems;
 import com.claudeduet.grounding.ReadItems.Added;
+import com.claudeduet.harness.History.Shortened;
+import com.claudeduet.harness.Planner.Plan;
+import com.claudeduet.harness.Planner.ReadEnd;
 import com.claudeduet.llm.BudgetedCall;
 import com.claudeduet.llm.CheckedCall;
 import com.claudeduet.llm.ModelCallListener;
@@ -52,7 +56,10 @@ import com.claudeduet.mcp.ToolExecutor;
 import com.claudeduet.mcp.ToolResult;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
+import com.claudeduet.persistence.EvidencePassage;
+import com.claudeduet.persistence.ProgressFile;
 import com.claudeduet.persistence.Run.Status;
+import com.claudeduet.skills.SkillService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -87,7 +94,13 @@ public class AgentLoop {
 
 	/** What the model wrote at the end, after the checks. */
 	@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-	record Answer(String status, String answer, List<String> sourceLabels, String question) {
+	record Answer(List<Quote> quotes, String status, String answer, List<String> sourceLabels, String question) {
+
+		/** Words that the model copied from an opened email. */
+		@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+		record Quote(String sourceLabel, String quote) {
+		}
+
 
 		private boolean hasFindings() {
 			return status.equals("answered") || status.equals("partial");
@@ -111,7 +124,7 @@ public class AgentLoop {
 
 	private final ModelClient model;
 
-	private final PromptTemplate step = PromptTemplate.load("agent-step", "v1");
+	private final PromptTemplate step = PromptTemplate.load("agent-step", "v3");
 
 	private final CheckedCall<Answer> finalAnswer;
 
@@ -125,6 +138,14 @@ public class AgentLoop {
 
 	private final AuditTrail audit;
 
+	private final SkillService skills;
+
+	private final Planner planner;
+
+	private final History history;
+
+	private final ProgressFile progress;
+
 	private final Duration longestRead;
 
 	private final int readsPerStep;
@@ -136,17 +157,18 @@ public class AgentLoop {
 
 	@Autowired
 	public AgentLoop(ModelClient model, AgentTools agentTools, ToolExecutor tools, ToolDefinitions definitions,
-			ModelCallRecorder recorder, AuditTrail audit, @Value("${app.mcp.timeout}") Duration longestRead,
+			ModelCallRecorder recorder, AuditTrail audit, SkillService skills, Planner planner, History history,
+			ProgressFile progress, @Value("${app.mcp.timeout}") Duration longestRead,
 			@Value("${app.agent.max-reads-per-step}") int readsPerStep,
 			@Value("${app.agent.max-output-tokens}") int maxOutputTokens, @Value("${app.time-zone}") String zone) {
-		this(model, agentTools, tools, definitions, recorder, audit, longestRead, readsPerStep, maxOutputTokens,
-				UserClock.of(zone));
+		this(model, agentTools, tools, definitions, recorder, audit, skills, planner, history, progress, longestRead,
+				readsPerStep, maxOutputTokens, UserClock.of(zone));
 	}
 
 	AgentLoop(ModelClient model, AgentTools agentTools, ToolExecutor tools, ToolDefinitions definitions,
-			ModelCallRecorder recorder, AuditTrail audit, Duration longestRead, int readsPerStep, int maxOutputTokens,
-			Clock clock) {
-		PromptTemplate answer = PromptTemplate.load("agent-answer", "v1");
+			ModelCallRecorder recorder, AuditTrail audit, SkillService skills, Planner planner, History history,
+			ProgressFile progress, Duration longestRead, int readsPerStep, int maxOutputTokens, Clock clock) {
+		PromptTemplate answer = PromptTemplate.load("agent-answer", "v2");
 		this.model = model;
 		this.finalAnswer = new CheckedCall<>(model, answer, new OutputValidator<>(answer.schema(), Answer.class));
 		this.agentTools = agentTools;
@@ -154,6 +176,10 @@ public class AgentLoop {
 		this.definitions = definitions;
 		this.recorder = recorder;
 		this.audit = audit;
+		this.skills = skills;
+		this.planner = planner;
+		this.history = history;
+		this.progress = progress;
 		this.longestRead = longestRead;
 		this.readsPerStep = readsPerStep;
 		this.maxOutputTokens = maxOutputTokens;
@@ -220,6 +246,17 @@ public class AgentLoop {
 
 		private List<Tool> list = List.of();
 
+		private Plan plan;
+
+		/** How the reads of the current step ended. */
+		private final List<ReadEnd> ends = new ArrayList<>();
+
+		/** A result was left out because the history had no space for it. */
+		private boolean noSpace;
+
+		/** The model could not make the history short enough, so it is not asked again. */
+		private boolean cannotShorten;
+
 		private int reads;
 
 		/** The model gets one correction for an answer that is neither a read nor the end. */
@@ -248,13 +285,37 @@ public class AgentLoop {
 			catch (ConnectorException ex) {
 				return new Outcome(Status.FAILED, Outcome.RETRIEVAL_FAILED, ex.getMessage() + ". I did not guess an answer.");
 			}
+			String procedure = skills.procedureFor(runId, request, listener, budget).orElse(NONE);
+			String meantItems = meant.isEmpty() ? NONE : meant.stream().map(KnownItem::line).collect(Collectors.joining("\n"));
+			try {
+				plan = planner.first(request, procedure, meantItems,
+						meant.stream().anyMatch(item -> items.emailId(item.label()).isPresent()), listener, budget);
+			}
+			catch (ModelException ex) {
+				if (LIMITS.contains(ex.getReason())) {
+					return stop(ex.getReason().name());
+				}
+				throw ex;
+			}
+			planned();
 			messages.addAll(step.render(Map.of("now",
-					UserClock.describe(clock.instant().truncatedTo(ChronoUnit.SECONDS), clock.getZone()), "earlier_messages",
-					context.messagesWithItems(), "meant_items",
-					meant.isEmpty() ? NONE : meant.stream().map(KnownItem::line).collect(Collectors.joining("\n")), "request",
+					UserClock.describe(budget.now(clock).truncatedTo(ChronoUnit.SECONDS), clock.getZone()), "procedure", procedure,
+					"plan", plan.describe(), "earlier_messages", context.messagesWithItems(), "meant_items", meantItems, "request",
 					request)));
 			BudgetedCall turn = new BudgetedCall(model, step, listener, budget, true);
 			while (true) {
+				try {
+					if (reads > 0) {
+						planAgain(procedure, meantItems);
+						shorten();
+					}
+				}
+				catch (ModelException ex) {
+					if (LIMITS.contains(ex.getReason())) {
+						return stop(ex.getReason().name());
+					}
+					throw ex;
+				}
 				Request next = new Request(messages, "agent_step", null, list, ToolChoice.AUTO, maxOutputTokens);
 				Optional<Reason> limit = turn.blockedWithAnswer(next);
 				if (limit.isPresent()) {
@@ -294,6 +355,36 @@ public class AgentLoop {
 			}
 		}
 
+		private void planned() {
+			audit.plan(runId, plan.plans(), plan.steps().stream().map(step -> step.action() + " " + step.status()).toList());
+			saveProgress();
+		}
+
+		private void saveProgress() {
+			progress.write(runId, plan.steps()
+				.stream()
+				.map(step -> new ProgressFile.Step(step.id(), step.action().name(), step.doneWhen().name(), step.status().name()))
+				.toList(), items.ids(), budget.used().steps(), budget.used().tokens());
+		}
+
+		private void planAgain(String procedure, String meantItems) {
+			if (planner.again(plan, request, procedure, meantItems, listener, budget)) {
+				planned();
+				messages.add(new Message("user", "A step of the plan failed. The program planned again:\n" + plan.describe()));
+			}
+		}
+
+		private void shorten() {
+			if (cannotShorten || !(noSpace || history.isFull(messages))) {
+				return;
+			}
+			Shortened shortened = history.shorten(runId, messages, items, request, plan.describe(), noSpace, listener, budget);
+			messages.clear();
+			messages.addAll(shortened.messages());
+			cannotShorten = !shortened.enough();
+			noSpace = false;
+		}
+
 		/** An earlier reply is no evidence, so the first answer without any read is sent back. */
 		private Result<Reply> decision(Reply reply) {
 			if (reads == 0 && !corrected && reply.toolCalls().isEmpty() && !reply.content().isBlank()) {
@@ -325,6 +416,9 @@ public class AgentLoop {
 				Read read = asked.get(i);
 				messages.add(Message.result(read.call().id(), take(read, wait(results.get(i)))));
 			}
+			plan.after(ends);
+			ends.clear();
+			saveProgress();
 			return true;
 		}
 
@@ -333,6 +427,9 @@ public class AgentLoop {
 				return result.join();
 			}
 			catch (CompletionException ex) {
+				if (ex.getCause() instanceof Error error) {
+					throw error;
+				}
 				throw (ex.getCause() instanceof RuntimeException cause) ? cause : ex;
 			}
 		}
@@ -358,6 +455,12 @@ public class AgentLoop {
 				}
 				arguments = Map.of(AgentTools.MESSAGE_ID, id.get());
 			}
+			if (call.name().equals(ToolDefinitions.GMAIL_SEARCH) && !arguments.containsKey(AgentTools.FROM)) {
+				// Models often leave it out, and the tool would then silently search only the last days
+				arguments = new LinkedHashMap<>(arguments);
+				arguments.put(AgentTools.FROM, budget.now(clock).atZone(clock.getZone()).truncatedTo(ChronoUnit.SECONDS).minusYears(1)
+					.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME));
+			}
 			if (repeats.isRepetition(call.name(), arguments)) {
 				return null;
 			}
@@ -377,6 +480,12 @@ public class AgentLoop {
 		/** The result as the model sees it. Only code says whether it is an error. */
 		private String take(Read read, ToolResult result) {
 			reads++;
+			if (!result.error() && !history.fits(messages, result.content().toString())) {
+				return leaveOut(read);
+			}
+			if (read.refused() == null) {
+				ends.add(new ReadEnd(read.call().name(), !result.error(), result.content().path("records").size()));
+			}
 			ObjectNode answer = JsonMapper.shared().createObjectNode();
 			answer.put("is_error", result.error());
 			Optional<SourceType> source = definitions.find(read.call().name()).map(Definition::source);
@@ -404,6 +513,20 @@ public class AgentLoop {
 			if (!read.opensEmail()) {
 				answer.set("more_available", result.content().path("more_available"));
 			}
+			return answer.toString();
+		}
+
+		/** The result counts as not read. The history is shortened before the next step, so the model can ask again. */
+		private String leaveOut(Read read) {
+			if (!cannotShorten) {
+				noSpace = true;
+				read.foundSomethingNew().run();
+			}
+			ObjectNode answer = JsonMapper.shared().createObjectNode();
+			answer.put("is_error", true);
+			answer.put("code", History.NO_SPACE);
+			answer.put("message", cannotShorten ? "There is no space left for this result. Use what you have"
+					: "There was no space for this result. Ask for it again if you still need it");
 			return answer.toString();
 		}
 
@@ -438,6 +561,12 @@ public class AgentLoop {
 				if (!items.labels().containsAll(answer.sourceLabels())) {
 					errors.add("source_labels names a label that was not given");
 				}
+				answer.sourceLabels()
+					.stream()
+					.distinct()
+					.filter(label -> items.isOpened(label) && passages(answer, label).isEmpty())
+					.forEach(label -> errors.add("quotes has no words that occur in the text of " + label
+							+ "; copy the words exactly, or leave this label out"));
 			}
 			else if (!isNone(answer.answer()) || !answer.sourceLabels().isEmpty()) {
 				errors.add("status is " + answer.status() + ", so answer must be none and source_labels empty");
@@ -449,6 +578,17 @@ public class AgentLoop {
 				errors.add("question must be none unless status is ask_user");
 			}
 			return errors;
+		}
+
+		/** Where the quotes of one source are, by their start. */
+		private Map<Integer, Integer> passages(Answer answer, String label) {
+			Map<Integer, Integer> found = new TreeMap<>();
+			answer.quotes()
+				.stream()
+				.filter(quote -> quote.sourceLabel().equals(label))
+				.flatMap(quote -> items.find(label, quote.quote()).stream())
+				.forEach(passage -> found.merge(passage.start(), passage.length(), Math::max));
+			return found;
 		}
 
 		private static boolean isNone(String text) {
@@ -485,7 +625,7 @@ public class AgentLoop {
 			String notRead = missing().isEmpty() ? "" : "\n\nI could not read "
 					+ missing().stream().map(SourceType::label).collect(Collectors.joining(" and ")) + ", so this may be incomplete.";
 			if (answer.hasFindings()) {
-				return found(verdict.status(), verdict.stopReason(), answer.answer().strip() + notRead, answer.sourceLabels());
+				return found(verdict.status(), verdict.stopReason(), answer.answer().strip() + notRead, answer);
 			}
 			String nothing = lookedAt() + ", but did not find the answer."
 					+ (gone ? " An email that I wanted to open is no longer in Gmail." : "");
@@ -531,7 +671,7 @@ public class AgentLoop {
 			}
 			return (answer != null && answer.hasFindings())
 					? found(Status.LIMIT_REACHED, reason, why(reason) + " This is what I found so far:\n\n" + answer.answer().strip(),
-							answer.sourceLabels())
+							answer)
 					: listed(reason);
 		}
 
@@ -543,8 +683,9 @@ public class AgentLoop {
 			}
 			List<String> shown = labels.subList(0, Math.min(labels.size(), MAX_LISTED));
 			String more = (labels.size() > MAX_LISTED) ? " The first " + MAX_LISTED + " of " + labels.size() + " are:" : "";
-			return found(Status.LIMIT_REACHED, reason,
-					why(reason) + " I have no answer yet, but I read these emails and events." + more, shown);
+			return new Outcome(Status.LIMIT_REACHED, reason,
+					why(reason) + " I have no answer yet, but I read these emails and events." + more,
+					items.evidence(runId, shown));
 		}
 
 		private static String why(String reason) {
@@ -557,8 +698,15 @@ public class AgentLoop {
 			};
 		}
 
-		private Outcome found(Status status, String reason, String text, Collection<String> labels) {
-			return new Outcome(status, reason, text + "\n\nSources:" + items.sources(labels), items.evidence(runId, labels));
+		private Outcome found(Status status, String reason, String text, Answer answer) {
+			List<String> labels = answer.sourceLabels().stream().distinct().toList();
+			List<EvidencePassage> proven = new ArrayList<>();
+			for (int i = 0; i < labels.size(); i++) {
+				int position = i + 1;
+				passages(answer, labels.get(i))
+					.forEach((start, length) -> proven.add(new EvidencePassage(runId, position, start, length)));
+			}
+			return new Outcome(status, reason, text, items.evidence(runId, labels), proven);
 		}
 
 	}

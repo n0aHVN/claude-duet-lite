@@ -65,8 +65,9 @@ class ContextAnswerTests {
 		Outcome outcome = run(EMAIL, answer("Lan sent it.", "gmail:m1")).orElseThrow();
 
 		assertThat(outcome.stopReason()).isEqualTo("ANSWERED");
-		assertThat(outcome.reply()).isEqualTo("Lan sent it.\n\nSources:\n- Email from Lan <lan@example.com>, no subject, "
-				+ "2026-12-25 08:30 (read 2026-12-26 10:00)");
+		assertThat(outcome.reply()).isEqualTo("Lan sent it.");
+		assertThat(FoundEntries.sourceLine(outcome.evidence().getFirst(), Instant.now(), ZoneId.of("Asia/Ho_Chi_Minh")))
+			.isEqualTo("Email from Lan <lan@example.com>, no subject, 2026-12-25 08:30 (read 2026-12-26 10:00)");
 	}
 
 	@Test

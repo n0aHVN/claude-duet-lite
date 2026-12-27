@@ -76,6 +76,14 @@ public final class BudgetedCall {
 	 * @throws ModelException also when a limit of the run does not allow the call
 	 */
 	public <T> Attempt<T> ask(Request request, Function<Reply, Result<T>> check) {
+		Optional<Reply> saved = budget.saved().next(prompt);
+		if (saved.isPresent()) {
+			tries++;
+			count(request, saved.get());
+			step();
+			return new Attempt<>(saved.get(), check.apply(saved.get()));
+		}
+		budget.saved().takeDiscarded().forEach(budget::charge);
 		Optional<Reason> blocked = blocked(request);
 		if (blocked.isPresent()) {
 			throw new ModelException(blocked.get(), explain(blocked.get()));
@@ -123,13 +131,18 @@ public final class BudgetedCall {
 			throw ex;
 		}
 		long duration = millisSince(start);
-		budget.charge(reply);
-		lastTokens = reply.inputTokens();
-		lastCharacters = characters(request);
+		count(request, reply);
 		Result<T> result = check.apply(reply);
 		listener.onCall(new ModelCall(prompt, reply.modelId(), reply, result.valid() ? Status.VALID : Status.INVALID,
 				result.valid() ? null : result.failedAt().name(), duration, tries, step()));
+		budget.saved().save(prompt, reply);
 		return new Attempt<>(reply, result);
+	}
+
+	private void count(Request request, Reply reply) {
+		budget.charge(reply);
+		lastTokens = reply.inputTokens();
+		lastCharacters = characters(request);
 	}
 
 	private Integer step() {

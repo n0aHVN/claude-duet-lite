@@ -11,6 +11,8 @@ client_secret*.json
 node_modules/
 .next/
 target/
+# Progress of open runs
+var/
 __pycache__/
 .idea/
 .vscode/

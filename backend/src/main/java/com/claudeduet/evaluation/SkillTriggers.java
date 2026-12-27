@@ -8,6 +8,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -17,6 +19,7 @@ import com.claudeduet.llm.CheckedCall.Outcome;
 import com.claudeduet.llm.ModelCallListener;
 import com.claudeduet.llm.ModelException;
 import com.claudeduet.llm.OpenRouterClient;
+import com.claudeduet.skills.Skill;
 import com.claudeduet.skills.SkillLibrary;
 import com.claudeduet.skills.SkillSelector;
 import com.claudeduet.skills.SkillSelector.Choice;
@@ -58,11 +61,14 @@ public class SkillTriggers {
 
 	private final Path folder;
 
+	private final List<Skill> skills;
+
 	private final List<String> log = new ArrayList<>();
 
-	public SkillTriggers(SkillSelector selector, Path folder) {
+	public SkillTriggers(SkillSelector selector, Path folder, List<Skill> skills) {
 		this.selector = selector;
 		this.folder = folder;
+		this.skills = skills;
 	}
 
 	public static void main(String[] args) throws Exception {
@@ -73,7 +79,7 @@ public class SkillTriggers {
 			// Many calls run at once here, so a pause would leave many cases unmeasured.
 			.run("--app.llm.pause-after=0")) {
 			context.getBean(OpenRouterClient.class).requireConfigured();
-			new SkillTriggers(context.getBean(SkillSelector.class), Path.of("../evaluation/skill-triggers")).run();
+			new SkillTriggers(context.getBean(SkillSelector.class), Path.of("../evaluation/skill-triggers/two-skills"), context.getBean(SkillLibrary.class).all()).run();
 		}
 		catch (ModelException ex) {
 			System.out.println("NOT RUN: " + ex.getMessage());
@@ -90,6 +96,7 @@ public class SkillTriggers {
 		line("prompt " + selector.template().name() + " " + selector.template().version());
 		line("sha256 " + selector.template().sha256());
 		line("run at " + Instant.now().truncatedTo(ChronoUnit.SECONDS));
+		skills.forEach(skill -> line("skill " + skill.name() + " " + skill.version() + ": " + skill.description()));
 		line("");
 		List<Result> results = chooseAll();
 		for (Result result : results) {
@@ -108,6 +115,8 @@ public class SkillTriggers {
 		group("should select none", results.stream().filter(result -> none(result.expected())).toList());
 		line(String.format(Locale.ROOT, "precision %.2f, recall %.2f, failed calls %d", score.precision(),
 				score.recall(), score.failed()));
+		skills.stream().map(Skill::name).forEach(skill -> line(perSkill(skill, results)));
+		confusions(results);
 		Files.writeString(folder.resolve("report.log"), String.join("\n", log) + "\n");
 		return score;
 	}
@@ -144,6 +153,24 @@ public class SkillTriggers {
 		long wantedSkills = results.stream().filter(result -> !none(result.expected())).count();
 		return new Score(right, results.size() - right - failed, failed, share(rightSkills, chosenSkills),
 				share(rightSkills, wantedSkills));
+	}
+
+	private static String perSkill(String skill, List<Result> results) {
+		long right = results.stream().filter(result -> result.right() && skill.equals(result.chosen())).count();
+		long chosen = results.stream().filter(result -> skill.equals(result.chosen())).count();
+		long wanted = results.stream().filter(result -> skill.equals(result.expected())).count();
+		return String.format(Locale.ROOT, "%s: precision %.2f, recall %.2f", skill, share(right, chosen), share(right, wanted));
+	}
+
+	/** One line for each pair of expected and chosen Skill that occurred. */
+	private void confusions(List<Result> results) {
+		line("");
+		line("expected -> chosen: requests");
+		results.stream()
+			.collect(Collectors.groupingBy(
+					result -> result.expected() + " -> " + ((result.chosen() != null) ? result.chosen() : "failed"), TreeMap::new,
+					Collectors.counting()))
+			.forEach((pair, count) -> line(pair + ": " + count));
 	}
 
 	private static double share(long part, long whole) {

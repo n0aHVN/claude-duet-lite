@@ -37,6 +37,9 @@ class PersistenceTests extends IntegrationTest {
 	@Autowired
 	private EvidenceRepository evidence;
 
+	@Autowired
+	private KeptEmailRepository emails;
+
 	@Test
 	void databaseRefusesASecondConnection() {
 		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
@@ -139,6 +142,42 @@ class PersistenceTests extends IntegrationTest {
 		assertThat(run.getFinishedAt()).isNotNull();
 		assertThatExceptionOfType(IllegalStateException.class)
 			.isThrownBy(() -> run.end(Run.Status.FAILED, "MODEL_FAILED", "Other"));
+	}
+
+	@Test
+	void databaseRefusesTheSameEmailTwiceForOneUser() {
+		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
+		AppUser ben = users.save(new AppUser("b", "ben@example.com"));
+		emails.save(email(anna));
+		emails.save(email(ben));
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> emails.save(email(anna)));
+	}
+
+	@Test
+	void databaseRefusesTheSameStepTwiceInOneRunOnly() {
+		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
+		Run first = runs.save(new Run(anna.getId(), "What is new?"));
+		Run second = runs.save(new Run(anna.getId(), "What is new?"));
+		String insert = "INSERT INTO run_step (run_id, step_key, kind, status, created_at)"
+				+ " VALUES (?, 'create-event', 'CHANGE', 'STARTED', now())";
+		jdbc.update(insert, first.getId());
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> jdbc.update(insert, first.getId()));
+		assertThat(jdbc.update(insert, second.getId())).isEqualTo(1);
+	}
+
+	@Test
+	void databaseRefusesHalfARanking() {
+		emails.save(email(users.save(new AppUser("a", "anna@example.com"))));
+
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> jdbc.update("UPDATE email SET priority = 'HIGH'"));
+	}
+
+	private static KeptEmail email(AppUser user) {
+		return new KeptEmail(user.getId(), "m1", "t1", null, null, Instant.now(), new byte[] { 1 }, null, false);
 	}
 
 }

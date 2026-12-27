@@ -84,13 +84,13 @@ class ConversationServiceTests extends IntegrationTest {
 	}
 
 	private List<String> requests() {
-		return service.load(conversation).context().exchanges().stream().map(exchange -> exchange.request()).toList();
+		return service.load(conversation, Instant.MAX).context().exchanges().stream().map(exchange -> exchange.request()).toList();
 	}
 
 	@Test
 	void aNewConversationHasNothingBeforeIt() {
 		for (UUID id : new UUID[] { null, conversation }) {
-			Loaded loaded = service.load(id);
+			Loaded loaded = service.load(id, Instant.MAX);
 
 			assertThat(loaded.context()).isEqualTo(ConversationContext.NEW);
 			assertThat(loaded.previousRunId()).isNull();
@@ -102,7 +102,7 @@ class ConversationServiceTests extends IntegrationTest {
 		IntStream.range(0, 7).forEach(i -> answered("m" + i));
 
 		assertThat(requests()).containsExactly("m2", "m3", "m4", "m5", "m6");
-		assertThat(service.load(conversation).context().lastReply()).isEqualTo(LastReply.ANSWER);
+		assertThat(service.load(conversation, Instant.MAX).context().lastReply()).isEqualTo(LastReply.ANSWER);
 	}
 
 	@Test
@@ -111,17 +111,17 @@ class ConversationServiceTests extends IntegrationTest {
 		IntStream.range(0, 7).forEach(i -> asked("q" + i));
 
 		assertThat(requests()).containsExactly("q0", "q3", "q4", "q5", "q6");
-		assertThat(service.load(conversation).context().lastReply()).isEqualTo(LastReply.QUESTION);
+		assertThat(service.load(conversation, Instant.MAX).context().lastReply()).isEqualTo(LastReply.QUESTION);
 	}
 
 	@Test
 	void anErrorDoesNotCloseTheQuestionButAnAnswerDoes() {
 		asked("question");
 		message("email", Status.FAILED, "MODEL_FAILED");
-		assertThat(service.load(conversation).context().lastReply()).isEqualTo(LastReply.QUESTION);
+		assertThat(service.load(conversation, Instant.MAX).context().lastReply()).isEqualTo(LastReply.QUESTION);
 
 		answered("email again");
-		assertThat(service.load(conversation).context().lastReply()).isEqualTo(LastReply.ANSWER);
+		assertThat(service.load(conversation, Instant.MAX).context().lastReply()).isEqualTo(LastReply.ANSWER);
 	}
 
 	@Test
@@ -130,7 +130,7 @@ class ConversationServiceTests extends IntegrationTest {
 		message("interrupted", null, null);
 
 		assertThat(requests()).containsExactly("ended");
-		assertThat(service.load(conversation).previousRunId()).isEqualTo(ended);
+		assertThat(service.load(conversation, Instant.MAX).previousRunId()).isEqualTo(ended);
 	}
 
 	@Test
@@ -139,7 +139,7 @@ class ConversationServiceTests extends IntegrationTest {
 		answered("one", "a");
 		answered("three", "c");
 
-		ConversationContext context = service.load(conversation).context();
+		ConversationContext context = service.load(conversation, Instant.MAX).context();
 
 		assertThat(context.items()).extracting(KnownItem::label).containsExactly("S1", "S2", "S3");
 		assertThat(context.items()).extracting(item -> item.evidence().getProviderId()).containsExactly("b", "a", "c");
@@ -152,7 +152,7 @@ class ConversationServiceTests extends IntegrationTest {
 		answered("old", IntStream.range(0, 20).mapToObj(i -> "old" + i).toArray(String[]::new));
 		answered("new", IntStream.range(0, 20).mapToObj(i -> "new" + i).toArray(String[]::new));
 
-		List<KnownItem> items = service.load(conversation).context().items();
+		List<KnownItem> items = service.load(conversation, Instant.MAX).context().items();
 
 		assertThat(items).hasSize(30);
 		assertThat(items).filteredOn(item -> item.evidence().getProviderId().startsWith("new")).hasSize(20);
@@ -174,7 +174,7 @@ class ConversationServiceTests extends IntegrationTest {
 	void showsNoContentInLogs() {
 		answered("secret", "m1");
 
-		ConversationContext context = service.load(conversation).context();
+		ConversationContext context = service.load(conversation, Instant.MAX).context();
 
 		assertThat(context.toString() + context.items()).doesNotContain("secret", "Lan", "Subject");
 	}

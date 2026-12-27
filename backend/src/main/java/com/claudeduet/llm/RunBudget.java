@@ -45,6 +45,11 @@ public final class RunBudget {
 
 	private final Semaphore branches;
 
+	private final SavedCalls saved;
+
+	/** Null when the budget belongs to no run. */
+	private final Instant runStart;
+
 	private int retriesLeft;
 
 	private int steps;
@@ -60,6 +65,11 @@ public final class RunBudget {
 	}
 
 	RunBudget(int callRetries, int runRetries, Duration firstWait, Duration limit, Limits limits, Clock clock) {
+		this(callRetries, runRetries, firstWait, limit, limits, clock, SavedCalls.NONE, null);
+	}
+
+	RunBudget(int callRetries, int runRetries, Duration firstWait, Duration limit, Limits limits, Clock clock,
+			SavedCalls saved, Instant runStart) {
 		this.callRetries = callRetries;
 		this.retriesLeft = runRetries;
 		this.backoff = new Backoff(firstWait);
@@ -67,6 +77,20 @@ public final class RunBudget {
 		this.deadline = clock.instant().plus(limit);
 		this.limits = limits;
 		this.branches = new Semaphore(limits.branches(), true);
+		this.saved = saved;
+		this.runStart = runStart;
+	}
+
+	SavedCalls saved() {
+		return saved;
+	}
+
+	/**
+	 * "Now" for everything that the run computes: its start, so that a run that continues hours later asks for the same
+	 * times. Not for the time limit.
+	 */
+	public Instant now(Clock clock) {
+		return (runStart != null) ? runStart : clock.instant();
 	}
 
 	/** Whether something that takes at most {@code longest} can still end in time. */

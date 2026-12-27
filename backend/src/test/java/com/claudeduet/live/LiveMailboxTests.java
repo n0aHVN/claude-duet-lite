@@ -146,7 +146,7 @@ class LiveMailboxTests {
 			.map(email -> email.excerpt() + " " + email.metadata())
 			.collect(Collectors.joining(" "))
 			.toLowerCase(Locale.ROOT);
-		String answer = String.valueOf(run.getReply()).split("\n\nSources:")[0];
+		String answer = String.valueOf(run.getReply());
 		Set<String> special = Arrays.stream(answer.split("[^\\p{L}\\p{N}_@.-]+"))
 			.map(word -> word.replaceAll("^[.@-]+|[.@-]+$", ""))
 			.filter(word -> word.length() > 2 && word.matches(".*[\\p{N}\\p{Lu}_@].*") && !request.contains(word))

@@ -10,10 +10,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import com.claudeduet.connectors.SourceType;
+import com.claudeduet.grounding.Passages.Passage;
 import com.claudeduet.persistence.Evidence;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -39,6 +39,9 @@ public final class ReadItems {
 		private boolean read;
 
 		private boolean opened;
+
+		/** The text of an opened email. */
+		private String text;
 
 		private boolean truncated;
 
@@ -89,6 +92,7 @@ public final class ReadItems {
 			items.add(forModel(item, record));
 			if (opened) {
 				item.truncated = record.path("truncated").asBoolean();
+				item.text = record.path("excerpt").asString("");
 			}
 		}
 		return new Added(items, somethingNew);
@@ -111,6 +115,27 @@ public final class ReadItems {
 		return Optional.ofNullable(byLabel.get(label))
 			.filter(item -> item.id.startsWith(EMAIL))
 			.map(item -> item.id.substring(EMAIL.length()));
+	}
+
+	/** Every item with its label and details, without its text. */
+	public ArrayNode overview() {
+		ArrayNode all = JsonMapper.shared().createArrayNode();
+		for (Item item : byId.values()) {
+			ObjectNode entry = item.entry.entry(item.id);
+			entry.remove(List.of("id", "excerpt", "missing_fields"));
+			ObjectNode one = JsonMapper.shared().createObjectNode();
+			one.put("label", item.label);
+			one.setAll(entry);
+			all.add(one);
+		}
+		return all;
+	}
+
+	/** The source IDs by label. */
+	public Map<String, String> ids() {
+		Map<String, String> ids = new LinkedHashMap<>();
+		byId.values().forEach(item -> ids.put(item.label, item.id));
+		return ids;
 	}
 
 	/** Everything that an answer may name as its source. */
@@ -139,16 +164,17 @@ public final class ReadItems {
 		return byId.values().stream().anyMatch(item -> item.truncated);
 	}
 
-	/** One line for each label, which must be one of {@link #labels()}. */
-	public String sources(Collection<String> labels) {
-		return labels.stream()
-			.distinct()
-			.map(byLabel::get)
-			.map(item -> "\n- " + item.entry.sourceLine(item.id))
-			.collect(Collectors.joining());
+	/** Whether the answer can be proven with words of this item. A preview and an event have no such words. */
+	public boolean isOpened(String label) {
+		return byLabel.containsKey(label) && byLabel.get(label).opened;
 	}
 
-	/** One row for each source line, in the same order. */
+	/** Where the copied words are in the text of an opened email. */
+	public Optional<Passage> find(String label, String quote) {
+		return isOpened(label) ? Passages.find(quote, byLabel.get(label).text) : Optional.empty();
+	}
+
+	/** One row for each label, in the same order. Each label must be one of {@link #labels()}. */
 	public List<Evidence> evidence(UUID runId, Collection<String> labels) {
 		List<Item> items = labels.stream().distinct().map(byLabel::get).toList();
 		return IntStream.range(0, items.size())

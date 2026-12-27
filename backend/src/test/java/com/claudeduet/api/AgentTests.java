@@ -1,8 +1,14 @@
 package com.claudeduet.api;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import com.claudeduet.mcp.ToolPolicy;
 import com.claudeduet.mcp.ToolPolicy.Permission;
@@ -46,7 +52,7 @@ class AgentTests extends IntegrationTest {
 
 	private static String answer(String status, String text, String... labels) {
 		return JsonMapper.shared()
-			.writeValueAsString(Map.of("status", status, "answer", text, "source_labels", labels, "question", "none"));
+			.writeValueAsString(Map.of("quotes", Stream.of(labels).map(label -> Map.of("source_label", label, "quote", "Thank you")).toList(), "status", status, "answer", text, "source_labels", labels, "question", "none"));
 	}
 
 	private JsonNode send(String request) {
@@ -70,21 +76,88 @@ class AgentTests extends IntegrationTest {
 
 		assertThat(run.at("/route/selectedPattern").asString()).isEqualTo("SINGLE_AGENT");
 		assertThat(run.path("status").asString()).isEqualTo("COMPLETED");
-		assertThat(run.path("reply").asString()).startsWith("Your account name is quokka_92.\n\nSources:\n- ").contains("Welcome");
+		assertThat(run.path("reply").asString()).isEqualTo("Your account name is quokka_92.");
+		assertThat(run.at("/sources/0/line").asString()).startsWith("Email from Shop").contains("Welcome");
 		assertThat(model.lastMessage(2)).doesNotContain("quokka_92");
 		assertThat(model.lastMessage(3)).contains("quokka_92");
 		assertThat(jdbc.queryForObject("SELECT source_id FROM evidence", String.class)).isEqualTo("gmail:m1");
-		assertThat(jdbc.queryForObject("SELECT tokens FROM run", Integer.class)).isEqualTo(5 * 120);
+		assertThat(jdbc.queryForObject("SELECT tokens FROM run", Integer.class)).isEqualTo(7 * 120);
 
 		assertThat(spans()).extracting(span -> span.get("type") + " " + span.get("name"))
-			.containsExactly("MODEL_CALL request-analysis", "MODEL_CALL agent-step", "TOOL gmail_search_messages",
+			.containsExactly("MODEL_CALL request-analysis", "SKILL catalog", "MODEL_CALL skill-selection", "SKILL none", "MODEL_CALL agent-plan", "AGENT plan", "MODEL_CALL agent-step", "TOOL gmail_search_messages",
 					"MODEL_CALL agent-step", "TOOL gmail_get_message", "MODEL_CALL agent-step", "MODEL_CALL agent-answer",
 					"AGENT exit");
 		assertThat(spans().getLast()).containsEntry("outcome", "FINISHED");
-		assertThat(spans().getLast().get("args").toString()).contains("\"steps\": 4", "\"tokens\": 600");
-		assertThat(spans().get(4).get("args").toString()).contains("\"step\": 2");
+		assertThat(spans().getLast().get("args").toString()).contains("\"steps\": 4", "\"tokens\": 840");
+		assertThat(spans().get(9).get("args").toString()).contains("\"step\": 2");
 		assertThat(spans().toString()).doesNotContain("wallaby", "quokka", "shop@example.com", "m1");
 		assertThat(output.getAll()).doesNotContain("wallaby", "quokka", "shop@example.com");
+	}
+
+	@Test
+	void shortensALongHistoryAndKeepsNoPrivateTextInTheProgressFile() throws IOException {
+		String filler = "Nothing of interest is written here. ".repeat(240);
+		for (int i = 2; i <= 4; i++) {
+			google.addMessage("m" + i, "Shop <shop@example.com>", "News " + i, List.of("INBOX"), FakeGoogle.part("text/plain",
+					((i == 2) ? "Your account name is wombat_7. " : "Offer " + i + ". ") + filler));
+		}
+		model.answer(SEVERAL_READS);
+		model.askFor("gmail_search_messages {\"sender\":\"shop\"}");
+		model.askFor("gmail_get_message {\"message_id\":\"S2\"}", "gmail_get_message {\"message_id\":\"S3\"}",
+				"gmail_get_message {\"message_id\":\"S4\"}");
+		model.answer("{\"facts\":[{\"source_label\":\"S2\",\"fact\":\"The account is wombat_7\",\"quote\":\"Your account name is wombat_7.\"}]}");
+		model.answer("DONE", answer("answered", "Your account name is wombat_7.", "S2").replace("Thank you", "Your account name is wombat_7."));
+		List<String> files = new ArrayList<>();
+		google.duringRead = () -> files.addAll(progressFiles());
+
+		JsonNode run = send("What is my account name at the shop?");
+
+		assertThat(run.path("status").asString()).isEqualTo("COMPLETED");
+		assertThat(run.path("reply").asString()).isEqualTo("Your account name is wombat_7.");
+		assertThat(jdbc.queryForObject("SELECT source_id FROM evidence", String.class)).isEqualTo("gmail:m2");
+		assertThat(count("evidence_passage")).isOne();
+		String compaction = jdbc.queryForObject("SELECT sanitized_args::text FROM span WHERE name = 'compaction'", String.class);
+		JsonNode tokens = JsonMapper.shared().readTree(compaction);
+		assertThat(tokens.path("tokens_before").asInt()).isGreaterThanOrEqualTo(9000);
+		assertThat(tokens.path("tokens_after").asInt()).isLessThan(9000);
+		assertThat(model.lastMessage(4)).contains("wombat_7").doesNotContain("Nothing of interest");
+		assertThat(files).isNotEmpty();
+		assertThat(files.toString()).contains("SEARCH_EMAIL", "gmail:m2")
+			.doesNotContain("wombat", "Nothing", "shop", "News", "account");
+		assertThat(progressFiles()).isEmpty();
+	}
+
+	private static List<String> progressFiles() {
+		try (Stream<Path> found = Files.list(Path.of("target/progress"))) {
+			List<String> texts = new ArrayList<>();
+			for (Path file : found.filter(file -> file.toString().endsWith(".json")).toList()) {
+				texts.add(Files.readString(file));
+			}
+			return texts;
+		}
+		catch (IOException ex) {
+			throw new UncheckedIOException(ex);
+		}
+	}
+
+	@Test
+	void followsTheSkillThatFitsAndGoesOnWithoutOneWhenTheChoiceFails() {
+		model.skill = "meeting-investigation";
+		model.answer(SEVERAL_READS);
+		model.askFor("gmail_search_messages {\"sender\":\"shop\"}");
+		model.answer("DONE", answer("answered", "It was moved.", "S1"));
+		assertThat(send("Why was the meeting with the shop moved?").path("status").asString()).isEqualTo("COMPLETED");
+		assertThat(model.prompt(1)).contains("# Meeting investigation");
+		// A Skill gives no other tool
+		assertThat(model.requests.get(1).path("tools")).hasSize(3);
+
+		model.requests.clear();
+		model.skill = "send-email";
+		model.answer(SEVERAL_READS);
+		model.askFor("gmail_search_messages {\"sender\":\"shop\"}");
+		model.answer("DONE", answer("answered", "It was moved.", "S1"));
+		assertThat(send("Why was the meeting with the shop moved?").path("status").asString()).isEqualTo("COMPLETED");
+		assertThat(model.prompt(1)).contains("<procedure>\nnone\n</procedure>");
 	}
 
 	@Test
@@ -192,7 +265,8 @@ class AgentTests extends IntegrationTest {
 
 		assertThat(run.path("status").asString()).isEqualTo("LIMIT_REACHED");
 		assertThat(run.path("stopReason").asString()).isEqualTo("NO_PROGRESS");
-		assertThat(run.path("reply").asString()).contains("The shop wrote once.", "Welcome");
+		assertThat(run.path("reply").asString()).contains("The shop wrote once.");
+		assertThat(run.at("/sources/0/line").asString()).contains("Welcome");
 		assertThat(count("evidence")).isEqualTo(1);
 		assertThat(spans().getLast()).containsEntry("outcome", "NO_PROGRESS");
 	}
@@ -223,7 +297,8 @@ class AgentTests extends IntegrationTest {
 
 		assertThat(run.at("/route/selectedPattern").asString()).isEqualTo("SINGLE_AGENT");
 		assertThat(run.path("status").asString()).isEqualTo("COMPLETED");
-		assertThat(run.path("reply").asString()).startsWith("The room was taken.\n\nSources:\n- Event \"Alpha\", 2026-12-25 15:00");
+		assertThat(run.path("reply").asString()).isEqualTo("The room was taken.");
+		assertThat(run.at("/sources/0/line").asString()).startsWith("Event \"Alpha\", 2026-12-25 15:00");
 		assertThat(jdbc.queryForList("SELECT source_id FROM evidence ORDER BY source_id", String.class)).hasSize(2)
 			.contains("calendar:e1");
 	}

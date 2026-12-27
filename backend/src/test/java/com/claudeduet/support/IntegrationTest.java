@@ -38,7 +38,7 @@ public abstract class IntegrationTest {
 
 	@BeforeEach
 	void startClean() {
-		jdbc.execute("TRUNCATE app_user, oauth_credential, conversation, evidence, run, route_decision, span, spring_session, spring_session_attributes");
+		jdbc.execute("TRUNCATE app_user, oauth_credential, email, conversation, evidence, evidence_passage, run_step, run, route_decision, span, spring_session, spring_session_attributes");
 		google.reset();
 		model.reset();
 		browser = new TestBrowser(port, google);

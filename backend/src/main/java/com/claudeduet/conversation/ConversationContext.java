@@ -69,9 +69,13 @@ public record ConversationContext(List<Exchange> exchanges, List<KnownItem> item
 		return new ConversationContext(List.copyOf(exchanges), List.copyOf(items.values()), lastReply);
 	}
 
-	/** The exchanges as text for a prompt, or "none". */
+	/** The exchanges as text for a prompt, or "none". Below each reply stand its sources. */
 	public String messages() {
-		return text(exchange -> "");
+		return text(exchange -> exchange.items().isEmpty() ? ""
+				: exchange.items()
+					.stream()
+					.map(item -> item.line().substring(item.label().length() + 1))
+					.collect(Collectors.joining("\n  - ", "\n  Sources:\n  - ", "")));
 	}
 
 	/** The same, and below each reply the labels of the emails and events that it named. */

@@ -1,10 +1,14 @@
 package com.claudeduet.api;
 
+import com.claudeduet.common.UserClock;
+import org.springframework.beans.factory.annotation.Value;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
 import com.claudeduet.conversation.ConversationService;
 import com.claudeduet.conversation.ConversationService.Latest;
+import com.claudeduet.conversation.ResumeService;
 import com.claudeduet.persistence.RouteDecision;
 import com.claudeduet.persistence.RoutePattern;
 import com.claudeduet.persistence.Run;
@@ -25,11 +29,11 @@ class ConversationController {
 	}
 
 	/**
-	 * {@code reply}, {@code status} and {@code stopReason} are null while there is no reply. {@code canContinue} stays false
-	 * until interrupted runs can be continued (CDL-31).
+	 * {@code reply}, {@code status} and {@code stopReason} are null while there is no reply. {@code canContinue} is true for
+	 * the newest interrupted message, as long as {@link RunController} can continue it.
 	 */
 	record MessageResponse(UUID runId, String request, String reply, Run.Status status, String stopReason,
-			RouteResponse route, boolean canContinue) {
+			RouteResponse route, List<SourceResponse> sources, boolean canContinue) {
 	}
 
 	record ConversationResponse(UUID id, List<MessageResponse> messages) {
@@ -37,30 +41,38 @@ class ConversationController {
 
 	private final ConversationService conversations;
 
-	ConversationController(ConversationService conversations) {
+	private final ResumeService resume;
+
+	private final ZoneId zone;
+
+	ConversationController(ConversationService conversations, ResumeService resume, @Value("${app.time-zone}") String zone) {
 		this.conversations = conversations;
+		this.resume = resume;
+		this.zone = UserClock.of(zone).getZone();
 	}
 
 	/** 204 when the user has no conversation yet. */
 	@GetMapping("/latest")
 	ResponseEntity<ConversationResponse> latest(@AuthenticationPrincipal SessionUser user) {
 		return conversations.latest(user.userId())
-			.map(ConversationController::response)
+			.map(this::response)
 			.map(ResponseEntity::ok)
 			.orElseGet(() -> ResponseEntity.noContent().build());
 	}
 
-	private static ConversationResponse response(Latest latest) {
-		return new ConversationResponse(latest.id(), latest.messages().stream().map(ConversationController::message).toList());
+	private ConversationResponse response(Latest latest) {
+		UUID continuable = resume.continuable(latest.messages().stream().map(Result::run).toList()).orElse(null);
+		return new ConversationResponse(latest.id(),
+				latest.messages().stream().map(result -> message(result, result.run().getId().equals(continuable))).toList());
 	}
 
-	private static MessageResponse message(Result result) {
+	private MessageResponse message(Result result, boolean canContinue) {
 		Run run = result.run();
 		RouteDecision route = result.route();
 		return new MessageResponse(run.getId(), run.getRequest(), run.getReply(), run.getStatus(), run.getStopReason(),
 				(route == null) ? null
 						: new RouteResponse(route.getSelectedPattern(), route.getWorkflow(), route.getReason()),
-				false);
+				SourceResponse.of(run, result.sources(), zone), canContinue);
 	}
 
 }

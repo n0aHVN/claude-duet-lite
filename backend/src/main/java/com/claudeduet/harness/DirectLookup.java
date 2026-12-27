@@ -109,7 +109,7 @@ public class DirectLookup {
 	 */
 	public Outcome run(UUID runId, SourceType source, String request, String earlierMessages, RunBudget budget) {
 		ModelCallListener listener = recorder.forRun(runId);
-		Instant now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
+		Instant now = budget.now(clock).truncatedTo(ChronoUnit.SECONDS);
 		Map<String, String> context = Map.of("now", UserClock.describe(now, clock.getZone()), "source",
 				source.name().toLowerCase(Locale.ROOT), "earlier_messages", earlierMessages, "request", request);
 
@@ -144,7 +144,7 @@ public class DirectLookup {
 		String note = (entries.moreAvailable() && proposed.maxResults() == MAX_RESULTS)
 				? "\nOnly the first " + entries.size() + " entries were read; there are more." : "";
 		return answer.found()
-				? new Outcome(verdict.status(), verdict.stopReason(), answer.withSources(entries) + note, answer.evidence(runId, entries))
+				? new Outcome(verdict.status(), verdict.stopReason(), answer.text() + note, answer.evidence(runId, entries))
 				: new Outcome(verdict.status(), verdict.stopReason(), notInEntries(source, entries, search) + note);
 	}
 

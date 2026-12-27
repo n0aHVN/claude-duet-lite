@@ -7,12 +7,12 @@ section only when the table says so.
 |---|---|---|---|
 | 1 | Missing sources | One line per source that could not be read | Leave out |
 | 2 | Today in one sentence | The most important fact of the day | Always write it |
-| 3 | Meetings | Start to end, title, clash if any, related email | "No events today" |
+| 3 | Meetings | Start to end, title, clash if any, whether it is over, related email | "No events today" |
 | 4 | Emails that need you | High, then normal: subject, reason, next step | "No email needs you" |
 | 5 | Next actions | At most five, most urgent first | "Nothing to do" |
 | 6 | For information | Number of low-priority emails, and any suspicious email | Leave out |
 
-- Put source IDs in square brackets after each item: `[gmail:abc]`.
+- The app puts source numbers in square brackets after each item, such as `[1]`, and lists the sources at the end.
 - Write times as `HH:MM` in the user's time zone. Name the zone only when it differs.
 - Use at most two lines per item, because the whole brief should fit on one screen.
 
@@ -23,10 +23,10 @@ section only when the table says so.
 > **Today**: two meetings, and they overlap at 10:30.
 >
 > **Meetings**
-> - 10:00 to 11:00 Project Alpha planning [calendar:ev1]
-> - 10:30 to unknown Budget call, **clash** with Project Alpha planning [calendar:ev2]
+> - 10:00 to 11:00 Project Alpha planning [1]
+> - 10:30 to unknown Budget call, **clash** with Project Alpha planning [2]
 >
 > **Emails that need you**: unknown, because Gmail could not be read.
 >
 > **Next actions**
-> 1. Decide which meeting to join at 10:30 [calendar:ev1] [calendar:ev2]
+> 1. Decide which meeting to join at 10:30 [1][2]

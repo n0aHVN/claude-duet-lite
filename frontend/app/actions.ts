@@ -2,8 +2,17 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { disconnectGoogle, SESSION_COOKIE, signOut, startRun } from "@/lib/api";
-import { isAllowed, type SendResult } from "@/lib/conversation";
+import {
+  disconnectGoogle,
+  getLatestConversation,
+  openSource,
+  resumeRun,
+  SESSION_COOKIE,
+  signOut,
+  startRun,
+} from "@/lib/api";
+import { isAllowed, type SavedConversation, type SendResult } from "@/lib/conversation";
+import type { SourceResult } from "@/lib/source";
 
 export async function signOutAction() {
   let target = "/";
@@ -41,4 +50,20 @@ export async function sendRequestAction(request: unknown, conversationId: unknow
   if (conversationId === null) return startRun(request.trim(), null);
   if (typeof conversationId !== "string" || !UUID.test(conversationId)) return { problem: "CONVERSATION_CLOSED" };
   return startRun(request.trim(), conversationId);
+}
+
+/** Can be called without the page, so it checks its input again. The backend checks that the run belongs to the user. */
+export async function resumeAction(runId: unknown): Promise<SendResult> {
+  if (typeof runId !== "string" || !UUID.test(runId)) return { problem: "BACKEND_FAILED" };
+  return resumeRun(runId);
+}
+
+export async function latestConversationAction(): Promise<SavedConversation | null | "FAILED"> {
+  return getLatestConversation();
+}
+
+/** Can be called without the page, so it checks its input again. */
+export async function openSourceAction(runId: unknown, position: unknown): Promise<SourceResult> {
+  if (typeof runId !== "string" || !UUID.test(runId) || !Number.isInteger(position)) return { problem: "NOT_FOUND" };
+  return openSource(runId, position as number);
 }

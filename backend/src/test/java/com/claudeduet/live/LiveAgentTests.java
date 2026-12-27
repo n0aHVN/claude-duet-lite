@@ -1,5 +1,10 @@
 package com.claudeduet.live;
 
+import org.mockito.ArgumentCaptor;
+import java.util.concurrent.atomic.AtomicReference;
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,6 +24,9 @@ import com.claudeduet.conversation.ConversationContext;
 import com.claudeduet.conversation.ConversationContext.LastReply;
 import com.claudeduet.conversation.ConversationContext.Past;
 import com.claudeduet.grounding.ReadItems;
+import com.claudeduet.harness.History;
+import com.claudeduet.harness.Planner;
+import com.claudeduet.persistence.ProgressFile;
 import com.claudeduet.harness.AgentLoop;
 import com.claudeduet.harness.AgentTools;
 import com.claudeduet.harness.Outcome;
@@ -35,12 +43,25 @@ import com.claudeduet.mcp.ToolResult;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
 import com.claudeduet.persistence.Evidence;
+import com.claudeduet.persistence.SpanRepository;
+import com.claudeduet.skills.SkillLibrary;
+import com.claudeduet.skills.SkillSelector;
+import com.claudeduet.skills.SkillService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import tools.jackson.databind.json.JsonMapper;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -51,7 +72,7 @@ import static org.mockito.Mockito.when;
  * read, so it may print what it gets. Off by default, because it needs the key and costs a little.
  */
 @Tag("live")
-@SpringBootTest
+@SpringBootTest(properties = { "spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=none" })
 class LiveAgentTests {
 
 	private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -94,7 +115,23 @@ class LiveAgentTests {
 	@Autowired
 	private ModelClient model;
 
+	/** Chooses with the real model. A test can replace it. */
+	private SkillService skills;
+
+	@BeforeEach
+	void useTheSkillsOfTheApp() {
+		SkillLibrary library = new SkillLibrary();
+		skills = new SkillService(library, new SkillSelector(model, library), mock(SpanRepository.class));
+	}
+
 	private final List<String> reads = Collections.synchronizedList(new ArrayList<>());
+
+	private List<Email> mailbox = MAILBOX;
+
+	private final AuditTrail audit = mock(AuditTrail.class);
+
+	/** Tokens of the history. */
+	private int space = 12_000;
 
 	private static ToolResult found(List<Map<String, Object>> records) {
 		return new ToolResult(false, JsonMapper.shared()
@@ -123,7 +160,7 @@ class LiveAgentTests {
 		return switch (tool) {
 			case ToolDefinitions.GMAIL_SEARCH -> {
 				Instant from = time(arguments, "from", to.minus(Duration.ofDays(7)));
-				yield found(MAILBOX.stream()
+				yield found(mailbox.stream()
 					.filter(email -> !email.date().isBefore(from) && !email.date().isAfter(to))
 					.filter(email -> contains(email.sender(), arguments.get("sender")))
 					.filter(email -> contains(email.sender() + email.subject() + email.text(), arguments.get("keywords")))
@@ -131,7 +168,7 @@ class LiveAgentTests {
 					.map(email -> email.record(false))
 					.toList());
 			}
-			case ToolDefinitions.GMAIL_GET -> found(MAILBOX.stream()
+			case ToolDefinitions.GMAIL_GET -> found(mailbox.stream()
 				.filter(email -> email.id().equals(arguments.get("message_id")))
 				.map(email -> email.record(true))
 				.toList());
@@ -162,7 +199,8 @@ class LiveAgentTests {
 		});
 		RunBudget budget = RunBudgets.defaults();
 		Outcome outcome = new AgentLoop(model, new AgentTools(server, new ToolPolicy()), tools, new ToolDefinitions(), recorder,
-				mock(AuditTrail.class), Duration.ofSeconds(35), 5, 1500, ZONE.getId())
+				audit, skills, new Planner(model, 2), new History(model, audit, space, 0.75), mock(ProgressFile.class),
+				Duration.ofSeconds(35), 5, 1500, ZONE.getId())
 			.run(UUID.randomUUID(), question, context, context.items(), budget);
 		System.out.println("Live agent: " + question + "\n  " + String.join("\n  ", reads) + "\n  " + steps + "\n  " + budget.used()
 				+ "\n  " + outcome + "\n  " + outcome.reply().replace("\n", "\n  "));
@@ -185,6 +223,55 @@ class LiveAgentTests {
 		assertThat(outcome.stopReason()).isEqualTo(Outcome.ANSWERED);
 		assertThat(outcome.reply()).contains("15:00");
 		assertThat(outcome.evidence()).extracting(Evidence::getSourceId).contains("gmail:m2", "calendar:e1");
+	}
+
+	/** Prints both answers, so that a person can compare them (FR-042). */
+	@ParameterizedTest
+	@ValueSource(strings = { "Why was the Alpha review moved?", "Who wanted to move the Alpha review, and which time counts now?",
+			"Is the Alpha review cancelled?", "What do the emails say about the Alpha review, and what does the calendar say?",
+			"Why was the Beta workshop moved?" })
+	void withAndWithoutASkill(String question) {
+		Outcome with = ask(question);
+		reads.clear();
+		skills = mock(SkillService.class);
+		Outcome without = ask(question);
+
+		assertThat(List.of(with.stopReason(), without.stopReason())).doesNotContain(Outcome.NO_DECISION);
+	}
+
+	/** Saves the summary as evidence, because every email here is made up (FR-038). */
+	@Test
+	void shortensItsHistoryAndGoesOn() throws IOException {
+		space = 7_000;
+		String filler = " This part only repeats the usual terms of delivery and helps nobody.".repeat(110);
+		mailbox = MAILBOX.stream()
+			.map(email -> List.of("m2", "m4").contains(email.id())
+					? new Email(email.id(), email.sender(), email.subject(), email.daysAgo(), email.text() + filler) : email)
+			.toList();
+		AtomicReference<String> summary = new AtomicReference<>();
+		ModelClient real = model;
+		model = mock(ModelClient.class, delegatesTo(real));
+		doAnswer(call -> {
+			ModelClient.Reply reply = real.complete(call.<ModelClient.Request>getArgument(0));
+			if (call.<ModelClient.Request>getArgument(0).name().equals("agent_summary")) {
+				summary.set(reply.content());
+			}
+			return reply;
+		}).when(model).complete(any(ModelClient.Request.class));
+
+		Outcome outcome = ask("What is my account name in the email from Kiwi Shop, and why was the Alpha review moved?");
+
+		ArgumentCaptor<Integer> before = ArgumentCaptor.forClass(Integer.class);
+		ArgumentCaptor<Integer> after = ArgumentCaptor.forClass(Integer.class);
+		verify(audit, atLeastOnce()).compaction(any(), before.capture(), after.capture(), anyInt(), anyBoolean());
+		assertThat(outcome.reply()).contains("lan_92");
+		assertThat(summary).doesNotHaveNullValue();
+		Files.createDirectories(Path.of("../evaluation/compaction"));
+		Files.writeString(Path.of("../evaluation/compaction/summary.json"), JsonMapper.shared()
+			.writerWithDefaultPrettyPrinter()
+			.writeValueAsString(Map.of("history_tokens", space, "compact_at", 0.75, "tokens_before", before.getAllValues(), "tokens_after",
+					after.getAllValues(), "stop_reason", outcome.stopReason(), "summary", JsonMapper.shared().readTree(summary.get())))
+				+ "\n");
 	}
 
 	@Test

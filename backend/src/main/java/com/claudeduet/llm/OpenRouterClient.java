@@ -31,11 +31,11 @@ import tools.jackson.databind.JsonNode;
 public class OpenRouterClient implements ModelClient {
 
 	/**
-	 * Prompts that can hold text from the user's mailbox or calendar, also inside an earlier reply. Only a provider that
-	 * keeps nothing may get them.
+	 * Prompts that never hold text from the user's mailbox or calendar: the choice of a Skill, and two that only the
+	 * evaluation uses with made-up emails. Every other prompt goes only to a provider that keeps nothing, so a new one is
+	 * private until it is listed here.
 	 */
-	private static final Set<String> PRIVATE = Set.of("request_analysis", "lookup_arguments", "lookup_answer",
-			"agent_step", "agent_answer");
+	private static final Set<String> NOT_PRIVATE = Set.of("skill_selection", "email_analysis", "evidence_answer");
 
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
 
@@ -108,7 +108,7 @@ public class OpenRouterClient implements ModelClient {
 		String own = switch (schemaName) {
 			case "request_analysis", "skill_selection", "lookup_arguments", "lookup_answer" -> routingModel;
 			case "email_analysis" -> emailModel;
-			case "agent_step", "agent_answer" -> agentModel;
+			case "agent_plan", "agent_step", "agent_summary", "agent_answer", "email_ranking", "brief_writing" -> agentModel;
 			default -> "";
 		};
 		return own.isEmpty() ? defaultModel : own;
@@ -169,9 +169,8 @@ public class OpenRouterClient implements ModelClient {
 			body.put("parallel_tool_calls", true);
 		}
 		// Only use providers that really support the schema and the tools.
-		body.put("provider", PRIVATE.contains(request.name())
-				? Map.of("require_parameters", true, "zdr", true, "data_collection", "deny")
-				: Map.of("require_parameters", true));
+		body.put("provider", NOT_PRIVATE.contains(request.name()) ? Map.of("require_parameters", true)
+				: Map.of("require_parameters", true, "zdr", true, "data_collection", "deny"));
 		return body;
 	}
 
@@ -210,7 +209,7 @@ public class OpenRouterClient implements ModelClient {
 		catch (RestClientResponseException ex) {
 			HttpHeaders headers = ex.getResponseHeaders();
 			String retryAfter = (headers != null) ? headers.getFirst(HttpHeaders.RETRY_AFTER) : null;
-			if (ex.getStatusCode().value() == 404 && PRIVATE.contains(request.name())) {
+			if (ex.getStatusCode().value() == 404 && !NOT_PRIVATE.contains(request.name())) {
 				throw new ModelException(Reason.REJECTED,
 						"No provider of this model promises to keep no data, so your emails and events were not sent (404)");
 			}

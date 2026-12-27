@@ -40,6 +40,11 @@ public class Run {
 
 	private String stopReason;
 
+	/** The end of a run that was interrupted and can no longer be continued. */
+	public static final String INTERRUPTED = "INTERRUPTED";
+
+	public static final String INTERRUPTED_REPLY = "This was interrupted and can no longer be continued. Please ask again.";
+
 	/** Null for runs from before conversations were saved. */
 	@Column(updatable = false)
 	private UUID conversationId;

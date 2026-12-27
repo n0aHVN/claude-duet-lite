@@ -40,7 +40,11 @@ public record EvidenceRecord(String sourceId, SourceType sourceType, String prov
 
 	/** The same item with its whole text, up to {@link #MAX_OPENED} characters. */
 	public EvidenceRecord opened(String text) {
-		boolean longer = plain(text).length() > MAX_OPENED;
+		return opened(text, plain(text).length() > MAX_OPENED);
+	}
+
+	/** For a text that was shortened before. {@code longer} says whether the email goes on after it. */
+	public EvidenceRecord opened(String text, boolean longer) {
 		return new EvidenceRecord(sourceId, sourceType, providerId, retrievedAt, text, longer, metadata, missingFields);
 	}
 

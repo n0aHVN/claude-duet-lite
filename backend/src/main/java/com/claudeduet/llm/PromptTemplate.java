@@ -110,7 +110,8 @@ public final class PromptTemplate {
 		}
 	}
 
-	private static String sha256(String text) {
+	/** For everything that must be recognised again without its text. */
+	public static String sha256(String text) {
 		try {
 			return HexFormat.of()
 				.formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));

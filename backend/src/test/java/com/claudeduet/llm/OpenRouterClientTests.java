@@ -270,7 +270,8 @@ class OpenRouterClientTests {
 	@ParameterizedTest
 	@CsvSource({ "request_analysis,test/routing", "skill_selection,test/routing", "email_analysis,test/model",
 			"evidence_answer,test/model", "lookup_arguments,test/routing", "lookup_answer,test/routing",
-			"agent_step,test/agent", "agent_answer,test/agent" })
+			"agent_step,test/agent", "agent_answer,test/agent", "agent_plan,test/agent", "agent_summary,test/agent",
+			"email_ranking,test/agent", "brief_writing,test/agent" })
 	void asksTheModelOfThePrompt(String schemaName, String model) {
 		response = answer("stop", "{\"content\":\"{}\"}");
 
@@ -289,8 +290,9 @@ class OpenRouterClientTests {
 		assertThat(request.at("/provider/data_collection").asString()).isEqualTo("deny");
 		assertThat(request.at("/provider/require_parameters").asBoolean()).isTrue();
 
-		// Earlier messages of the conversation can repeat what an email says
-		for (String schemaName : List.of("request_analysis", "lookup_arguments")) {
+		// Earlier messages of the conversation can repeat what an email says. An unknown prompt counts as private
+		for (String schemaName : List.of("request_analysis", "lookup_arguments", "agent_plan", "agent_step", "agent_summary",
+				"agent_answer", "email_ranking", "brief_writing", "something_new")) {
 			client(KEY).complete(List.of(), schemaName, SCHEMA);
 			assertThat(request.at("/provider/zdr").asBoolean()).isTrue();
 		}

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ConnectorException.Code;
@@ -44,14 +45,17 @@ public class ToolExecutor {
 
 	private final AuditTrail audit;
 
+	private final SavedReads saved;
+
 	public ToolExecutor(ToolPolicy policy, ToolDefinitions definitions, RunRepository runs, GoogleConnectionService connections,
-			McpToolClient client, AuditTrail audit) {
+			McpToolClient client, AuditTrail audit, SavedReads saved) {
 		this.policy = policy;
 		this.definitions = definitions;
 		this.runs = runs;
 		this.connections = connections;
 		this.client = client;
 		this.audit = audit;
+		this.saved = saved;
 	}
 
 	/** {@code arguments} may come from a model. The user is always the owner of the run. */
@@ -61,13 +65,25 @@ public class ToolExecutor {
 
 	/** {@code step} is the step of the agent that asked for this call. */
 	public ToolResult call(UUID runId, String tool, Map<String, Object> arguments, Integer step) {
+		return call(runId, tool, arguments, step, false);
+	}
+
+	/**
+	 * Reads one email again after its run has ended, because the user opens a source. The caller has checked that the run
+	 * belongs to the user and names this email.
+	 */
+	public ToolResult openSource(UUID runId, String messageId) {
+		return call(runId, ToolDefinitions.GMAIL_GET, Map.of("message_id", messageId), null, true);
+	}
+
+	private ToolResult call(UUID runId, String tool, Map<String, Object> arguments, Integer step, boolean afterEnd) {
 		long start = System.nanoTime();
 		Run run = runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("There is no such run"));
 		Definition definition = definitions.find(tool).orElse(null);
 		Decision decision = Decision.DENY;
 		ToolResult result;
 		try {
-			Rule rule = check(tool, definition, run, arguments);
+			Rule rule = check(tool, definition, run, arguments, afterEnd);
 			if (rule.permission() == Permission.ASK) {
 				decision = Decision.ASK;
 				result = ToolResult.refusal(APPROVAL_REQUIRED, "This action needs the approval of the user first");
@@ -75,7 +91,8 @@ public class ToolExecutor {
 			else {
 				authorize(definition, run);
 				decision = Decision.ALLOW;
-				result = client.call(run.getUserId(), tool, arguments);
+				Supplier<ToolResult> read = () -> client.call(run.getUserId(), tool, arguments);
+				result = afterEnd ? read.get() : saved.read(runId, tool, arguments, read);
 			}
 		}
 		catch (ConnectorException ex) {
@@ -102,7 +119,8 @@ public class ToolExecutor {
 	}
 
 	/** The policy comes first. An action that needs approval may have no definition, because nothing can run it yet. */
-	private Rule check(String tool, Definition definition, Run run, Map<String, Object> arguments) {
+	private Rule check(String tool, Definition definition, Run run, Map<String, Object> arguments,
+			boolean afterEnd) {
 		Rule rule = policy.find(tool).orElse(null);
 		if (rule == null || (definition == null && rule.permission() == Permission.ALLOW)) {
 			throw new ConnectorException(Code.INVALID_TOOL, null,
@@ -111,7 +129,7 @@ public class ToolExecutor {
 		if (definition != null) {
 			definition.check(arguments);
 		}
-		if (run.getStatus() != null) {
+		if (run.getStatus() != null && !afterEnd) {
 			throw new ConnectorException(Code.PERMISSION_DENIED, (definition != null) ? definition.source() : null,
 					"The run has already ended");
 		}

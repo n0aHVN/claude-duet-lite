@@ -31,7 +31,7 @@ public class AgentTools {
 	static final String MESSAGE_ID = "message_id";
 
 	/** The agent has to choose the period, because without one a search silently covers only the last days. */
-	private static final String FROM = "from";
+	static final String FROM = "from";
 
 	/** Limits that not every provider accepts in strict mode. The descriptions name them, and the tool checks them. */
 	private static final Set<String> NOT_STRICT = Set.of("default", "format", "pattern", "minLength", "maxLength",

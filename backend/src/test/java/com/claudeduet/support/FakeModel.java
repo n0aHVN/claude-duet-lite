@@ -35,6 +35,12 @@ public final class FakeModel {
 
 	public final List<JsonNode> requests = new CopyOnWriteArrayList<>();
 
+	/** Answer to every choice of a Skill for an agent. These calls are not in {@link #requests}. Null: like any other call. */
+	public volatile String skill;
+
+	/** Answer to every plan of an agent. These calls are not in {@link #requests}. Null: like any other call. */
+	public volatile String plan;
+
 	public volatile int status;
 
 	public FakeModel() {
@@ -47,9 +53,17 @@ public final class FakeModel {
 		reset();
 		server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
 		server.createContext("/chat/completions", exchange -> {
-			requests.add(JsonMapper.shared().readTree(exchange.getRequestBody().readAllBytes()));
-			Integer failure = failures.poll();
-			Prepared answer = (failure == null) ? answers.poll() : null;
+			JsonNode request = JsonMapper.shared().readTree(exchange.getRequestBody().readAllBytes());
+			boolean choosesSkill = skill != null && request.at("/response_format/json_schema/name").asString("").equals("skill_selection");
+			boolean plans = plan != null && request.at("/response_format/json_schema/name").asString("").equals("agent_plan");
+			boolean automatic = choosesSkill || plans;
+			if (!automatic) {
+				requests.add(request);
+			}
+			Integer failure = automatic ? null : failures.poll();
+			Prepared answer = automatic
+					? new Prepared("stop", plans ? plan : "{\"skill\":\"" + skill + "\"}", List.of())
+					: (failure == null) ? answers.poll() : null;
 			// Without a prepared answer the call fails, so a test cannot pass by accident.
 			int code = (failure != null) ? failure : (status == 200 && answer == null) ? 500 : status;
 			byte[] body = JsonMapper.shared()
@@ -71,6 +85,8 @@ public final class FakeModel {
 		failures.clear();
 		requests.clear();
 		status = 200;
+		skill = "none";
+		plan = "{\"steps\":[{\"action\":\"SEARCH_EMAIL\",\"done_when\":\"READ_SUCCEEDED\"}]}";
 	}
 
 	public void answer(String... contents) {
