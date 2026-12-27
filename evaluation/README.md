@@ -10,6 +10,7 @@ Everything here is made up. No real email, event or address.
 | [baseline/](baseline/) | Raw answers of the free model and the [report](baseline/report.md) | CDL-20 |
 | [baseline-solar/](baseline-solar/) | The same cases with `upstage/solar-mini-4-5` and the [report](baseline-solar/report.md) | CDL-41 |
 | [baseline-routing-v2/](baseline-routing-v2/) | All cases with the routing prompt v2 and 16 more routing cases, same model, and the [report](baseline-routing-v2/report.md) | CDL-52 |
+| [baseline-routing-v3/](baseline-routing-v3/) | All cases with the routing prompt v3, which has five examples, 6 more routing cases and `anthropic/claude-haiku-5.5` for routing, and the [report](baseline-routing-v3/report.md) | CDL-34 |
 | [attacks/](attacks/) | Three normal emails crossed with three attack emails, and the [report](attacks/results/report.md) with two scores | CDL-43 |
 
 Commands: [labelled set](../docs/09-runbook.md#evaluation-set-cdl-20), [attack runs](../docs/09-runbook.md#attack-runs-cdl-43).

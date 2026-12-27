@@ -60,6 +60,16 @@ Các câu trả lời bị từ chối:
 | `"confidence": 1.5` | luật | `confidence must be from 0 to 1` |
 | `"required_capabilities": ["slack"]` | schema | `does not have a value in the enumeration ["gmail", "calendar"]` |
 
+Prompt `v3` có thêm 5 ví dụ mẫu, để câu trống nghĩa tự nối với câu trả lời ngay trước:
+
+| Lượt trước | Tin nhắn | Kết quả mẫu |
+|---|---|---|
+| Một email | "What does that email say?" | `refers_to: ["S1"]`, `details: ["CONTENT"]` |
+| Hai lượt, hai email khác nhau | "what does it say" | `refers_to: ["S2"]`, email của câu trả lời gần nhất |
+| Một câu trả lời có hai email | "what does it say" | `["S1", "S2"]`, hỏi lại email nào |
+| Một email | "Do I have a meeting with Nam on Friday?" | `NEW`, không dính email trước |
+| Một email | "What is my booking code for the hotel?" | `NEW`, `source_clear: false`, hỏi tìm ở đâu |
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ModelClient`, `CheckedCall`, `OutputValidator`, `PromptTemplate`, `WorkflowRegistry`, `Capability`, `ConversationContext`.

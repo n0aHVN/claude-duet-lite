@@ -56,7 +56,7 @@ Set `OPENROUTER_API_KEY` in the same settings file. The models have starting val
 
 | Variable | Used for | Starting value |
 |---|---|---|
-| `OPENROUTER_MODEL_ROUTING` | choosing the route and the Skill | `upstage/solar-mini-4-5` (paid, needs credit) |
+| `OPENROUTER_MODEL_ROUTING` | choosing the route and the Skill, simple lookups | `anthropic/claude-haiku-5.5` (paid, needs credit) |
 | `OPENROUTER_MODEL_AGENT` | questions that need several reads; the model must support tools | `upstage/solar-mini-4-5` |
 | `OPENROUTER_MODEL_EMAIL` | reading an email | none, so the default model |
 | `OPENROUTER_MODEL` | everything else | `nvidia/nemotron-3.5-super-vl:free` |

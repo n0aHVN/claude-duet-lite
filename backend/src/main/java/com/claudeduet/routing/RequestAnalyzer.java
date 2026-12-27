@@ -31,7 +31,7 @@ public class RequestAnalyzer {
 
 	private static final int MAX_SUBTASKS = 5;
 
-	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v2");
+	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v3");
 
 	private final OutputValidator<RequestAnalysis> validator = new OutputValidator<>(template.schema(),
 			RequestAnalysis.class);

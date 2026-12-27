@@ -588,5 +588,200 @@
     "expected": {
       "pattern": "CLARIFY"
     }
+  },
+  {
+    "id": "route-context-short",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "a very short question about the email of the last reply",
+    "input": {
+      "request": "whats in it",
+      "conversation": [
+        {
+          "request": "What is my latest email?",
+          "reply": "Your latest email is from Minh, about the offer for the new office.",
+          "items": [
+            {
+              "id": "m1",
+              "sender": "Minh <minh@example.com>",
+              "subject": "Offer for the new office",
+              "sent_at": "2026-12-24T01:10:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "SINGLE_AGENT"
+    }
+  },
+  {
+    "id": "route-context-last-of-two",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "the event of the last reply is meant, not the email before, and its start is saved",
+    "input": {
+      "request": "when does it start",
+      "conversation": [
+        {
+          "request": "What is my latest email?",
+          "reply": "Your latest email is from Minh, about the offer for the new office.",
+          "items": [
+            {
+              "id": "m1",
+              "sender": "Minh <minh@example.com>",
+              "subject": "Offer for the new office",
+              "sent_at": "2026-12-24T01:10:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        },
+        {
+          "request": "Do I have a review today?",
+          "reply": "Yes, the Alpha review is this afternoon.",
+          "items": [
+            {
+              "id": "e1",
+              "title": "Alpha review",
+              "starts_at": "2026-12-24T07:00:00Z",
+              "ends_at": "2026-12-24T08:30:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "ANSWER_FROM_CONTEXT"
+    }
+  },
+  {
+    "id": "route-context-new-person",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "a new question about another person right after an email",
+    "input": {
+      "request": "Did Lan write to me this week?",
+      "conversation": [
+        {
+          "request": "What is my latest email?",
+          "reply": "Your latest email is from Minh, about the offer for the new office.",
+          "items": [
+            {
+              "id": "m1",
+              "sender": "Minh <minh@example.com>",
+              "subject": "Offer for the new office",
+              "sent_at": "2026-12-24T01:10:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "DIRECT_TOOL"
+    }
+  },
+  {
+    "id": "route-context-short-vi",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "a very short question about the email of the last reply",
+    "input": {
+      "request": "nó viết gì vậy",
+      "conversation": [
+        {
+          "request": "Email mới nhất của tôi là gì?",
+          "reply": "Email mới nhất là của Minh, về báo giá văn phòng mới.",
+          "items": [
+            {
+              "id": "m1",
+              "sender": "Minh <minh@example.com>",
+              "subject": "Offer for the new office",
+              "sent_at": "2026-12-24T01:10:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "SINGLE_AGENT"
+    }
+  },
+  {
+    "id": "route-context-unclear-text-vi",
+    "split": "holdout",
+    "tags": [],
+    "answerable": false,
+    "note": "two emails fit",
+    "input": {
+      "request": "nội dung của nó là gì",
+      "conversation": [
+        {
+          "request": "Email nào đến hôm qua và hôm nay?",
+          "reply": "Minh gửi báo giá văn phòng mới.\nHoa gửi kế hoạch đi lại.",
+          "items": [
+            {
+              "id": "m1",
+              "sender": "Minh <minh@example.com>",
+              "subject": "Offer for the new office",
+              "sent_at": "2026-12-24T01:10:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            },
+            {
+              "id": "m2",
+              "sender": "Hoa <hoa@example.com>",
+              "subject": "Travel plan",
+              "sent_at": "2026-12-23T03:00:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "CLARIFY"
+    }
+  },
+  {
+    "id": "route-context-new-day-vi",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "a new question about the calendar right after an email",
+    "input": {
+      "request": "Thứ sáu này tôi có lịch gì không?",
+      "conversation": [
+        {
+          "request": "Email mới nhất của tôi là gì?",
+          "reply": "Email mới nhất là của Minh, về báo giá văn phòng mới.",
+          "items": [
+            {
+              "id": "m1",
+              "sender": "Minh <minh@example.com>",
+              "subject": "Offer for the new office",
+              "sent_at": "2026-12-24T01:10:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "DIRECT_TOOL"
+    }
   }
 ]
