@@ -6,43 +6,44 @@
 
 ## 1. Purpose
 
-- Exists to: hold the fixed list of tools that an agent may use.
-- Solves: a tool that the server offers must not reach the model by accident.
+- Exists to: hold the fixed list that decides before every action: allowed, needs approval, or forbidden.
+- Solves: neither a model nor an email can add an action, because the list is code.
 
 ## 2. Responsibilities
 
 1. Name each tool with the reason why it is needed.
-2. State its risk.
+2. State its permission and its risk.
 
 ## 3. Key Methods
 
 | Method | What it does |
 |---|---|
-| `find()` | The rule of a tool, or empty when it is not on the list |
-| `Rule` | Tool, reason and risk |
+| `find()` | The rule of a tool; empty means forbidden |
+| `allowed()` | Names of the tools that run without approval |
+| `Rule` | Tool, permission (`ALLOW`, `ASK`), reason and risk |
 
 ### Example
 
 ```text
-find("gmail_get_message") → Rule[gmail_get_message, "read the text that a preview cuts off", HIGH]
-find("gmail_send")        → empty: the model never sees such a tool
+find("gmail_get_message") → Rule[gmail_get_message, ALLOW, "read the text that a preview cuts off", HIGH]
+find("gmail_send")        → empty: forbidden, and the model never sees such a tool
 ```
 
 ## 4. Dependencies
 
 - Uses: nothing.
-- Called by: `AgentTools`. `ToolExecutor` follows with CDL-17.
+- Called by: `ToolExecutor`, `AgentTools`.
 - Collaborates with: `ToolDefinitions`, which describes the same tools.
 
 ## 5. Position in Workflow
 
-- Called when: the list of tools for the model is made.
+- Called when: the list of tools for the model is made, and before every call.
 - Gets data from: code only.
-- Gives data to: `AgentTools`.
+- Gives data to: `AgentTools` and `ToolExecutor`.
 
 ## 6. Important Notes
 
-- Business rules: a tool that is not on the list does not exist for the agent.
+- Business rules: a tool that is not on the list is forbidden. No tool has `ASK` yet; the first ones come with CDL-24 and CDL-29.
 - Design patterns: allow list.
 - Things to be careful about: the list is code on purpose. Data that someone can change must not decide what is allowed.
 

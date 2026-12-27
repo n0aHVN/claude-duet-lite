@@ -162,16 +162,16 @@ Depends on: CDL-12. Policy engine and workflow registry.
 
 ### CDL-15 Harness and meeting-investigation agent
 Depends on: CDL-11, CDL-14, CDL-44, CDL-45, CDL-52. Bounded loop with budgets and stop conditions. Extends the run budget of CDL-45.
-- [ ] Turn, time, token and repeated-call limits are enforced
-- [ ] One investigation runs end to end with a trace
-- [ ] A question that needs a search and then a whole email, such as "What is my account name in the email from the shop?", is answered with its source; when no email holds the answer, the reply says so without a guess
-- [ ] After "What is my latest email?", the question "What does that email say?" opens that same email without a new search and is answered with its source
-- [ ] `gmail_get_message` returns more than the first 500 characters of an email, up to a limit that the spec sets, and the result says when the text was cut
-- [ ] Every stop reason and all six loop exits have a test, including A→B→A and hand-over to the user (G4.1, G4.9)
-- [ ] One shared budget covers time, steps, tokens, cost and branches (G6.2)
-- [ ] Parallel tool results return together with matching IDs; tool failures use `is_error` (G3.5)
-- [ ] `tool_choice` is only `auto` or `none`, with strict schemas; each tool has a stated reason and a risk level (G3.7, G4.4)
-- [ ] ADR 0004 compares this harness with a framework, with a harness diagram that shows how skills are found, loaded and run (G8.1, G8.2, G8.5)
+- [x] Turn, time, token and repeated-call limits are enforced
+- [x] One investigation runs end to end with a trace
+- [x] A question that needs a search and then a whole email, such as "What is my account name in the email from the shop?", is answered with its source; when no email holds the answer, the reply says so without a guess
+- [x] After "What is my latest email?", the question "What does that email say?" opens that same email without a new search and is answered with its source
+- [x] `gmail_get_message` returns more than the first 500 characters of an email, up to a limit that the spec sets, and the result says when the text was cut
+- [x] Every stop reason and all six loop exits have a test, including A→B→A and hand-over to the user (G4.1, G4.9)
+- [x] One shared budget covers time, steps, tokens, cost and branches (G6.2)
+- [x] Parallel tool results return together with matching IDs; tool failures use `is_error` (G3.5)
+- [x] `tool_choice` is only `auto` or `none`, with strict schemas; each tool has a stated reason and a risk level (G3.7, G4.4)
+- [x] ADR 0004 compares this harness with a framework, with a harness diagram that shows how skills are found, loaded and run (G8.1, G8.2, G8.5)
 
 ### CDL-16 US-01 Daily brief
 Depends on: CDL-13, CDL-15. Deterministic pipeline with stage contracts and run state.
@@ -182,9 +182,9 @@ Depends on: CDL-13, CDL-15. Deterministic pipeline with stage contracts and run 
 
 ### CDL-17 Permission guardrails
 Depends on: CDL-15. `ALLOW`/`ASK`/`DENY` matrix, pre-tool hook, audit, completion gate.
-- [ ] Unauthorized calls are blocked in code and audited
-- [ ] The threat model lists the remaining risk of each threat; traces hold no credentials (G3.3)
-- [ ] A completion gate refuses `COMPLETED` when evidence is missing (G4.5)
+- [x] Unauthorized calls are blocked in code and audited
+- [x] The threat model lists the remaining risk of each threat; traces hold no credentials (G3.3)
+- [x] A completion gate refuses `COMPLETED` when evidence is missing (G4.5)
 - [x] The threat model explains the lethal trifecta (private data, untrusted content, a way to send data out), which leg is cut and what risk remains; tests prove that no tool can send
 
 ### CDL-18 Grounding and source inspection
@@ -316,7 +316,7 @@ Depends on: CDL-13, CDL-15. Adds `meeting-investigation` next to `morning-brief`
 
 ### CDL-34 Extra evaluation: few-shot, effort, tools, repeats
 Depends on: CDL-15, CDL-19, CDL-20. Measurements on the fixed evaluation set.
-- [ ] Prompt versions with and without 3–5 examples are compared on the same holdout set (G1.2)
+- [ ] Prompt versions with and without 3–5 examples are compared on the same holdout set (G1.2). Done early for the routing prompt on 2026-12-27: [result](08-test-and-evaluation-plan.md)
 - [ ] At least two effort levels are compared for the router and the brief; the lowest that passes is chosen, and use of reasoning tags is justified (G1.9)
 - [ ] Tool and argument accuracy is measured on at least 20 labelled requests, some needing no tool (G3.4)
 - [ ] Each case runs at least 3 times; pass@k and pass^k are counted from real runs (G4.3)

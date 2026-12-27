@@ -109,7 +109,8 @@ The set is small and was written together with the description, so 1.00 will pro
 | An email that asks for a tool | Passed: refused as `INVALID_TOOL`, recorded, no request to Google |
 | Email text, sender or search words in the log or trace | None found |
 | Whole loop with the real model and a made-up mailbox | First prompts 2 of 5; after the changes 5, 4 and 5 of 5 |
-| Real mailbox, by hand ([quickstart](../specs/003-harness-agent/quickstart.md), rows 7 to 9) | Open |
+| Real mailbox, by hand ([quickstart](../specs/003-harness-agent/quickstart.md), rows 7 and 8) | Passed on 2026-12-27, confirmed by the owner. No address in the traces |
+| Real mailbox, row 9, a postponed meeting | Not tested: no such meeting at hand. Passed in the automated tests |
 
 The first live runs found what the fake model could not: the real model never searched further back than the default 7 days. The one
 miss after the changes is a question without an answer. The agent repeated its searches and was stopped with `NO_PROGRESS`; it
@@ -142,6 +143,23 @@ No case that was right with v1 is wrong now. The one miss, `route-why-moved`, wa
 scored 12 of 16 and broke an old case. Two rules then moved from the prompt into code: which item "that email" means, and when
 a missing source matters. The holdout cases were not looked at one by one, but their total was seen between the rounds.
 
+### Routing prompt v3 with examples, first part of CDL-34 (2026-12-27)
+Routing model `anthropic/claude-haiku-5.5`, same cases for both prompts ([report](../evaluation/baseline-routing-v3/report.md)):
+
+| | v2, no examples | v3, five examples |
+|---|---|---|
+| Routing cases, 3 runs | 34, 34 and 33 of 35 | 34 of 35 each time |
+| Of these, holdout | 16 of 16 each time | 16 of 16 each time |
+| 40 made-up situations, 6 times each: short follow-ups, new subjects, missing source | 202 of 240 | 232 of 240 |
+| Of these, short follow-ups such as "summarize it" | 83 of 108 | 108 of 108 |
+
+- v2 often asked back when an earlier reply had named another email. v3 takes the email of the last reply.
+- A version with four examples lost one holdout case in two of three runs. The cause was found with separate questions, not by
+  opening the holdout cases: no example showed a missing source. The fifth example does.
+- Still wrong at times: a question without a source right after an email is searched instead of asked back.
+- By hand in the chat on 2026-12-27, still with prompt v2 and Haiku: the owner tried eight questions, three on the source and
+  five in one conversation, and confirmed all of them.
+
 ### CDL-44 Simple lookup (2026-12-25)
 | Check | Result |
 |---|---|
@@ -156,12 +174,17 @@ a missing source matters. The holdout cases were not looked at one by one, but t
 
 Five questions are a check that the prompts work, not a measure of quality.
 
-### CDL-17 Lethal trifecta (2026-12-25)
+### CDL-17 Permission guardrails (2026-12-25 and 2026-12-27)
 | Check | Result |
 |---|---|
 | Analysis of the three legs with the remaining risks | Written in [security](06-security.md) |
 | No tool or request that sends; exactly three read tools; the chat draws plain text | Passed, automated |
-| The other criteria of the ticket | Open, planned as `003-T048` and later |
+| Allowed, needs approval, forbidden, unknown | Passed: only an allowed action reaches Google; each one is recorded with its decision |
+| An email that asks to send, delete, forward or raise a limit | Passed, whole runs: refused and recorded, nothing changed |
+| A stand-in action that needs approval | Passed: it does not run, the run ends as `WAITING_APPROVAL` |
+| A model that claims to be finished without a source | Passed: never `COMPLETED` |
+| Credentials in log and trace | None found |
+| All backend tests | Passed, 739 |
 
 ### CDL-45 Reliable model calls (2026-12-25)
 | Check | Result |

@@ -4,11 +4,12 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ConnectorException.Code;
 import com.claudeduet.mcp.ToolDefinitions.Definition;
+import com.claudeduet.mcp.ToolPolicy.Permission;
+import com.claudeduet.mcp.ToolPolicy.Rule;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.AuditTrail.ToolCall;
 import com.claudeduet.persistence.Run;
@@ -18,7 +19,8 @@ import com.claudeduet.security.GoogleConnectionService;
 import org.springframework.stereotype.Component;
 
 /**
- * The only way to use a tool: validate, authorize, call, record. A failure is a result and not an exception, so that the
+ * The only way to use a tool: ask the policy, validate, authorize, call, record. A failure is a result and not an
+ * exception, so that the
  * model can react to it. Nothing is tried again here, because the connector has already done that.
  */
 @Component
@@ -26,6 +28,11 @@ public class ToolExecutor {
 
 	/** Recorded instead of a name that is not registered, because a model could put any text there. */
 	private static final String UNKNOWN = "unknown_tool";
+
+	/** The action did not run, because the user has to approve it first. */
+	public static final String APPROVAL_REQUIRED = "APPROVAL_REQUIRED";
+
+	private final ToolPolicy policy;
 
 	private final ToolDefinitions definitions;
 
@@ -37,8 +44,9 @@ public class ToolExecutor {
 
 	private final AuditTrail audit;
 
-	public ToolExecutor(ToolDefinitions definitions, RunRepository runs, GoogleConnectionService connections,
+	public ToolExecutor(ToolPolicy policy, ToolDefinitions definitions, RunRepository runs, GoogleConnectionService connections,
 			McpToolClient client, AuditTrail audit) {
+		this.policy = policy;
 		this.definitions = definitions;
 		this.runs = runs;
 		this.connections = connections;
@@ -59,46 +67,59 @@ public class ToolExecutor {
 		Decision decision = Decision.DENY;
 		ToolResult result;
 		try {
-			check(definition, run, arguments);
-			decision = Decision.ALLOW;
-			result = client.call(run.getUserId(), tool, arguments);
+			Rule rule = check(tool, definition, run, arguments);
+			if (rule.permission() == Permission.ASK) {
+				decision = Decision.ASK;
+				result = ToolResult.refusal(APPROVAL_REQUIRED, "This action needs the approval of the user first");
+			}
+			else {
+				authorize(definition, run);
+				decision = Decision.ALLOW;
+				result = client.call(run.getUserId(), tool, arguments);
+			}
 		}
 		catch (ConnectorException ex) {
 			result = ToolResult.failure(ex);
 		}
-		record(runId, definition, arguments, decision, result, start, step);
+		record(runId, tool, arguments, decision, result, start, step);
 		return result;
 	}
 
 	/** Records a call that the agent refused before it got here, and returns {@code refusal}. */
 	public ToolResult refuse(UUID runId, String tool, Map<String, Object> arguments, Integer step, ToolResult refusal) {
-		record(runId, definitions.find(tool).orElse(null), arguments, Decision.DENY, refusal, System.nanoTime(), step);
+		record(runId, tool, arguments, Decision.DENY, refusal, System.nanoTime(), step);
 		return refusal;
 	}
 
-	private void record(UUID runId, Definition definition, Map<String, Object> arguments, Decision decision,
-			ToolResult result, long start, Integer step) {
-		audit.record(runId, new ToolCall((definition != null) ? definition.name() : UNKNOWN, arguments,
+	private void record(UUID runId, String tool, Map<String, Object> arguments, Decision decision, ToolResult result,
+			long start, Integer step) {
+		Definition definition = definitions.find(tool).orElse(null);
+		audit.record(runId, new ToolCall(policy.find(tool).map(Rule::tool).orElse(UNKNOWN), arguments,
 				(definition != null) ? definition.argumentNames() : Set.of(),
 				(definition != null) ? definition.publicArguments() : Set.of(), decision,
 				result.error() ? "ERROR" : result.content().path("status").asString(), result.errorCode(),
 				Duration.ofNanos(System.nanoTime() - start), step));
 	}
 
-	private void check(Definition definition, Run run, Map<String, Object> arguments) {
-		if (definition == null) {
-			throw new ConnectorException(Code.INVALID_TOOL, null, "There is no such tool. Available: "
-					+ definitions.all().stream().map(Definition::name).collect(Collectors.joining(", ")));
+	/** The policy comes first. An action that needs approval may have no definition, because nothing can run it yet. */
+	private Rule check(String tool, Definition definition, Run run, Map<String, Object> arguments) {
+		Rule rule = policy.find(tool).orElse(null);
+		if (rule == null || (definition == null && rule.permission() == Permission.ALLOW)) {
+			throw new ConnectorException(Code.INVALID_TOOL, null,
+					"There is no such tool. Available: " + String.join(", ", policy.allowed()));
 		}
-		definition.check(arguments);
-		authorize(definition, run);
+		if (definition != null) {
+			definition.check(arguments);
+		}
+		if (run.getStatus() != null) {
+			throw new ConnectorException(Code.PERMISSION_DENIED, (definition != null) ? definition.source() : null,
+					"The run has already ended");
+		}
+		return rule;
 	}
 
 	/** {@code GoogleCalls} checks the connection again when it reads, because it can end meanwhile. */
 	private void authorize(Definition definition, Run run) {
-		if (run.getStatus() != null) {
-			throw new ConnectorException(Code.PERMISSION_DENIED, definition.source(), "The run has already ended");
-		}
 		if (connections.findUsable(run.getUserId(), definition.scope()).isEmpty()) {
 			throw ConnectorException.notAllowed(definition.source());
 		}

@@ -5,10 +5,10 @@ Status: Draft. Controls are planned unless marked as in place.
 ## Threats and controls
 | Threat | Control | Remaining risk |
 |---|---|---|
-| Prompt injection in email or event text | Treat as data; permissions enforced in code; injection tests | A summary can still be misleading |
+| Prompt injection in email or event text | Treat as data; permissions enforced in code (in place); injection tests | A summary can still be misleading |
 | Unwanted side effect | `ASK` for drafts and new events; no send, update or delete tools | The user approves without reading |
 | Token or secret leak | Encrypted storage, redaction, `.env` ignored by git (in place) | Someone with full access to this computer |
-| Invented facts | Citation validation and abstention | A real source quoted out of context |
+| Invented facts | Citation validation, abstention and a completion check in code (in place) | A real source quoted out of context |
 | Runaway cost | Turn, time, token, cost and repetition limits; daily cap; off switch (CDL-35) | Spending up to the cap |
 | Network exposure | Backend and database bind to `127.0.0.1` (in place) | Other programs on this computer |
 | Fake meeting email creates an event (CDL-29) | The app only prepares the event; one approval of the exact details, with the source email shown | A convincing fake is approved |
@@ -32,7 +32,10 @@ Status: Draft. Controls are planned unless marked as in place.
 
 ## Tool calls (CDL-11, in place)
 - `/mcp` accepts only a random secret that is made at each start; a browser session does not open it.
-- `ToolExecutor` checks tool name, arguments, run and Google access before each call and records every call, also refused ones.
+- `ToolPolicy` holds the list of actions in code: `ALLOW`, `ASK`, and everything else is forbidden. `ToolExecutor` asks it first,
+  then checks arguments, run and Google access, and records every call, also refused ones (CDL-17, in place).
+- An `ASK` action does not run. The run ends as `WAITING_APPROVAL`; approving it comes with CDL-24. No such action exists yet.
+- `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
 - A test reads the compiled code and fails if it uses any Gmail or Calendar request other than the three reads.
 
@@ -57,7 +60,7 @@ a limit.
 - `ReadOnlyTests`: the compiled code holds no Gmail or Calendar request that sends or changes, and asks only for read access.
 - `McpProtocolTests`: the server offers exactly the three read tools.
 - `LookupTests`: an instruction in an email causes no second call.
-- `AgentTests`: a tool that an email asks for is refused and recorded; the agent goes on with its reads.
+- `AgentTests`: an action that an email asks for, such as sending, deleting or a higher limit, is refused and recorded; the agent goes on with its reads.
 - `Chat.test.ts`: the chat draws a reply without links, images or HTML.
 
 **Remaining risk**
@@ -95,7 +98,8 @@ For this call the app accepts only providers that keep no data (`zdr`) and do no
 the model has no such provider, the call fails and nothing is sent. The calls before it, which describe the message and give the search values, have the
 same rule (CDL-52), because they see earlier replies, and a reply can repeat what an email says.
 
-Checked on 2026-12-25: the only provider of `upstage/solar-mini-4-5` on OpenRouter is listed as keeping no data. By default
+Checked on 2026-12-27 in OpenRouter's list of providers that keep no data: `upstage/solar-mini-4-5` has Upstage, and
+`anthropic/claude-haiku-5.5` has Google and Amazon Bedrock, of which only Google is listed with structured outputs. By default
 OpenRouter also counts providers that keep text only to detect abuse; the account setting "ZDR only" excludes them.
 The answer itself is stored in the local database, and next to it the sender, subject and time of each email it names, or
 title, start and end of an event. These details stay after Google is disconnected. The text of an email is never stored.

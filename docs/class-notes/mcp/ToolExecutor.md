@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Refuse unknown tools and wrong arguments.
+1. Ask `ToolPolicy` first, then refuse unknown tools and wrong arguments.
 2. Check that the run is still going and that its user allowed the access.
 3. Call the tool through MCP.
 4. Record the call, whatever happened.
@@ -35,11 +35,12 @@ tools.call(runId, "gmail_search_messages", Map.of("max_results", 3))
 | All checks pass | `ToolResult[OK]` with the emails | `ALLOW`, `OK` |
 | Gmail access was not granted | `PERMISSION_DENIED` | `DENY`, `ERROR` |
 | Tool `gmail_send` | `INVALID_TOOL` | `DENY`, name `unknown_tool` |
+| A tool with the permission `ASK` | `APPROVAL_REQUIRED`, nothing is run | `ASK`, `ERROR` |
 | Google does not answer | `CONNECTOR_UNAVAILABLE` | `ALLOW`, `ERROR` |
 
 ## 4. Dependencies
 
-- Uses: `ToolDefinitions`, `McpToolClient`, `AuditTrail`, `RunRepository`, `GoogleConnectionService`.
+- Uses: `ToolPolicy`, `ToolDefinitions`, `McpToolClient`, `AuditTrail`, `RunRepository`, `GoogleConnectionService`.
 - Called by: `DirectLookup`, `AgentLoop`; the workflows later (CDL-16).
 - Collaborates with: `McpServerConfig`, behind the client.
 

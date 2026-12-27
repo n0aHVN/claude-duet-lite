@@ -25,7 +25,7 @@ public class AuditTrail {
 	/**
 	 * @param known names of the arguments that the tool has
 	 * @param open those whose value may be kept
-	 * @param decision {@code DENY} when the call was refused before it was made
+	 * @param decision {@code ALLOW} when the call was made, {@code ASK} when it waits for approval, otherwise {@code DENY}
 	 * @param errorCode null when the call succeeded
 	 * @param step number of the step of an agent that asked for it, otherwise null
 	 */

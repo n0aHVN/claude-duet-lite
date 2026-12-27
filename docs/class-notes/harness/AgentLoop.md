@@ -14,7 +14,7 @@
 1. Ask the model for the next reads.
 2. Check and run them, at most two at once, and give the results back.
 3. Stop at a limit, at a repetition, or when the model needs no more reads.
-4. Get the final answer, check its sources and choose the status.
+4. Get the final answer and check its sources; `CompletionCheck` chooses the status.
 
 ## 3. Key Methods
 
@@ -40,10 +40,11 @@ code    S1 was read → COMPLETED, ANSWERED, with the source line
 | the same read for the third time | `LIMIT_REACHED`, `NO_PROGRESS` |
 | the model needs something from the user | `COMPLETED`, `HANDED_OVER`, with one question |
 | Google did not answer any read | `FAILED`, `RETRIEVAL_FAILED` |
+| the model asks for an action that needs approval | `WAITING_APPROVAL`, `APPROVAL_REQUIRED`; nothing was changed |
 
 ## 4. Dependencies
 
-- Uses: `AgentTools`, `BudgetedCall`, `CheckedCall`, `ToolExecutor`, `ReadItems`, `RepeatCheck`.
+- Uses: `AgentTools`, `BudgetedCall`, `CheckedCall`, `ToolExecutor`, `ReadItems`, `RepeatCheck`, `CompletionCheck`.
 - Called by: `RunService`, for the path `SINGLE_AGENT`.
 - Collaborates with: `RunBudget`, which holds all limits.
 

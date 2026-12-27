@@ -20,6 +20,7 @@
 | Method | What it does |
 |---|---|
 | `answer()` | The checked answer, or null when the model gave none twice |
+| `Answer.claim()`, `Answer.proven()` | What the answer claims and how many of its sources are real, for `CompletionCheck` |
 | `Answer.withSources()` | The text for the user with its source lines |
 | `Answer.evidence()` | The rows to save, in the order in which the answer names them |
 

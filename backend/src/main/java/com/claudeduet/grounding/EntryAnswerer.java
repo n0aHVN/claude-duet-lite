@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.claudeduet.grounding.CompletionCheck.Claim;
 import com.claudeduet.llm.CheckedCall;
 import com.claudeduet.llm.ModelCallListener;
 import com.claudeduet.llm.ModelClient;
@@ -32,6 +33,15 @@ public final class EntryAnswerer {
 		/** False when the entries do not contain the answer. */
 		public boolean found() {
 			return status.equals("answered");
+		}
+
+		/** What this answer claims, and how many of its sources are among the given entries. */
+		public Claim claim() {
+			return found() ? Claim.ANSWERED : Claim.NOT_FOUND;
+		}
+
+		public int proven(FoundEntries entries) {
+			return (int) ids().stream().filter(entries.ids()::contains).count();
 		}
 
 		private List<String> ids() {

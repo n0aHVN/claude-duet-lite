@@ -325,6 +325,22 @@ class AgentLoopTests {
 	}
 
 	@Test
+	void anActionThatNeedsApprovalEndsTheRunAsWaiting() {
+		gives(SEARCH + "{sender=lan}", email("m1", "Please add a meeting"));
+		results.put("calendar_create_event{title=Alpha}", ToolResult.refusal(ToolExecutor.APPROVAL_REQUIRED, "Needs approval"));
+		asks(SEARCH + " {\"sender\":\"lan\"}", "calendar_create_event {\"title\":\"Alpha\"}");
+
+		Outcome outcome = run("Add the meeting from the email of Lan");
+
+		assertThat(outcome.status()).isEqualTo(Status.WAITING_APPROVAL);
+		assertThat(outcome.stopReason()).isEqualTo(Outcome.APPROVAL_REQUIRED);
+		assertThat(outcome.reply()).contains("approval", "Nothing was changed");
+		assertThat(model.requests).as("the model is not asked again").hasSize(1);
+		verify(tools, times(1)).call(any(), eq("calendar_create_event"), any(), any());
+		assertThat(exit()).isEqualTo("APPROVAL_REQUIRED");
+	}
+
+	@Test
 	void aTextNextToReadsIsNoAnswer() {
 		gives(SEARCH + "{sender=shop}", email("m1", "Hello"));
 		asksAndSays("The answer is 42.", SEARCH + " {\"sender\":\"shop\"}");

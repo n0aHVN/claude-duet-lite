@@ -50,7 +50,7 @@ How it can end:
 
 ## 4. Dependencies
 
-- Uses: `CheckedCall` with the prompt `lookup-arguments`, `EntryAnswerer`, `ToolExecutor`, `ToolDefinitions`, `GmailQuery`, `CalendarRange`, `FoundEntries`, `ModelCallRecorder`, `RunBudget`.
+- Uses: `CheckedCall` with the prompt `lookup-arguments`, `EntryAnswerer`, `ToolExecutor`, `ToolDefinitions`, `GmailQuery`, `CalendarRange`, `FoundEntries`, `ModelCallRecorder`, `RunBudget`, `CompletionCheck`.
 - Called by: `RunService`.
 - Collaborates with: `PolicyEngine`, which selected this path before.
 

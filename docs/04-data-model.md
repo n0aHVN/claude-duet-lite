@@ -1,6 +1,6 @@
 # Data Model
 
-Status: `app_user`, `oauth_credential`, `run`, `span` and the session tables are built (CDL-8, migration `V2`), and so is `route_decision` (CDL-14, `V3`). The rest is planned.
+Status: `app_user`, `oauth_credential`, `run`, `span` and the session tables are built (CDL-8, migration `V2`), and so are `route_decision` (CDL-14, `V3`), `conversation` and `evidence` (CDL-52, `V4`). `V5` adds `ASK` to `span.decision` (CDL-17). The rest is planned.
 Field rules: [connectors](../specs/001-connectors-mcp/data-model.md), [prompts and routing](../specs/002-prompts-routing/data-model.md).
 
 ```mermaid
@@ -32,7 +32,7 @@ erDiagram
 | `conversation` | id, user_id, created_at, last_message_at |
 | `run`: one message and its reply | id, user_id, conversation_id, request, previous_run_id, status, stop_reason, reply, tokens, cost, timestamps |
 | `route_decision` | run_id, recommended_pattern, selected_pattern, workflow, reason, confidence |
-| `span` | run_id, type, name, sanitized_args, decision, duration_ms, error_code |
+| `span` | run_id, type, name, sanitized_args, decision (`ALLOW`, `ASK` or `DENY`, only for tool calls), duration_ms, error_code |
 | `evidence` | run_id, position, source_id, source_type, provider_id, retrieved_at, and sender, subject and time of an email or title, start and end of an event; never the text. CDL-18 decides how an excerpt is shown |
 | `approval` | run_id, user_id, action_fingerprint, status, expires_at |
 | `span`, type `TOOL` | one tool call, also a refused one: dates, limits and flags; only the length of search words, senders and message IDs |

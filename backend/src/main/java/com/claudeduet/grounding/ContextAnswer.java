@@ -6,11 +6,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.claudeduet.common.UserClock;
 import com.claudeduet.conversation.KnownItem;
+import com.claudeduet.grounding.CompletionCheck.Claim;
+import com.claudeduet.grounding.CompletionCheck.Found;
+import com.claudeduet.grounding.CompletionCheck.Verdict;
 import com.claudeduet.grounding.EntryAnswerer.Answer;
 import com.claudeduet.harness.Outcome;
 import com.claudeduet.llm.ModelClient;
@@ -61,10 +65,12 @@ public class ContextAnswer {
 				UserClock.describe(clock.instant().truncatedTo(ChronoUnit.SECONDS), clock.getZone()), "source", sources,
 				"earlier_messages", earlierMessages, "request", request);
 		Answer answer = answerer.answer(context, PERIOD, entries, recorder.forRun(runId), budget);
-		if (answer == null || !answer.found()) {
+		Verdict verdict = CompletionCheck.decide((answer == null) ? Claim.NONE : answer.claim(),
+				new Found(0, Set.of(), Set.of(), (answer == null) ? 0 : answer.proven(entries), false));
+		if (verdict.status() != Status.COMPLETED) {
 			return Optional.empty();
 		}
-		return Optional.of(new Outcome(Status.COMPLETED, Outcome.ANSWERED, answer.withSources(entries),
+		return Optional.of(new Outcome(verdict.status(), verdict.stopReason(), answer.withSources(entries),
 				answer.evidence(runId, entries)));
 	}
 

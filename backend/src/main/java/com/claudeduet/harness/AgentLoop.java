@@ -23,6 +23,10 @@ import com.claudeduet.connectors.ConnectorException.Code;
 import com.claudeduet.connectors.SourceType;
 import com.claudeduet.conversation.ConversationContext;
 import com.claudeduet.conversation.KnownItem;
+import com.claudeduet.grounding.CompletionCheck;
+import com.claudeduet.grounding.CompletionCheck.Claim;
+import com.claudeduet.grounding.CompletionCheck.Found;
+import com.claudeduet.grounding.CompletionCheck.Verdict;
 import com.claudeduet.grounding.ReadItems;
 import com.claudeduet.grounding.ReadItems.Added;
 import com.claudeduet.llm.BudgetedCall;
@@ -87,6 +91,14 @@ public class AgentLoop {
 
 		private boolean hasFindings() {
 			return status.equals("answered") || status.equals("partial");
+		}
+
+		private Claim claim() {
+			return switch (status) {
+				case "answered" -> Claim.ANSWERED;
+				case "partial" -> Claim.PARTIAL;
+				default -> Claim.NOT_FOUND;
+			};
 		}
 
 		/** Without content, so that a log line reveals nothing. */
@@ -159,7 +171,8 @@ public class AgentLoop {
 		String exit = Outcome.INTERNAL_ERROR;
 		try {
 			Outcome outcome = new Execution(runId, request, context, budget).run(meant);
-			exit = (outcome.status() == Status.LIMIT_REACHED || outcome.stopReason().equals(Outcome.HANDED_OVER)
+			exit = (outcome.status() == Status.LIMIT_REACHED || outcome.status() == Status.WAITING_APPROVAL
+					|| outcome.stopReason().equals(Outcome.HANDED_OVER)
 					|| outcome.stopReason().equals(Outcome.NO_DECISION)) ? outcome.stopReason() : FINISHED;
 			return outcome;
 		}
@@ -214,6 +227,9 @@ public class AgentLoop {
 
 		/** An email that the agent wanted to open does not exist any more. */
 		private boolean gone;
+
+		/** The model asked for an action that needs approval. It did not run. */
+		private boolean needsApproval;
 
 		private Execution(UUID runId, String request, ConversationContext context, RunBudget budget) {
 			this.runId = runId;
@@ -270,6 +286,10 @@ public class AgentLoop {
 				}
 				else if (!read(reply)) {
 					return stop(Outcome.NO_PROGRESS);
+				}
+				else if (needsApproval) {
+					return new Outcome(Status.WAITING_APPROVAL, Outcome.APPROVAL_REQUIRED,
+							"This needs your approval first. Nothing was changed.");
 				}
 			}
 		}
@@ -367,6 +387,9 @@ public class AgentLoop {
 					gone = true;
 					source.ifPresent(readable::add);
 				}
+				else if (result.errorCode().equals(ToolExecutor.APPROVAL_REQUIRED)) {
+					needsApproval = true;
+				}
 				else if (Set.of(Code.PERMISSION_DENIED.name(), Code.CONNECTOR_UNAVAILABLE.name()).contains(result.errorCode())) {
 					source.ifPresent(type -> failures.put(type, result.content().path("message").asString()));
 				}
@@ -448,32 +471,31 @@ public class AgentLoop {
 				}
 				throw ex;
 			}
-			if (answer == null) {
-				return new Outcome(Status.FAILED, Outcome.INSUFFICIENT_EVIDENCE,
-						lookedAt() + ", but could not give an answer that I can prove from it.");
-			}
-			if (answer.status().equals("ask_user")) {
+			if (answer != null && answer.status().equals("ask_user")) {
 				return new Outcome(Status.COMPLETED, Outcome.HANDED_OVER, answer.question().strip());
+			}
+			Verdict verdict = CompletionCheck.decide((answer == null) ? Claim.NONE : answer.claim(),
+					new Found(reads, readable, Set.copyOf(missing()), (answer == null) ? 0 : proven(answer),
+							items.anyTruncated()));
+			if (verdict.status() == Status.FAILED) {
+				return new Outcome(verdict.status(), verdict.stopReason(), verdict.stopReason().equals(Outcome.NO_DECISION)
+						? "I could not decide how to look for this. Please say it in another way."
+						: lookedAt() + ", but could not give an answer that I can prove from it.");
 			}
 			String notRead = missing().isEmpty() ? "" : "\n\nI could not read "
 					+ missing().stream().map(SourceType::label).collect(Collectors.joining(" and ")) + ", so this may be incomplete.";
 			if (answer.hasFindings()) {
-				boolean whole = answer.status().equals("answered") && notRead.isEmpty();
-				return found(whole ? Status.COMPLETED : Status.PARTIAL, whole ? Outcome.ANSWERED : Outcome.SOURCE_MISSING,
-						answer.answer().strip() + notRead, answer.sourceLabels());
-			}
-			if (reads == 0) {
-				return new Outcome(Status.FAILED, Outcome.NO_DECISION,
-						"I could not decide how to look for this. Please say it in another way.");
+				return found(verdict.status(), verdict.stopReason(), answer.answer().strip() + notRead, answer.sourceLabels());
 			}
 			String nothing = lookedAt() + ", but did not find the answer."
 					+ (gone ? " An email that I wanted to open is no longer in Gmail." : "");
-			if (items.anyTruncated()) {
-				return new Outcome(Status.PARTIAL, Outcome.SOURCE_CUT,
-						nothing + " One of the emails is so long that I read only its beginning." + notRead);
-			}
-			return notRead.isEmpty() ? new Outcome(Status.COMPLETED, Outcome.NOT_FOUND, nothing)
-					: new Outcome(Status.PARTIAL, Outcome.SOURCE_MISSING, nothing + notRead);
+			String cut = items.anyTruncated() ? " One of the emails is so long that I read only its beginning." : "";
+			return new Outcome(verdict.status(), verdict.stopReason(), nothing + cut + notRead);
+		}
+
+		/** How many sources of the answer were really given to the model. */
+		private int proven(Answer answer) {
+			return (int) answer.sourceLabels().stream().filter(items.labels()::contains).count();
 		}
 
 		/** Where the app looked, for a reply without an answer. */

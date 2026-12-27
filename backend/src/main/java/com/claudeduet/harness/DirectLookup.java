@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.claudeduet.common.UserClock;
@@ -20,6 +21,10 @@ import com.claudeduet.connectors.SourceType;
 import com.claudeduet.connectors.calendar.CalendarRange;
 import com.claudeduet.connectors.gmail.GmailQuery;
 import com.claudeduet.connectors.gmail.GmailQuery.Mailbox;
+import com.claudeduet.grounding.CompletionCheck;
+import com.claudeduet.grounding.CompletionCheck.Claim;
+import com.claudeduet.grounding.CompletionCheck.Found;
+import com.claudeduet.grounding.CompletionCheck.Verdict;
 import com.claudeduet.grounding.EntryAnswerer;
 import com.claudeduet.grounding.EntryAnswerer.Answer;
 import com.claudeduet.grounding.FoundEntries;
@@ -124,20 +129,28 @@ public class DirectLookup {
 		}
 		FoundEntries entries = FoundEntries.of(result.content(), clock.getZone());
 		if (entries.size() == 0) {
-			return new Outcome(Status.COMPLETED, Outcome.NOT_FOUND, "I found no "
+			Verdict nothing = CompletionCheck.decide(Claim.NOT_FOUND, read(source, 0));
+			return new Outcome(nothing.status(), nothing.stopReason(), "I found no "
 					+ ((source == SourceType.GMAIL) ? "matching email " : "event ") + search.period() + ".");
 		}
 
 		Answer answer = answerer.answer(context, search.period(), entries, listener, budget);
-		if (answer == null) {
-			return new Outcome(Status.FAILED, Outcome.INSUFFICIENT_EVIDENCE, "I read " + count(source, entries) + " "
+		Verdict verdict = CompletionCheck.decide((answer == null) ? Claim.NONE : answer.claim(),
+				read(source, (answer == null) ? 0 : answer.proven(entries)));
+		if (verdict.status() == Status.FAILED) {
+			return new Outcome(verdict.status(), verdict.stopReason(), "I read " + count(source, entries) + " "
 					+ search.period() + ", but could not give an answer that I can prove from them.");
 		}
 		String note = (entries.moreAvailable() && proposed.maxResults() == MAX_RESULTS)
 				? "\nOnly the first " + entries.size() + " entries were read; there are more." : "";
 		return answer.found()
-				? new Outcome(Status.COMPLETED, Outcome.ANSWERED, answer.withSources(entries) + note, answer.evidence(runId, entries))
-				: new Outcome(Status.COMPLETED, Outcome.NOT_FOUND, notInEntries(source, entries, search) + note);
+				? new Outcome(verdict.status(), verdict.stopReason(), answer.withSources(entries) + note, answer.evidence(runId, entries))
+				: new Outcome(verdict.status(), verdict.stopReason(), notInEntries(source, entries, search) + note);
+	}
+
+	/** One read of one source that succeeded. */
+	private static Found read(SourceType source, int proven) {
+		return new Found(1, Set.of(source), Set.of(), proven, false);
 	}
 
 	private static String tool(SourceType source) {

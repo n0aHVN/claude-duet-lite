@@ -7569,7 +7569,7 @@ schedule · Schedule — Daily at 08:00.
 workflow · Brief workflow — Workflow + Skill. Deterministic pipeline that uses the morning-brief Skill. The Skill and email analyzer exist and are used only by the evaluation today.
 agent · Single agent — Bounded loop. Opens an email again by its ID when its text is needed.
 multi · Multi-agent — Email + calendar workers. Two fixed workers (CDL-21, CDL-22), depth 1, no recursive delegation.
-harness · Harness — Permissions and budgets. Wraps every runtime. Built: ToolExecutor with validation and audit, limits for steps, time, tokens and cost. Planned: ALLOW, ASK, DENY and checkpoints (CDL-17, CDL-31).
+harness · Harness — Permissions and budgets. Wraps every runtime. Built: ToolExecutor with ALLOW, ASK, DENY, validation and audit, limits for steps, time, tokens and cost. Planned: checkpoints (CDL-31).
 gate · Evidence gate — Citations, completion.
 approval · Approval — Exact action, expiry. Bound to user, run, exact action and expiry. Needed for a Gmail draft or a new calendar event (CDL-24, CDL-29).
 mcp · MCP server — Read and write tools. Built: Gmail and Calendar read tools. Planned: document search, memory, Gmail draft, calendar event. No send, delete, change or invite.
@@ -7843,7 +7843,7 @@ context · From conversation — No call to Google. Answers from saved details: 
           <text data-detail="context" x="894" y="132" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="144">Retry, budget, breaker</text>
         </g>
 
-        <g id="node-harness" data-node-id="harness" data-node-detail="Permissions and budgets. Wraps every runtime. Built: ToolExecutor with validation and audit, limits for steps, time, tokens and cost. Planned: ALLOW, ASK, DENY and checkpoints (CDL-17, CDL-31)." data-node-label="Harness" tabindex="0" role="button" aria-label="Focus Harness, PARTLY BUILT, Backend (Spring)" aria-pressed="false" data-node-kind="security" data-node-sublabel="PARTLY BUILT" data-node-context="Backend (Spring)" data-node-card="">
+        <g id="node-harness" data-node-id="harness" data-node-detail="Permissions and budgets. Wraps every runtime. Built: ToolExecutor with ALLOW, ASK, DENY, validation and audit, limits for steps, time, tokens and cost. Planned: checkpoints (CDL-31)." data-node-label="Harness" tabindex="0" role="button" aria-label="Focus Harness, PARTLY BUILT, Backend (Spring)" aria-pressed="false" data-node-kind="security" data-node-sublabel="PARTLY BUILT" data-node-context="Backend (Spring)" data-node-card="">
           <title>Harness · PARTLY BUILT · Backend (Spring)</title>
           <rect x="888" y="208" width="156" height="80" rx="8" class="c-mask"/>
           <rect x="888" y="208" width="156" height="80" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>

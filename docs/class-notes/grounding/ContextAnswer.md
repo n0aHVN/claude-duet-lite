@@ -36,7 +36,7 @@ request  "What is the amount in it?"   → empty: the text was never saved, so t
 
 ## 4. Dependencies
 
-- Uses: `EntryAnswerer`, `FoundEntries`, `UserClock`.
+- Uses: `EntryAnswerer`, `FoundEntries`, `UserClock`, `CompletionCheck`.
 - Called by: `RunService`.
 - Collaborates with: `PolicyEngine`, which chose this path.
 

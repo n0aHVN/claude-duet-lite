@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 103 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 27/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 104 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 27/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -264,7 +264,7 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [RepeatCheck](harness/RepeatCheck.md) | Notices an agent that goes in circles |
 | [Outcome](harness/Outcome.md) | How a path ended: status, reason, reply and the sources to save |
 
-### `grounding` (4)
+### `grounding` (5)
 
 | Class | Purpose |
 |---|---|
@@ -272,6 +272,7 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [ReadItems](grounding/ReadItems.md) | Everything that one run of the agent has read, each with one label |
 | [EntryAnswerer](grounding/EntryAnswerer.md) | Gets an answer from entries and checks that it names real ones |
 | [ContextAnswer](grounding/ContextAnswer.md) | Answers from the saved details of the conversation, without a read |
+| [CompletionCheck](grounding/CompletionCheck.md) | Decides in code whether a run may end as `COMPLETED` |
 
 ### `skills` (6)
 

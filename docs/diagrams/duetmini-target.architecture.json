@@ -138,7 +138,7 @@
       "sublabel": "PARTLY BUILT",
       "row": 1,
       "col": 4,
-      "detail": "Permissions and budgets. Wraps every runtime. Built: ToolExecutor with validation and audit, limits for steps, time, tokens and cost. Planned: ALLOW, ASK, DENY and checkpoints (CDL-17, CDL-31).",
+      "detail": "Permissions and budgets. Wraps every runtime. Built: ToolExecutor with ALLOW, ASK, DENY, validation and audit, limits for steps, time, tokens and cost. Planned: checkpoints (CDL-31).",
       "size": [
         156,
         80

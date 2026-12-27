@@ -13,7 +13,7 @@
 
 1. Giữ loại bước, tên, kết quả, mã lỗi và thời gian.
 2. Giữ chi tiết đã làm sạch dạng JSON.
-3. Giữ quyết định `ALLOW` hoặc `DENY` khi bước cần cấp quyền.
+3. Giữ quyết định `ALLOW`, `ASK` hoặc `DENY` khi bước cần cấp quyền.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 

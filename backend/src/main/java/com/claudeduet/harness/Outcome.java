@@ -30,6 +30,9 @@ public record Outcome(Status status, String stopReason, String reply, List<Evide
 	/** The model neither asked for a read nor said that it is done. */
 	public static final String NO_DECISION = "NO_DECISION";
 
+	/** An action waits for the approval of the user. Nothing was changed. */
+	public static final String APPROVAL_REQUIRED = "APPROVAL_REQUIRED";
+
 	public static final String NO_PROGRESS = "NO_PROGRESS";
 
 	public static final String OUT_OF_TIME = "OUT_OF_TIME";

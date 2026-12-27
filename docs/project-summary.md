@@ -57,7 +57,8 @@ Settings choose the model, never a request or a model answer:
 
 | Work | Model |
 |---|---|
-| Choosing the route or the Skill, simple lookups, the agent | `upstage/solar-mini-4-5` |
+| Choosing the route or the Skill, simple lookups | `anthropic/claude-haiku-5.5` |
+| The agent | `upstage/solar-mini-4-5` |
 | Everything else, including emails unless `OPENROUTER_MODEL_EMAIL` is set | `nvidia/nemotron-3.5-super-vl:free` |
 
 ## How a request runs
@@ -75,7 +76,7 @@ flowchart TD
   P --> L["DIRECT_TOOL: DirectLookup reads one source once"]
   P --> G["SINGLE_AGENT: AgentLoop reads until it can answer or a limit is reached"]
   P --> R["WORKFLOW or MULTI_AGENT: not built yet"]
-  Q & D & K & L & G & R --> E["Run ends with a status, a reason and a reply"]
+  Q & D & K & L & G & R --> E["CompletionCheck: run ends with a status, a reason and a reply"]
 ```
 
 The model's suggestion, the selected pattern and the reason are saved for every routed run. Each model call is saved with its model, tokens and cost.

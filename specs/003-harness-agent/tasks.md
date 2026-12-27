@@ -100,7 +100,7 @@ without a call to Google, then "Is there a newer one?" with one.
 
 - [X] T045 [P] Extend `docs/adr/0004-custom-java-harness.md` with the comparison and the diagram of FR-039
 - [X] T046 [P] Update `docs/03-architecture.md`, `docs/05-api-spec.md`, `docs/06-security.md`, `docs/08-test-and-evaluation-plan.md`, `docs/09-runbook.md`, `docs/mcp.md`, `docs/project-summary.md`, `.env.example` and the class notes of the changed classes
-- [ ] T047 Run `verify`, `live/LiveAgentTests.java`, and rows 7 to 9 of quickstart.md with the user; tick the CDL-15 criteria in `docs/backlog.md` and close the ticket
+- [X] T047 Run `verify`, `live/LiveAgentTests.java`, and rows 7 to 9 of quickstart.md with the user; tick the CDL-15 criteria in `docs/backlog.md` and close the ticket
 
 # CDL-17 Permission guardrails
 
@@ -108,15 +108,15 @@ without a call to Google, then "Is there a newer one?" with one.
 
 **Goal**: a fixed list decides before every action. **Independent test**: allowed, approval-only, forbidden and unknown.
 
-- [ ] T048 [P] [US4] Write the class note `docs/class-notes/grounding/CompletionCheck.md` and update `docs/class-notes/mcp/ToolPolicy.md`
-- [ ] T049 [P] [US4] Write tests in `mcp/ToolExecutorTests.java`: `ALLOW`, `ASK`, `DENY`, unknown; a refusal is recorded and not tried again; the list cannot be changed by arguments or text
-- [ ] T050 [P] [US4] Write tests in `grounding/CompletionCheckTests.java` for each row of contracts/agent-loop.md, Completion check
-- [ ] T051 [US4] Write `backend/src/main/resources/db/migration/V5__ask_decision.sql` and add `ASK` to `persistence/Span.java`
-- [ ] T052 [US4] Add the permission to `mcp/ToolPolicy.java` (data-model.md `ToolPolicy.Rule`) and ask it first in `mcp/ToolExecutor.java` (research R13); `harness/AgentLoop.java` ends a run as `WAITING_APPROVAL`
-- [ ] T053 [US4] Create `grounding/CompletionCheck.java` and let `harness/AgentLoop.java`, `harness/DirectLookup.java` and `grounding/ContextAnswer.java` end through it (FR-025)
-- [ ] T054 [US4] Write whole runs in `api/AgentTests.java`: an email that asks to send, delete, forward or raise a limit; a stand-in action that needs approval; a model that claims to be finished without evidence; no credential in log and trace
-- [ ] T055 [P] [US4] Update the threat model in `docs/06-security.md`: remaining risk of each threat, and what the agent changes about the lethal trifecta (FR-040)
-- [ ] T056 [US4] Run `verify`; update `docs/04-data-model.md` and `docs/08-test-and-evaluation-plan.md`; tick the CDL-17 criteria in `docs/backlog.md` and close the ticket
+- [X] T048 [P] [US4] Write the class note `docs/class-notes/grounding/CompletionCheck.md` and update `docs/class-notes/mcp/ToolPolicy.md`
+- [X] T049 [P] [US4] Write tests in `mcp/ToolExecutorTests.java`: `ALLOW`, `ASK`, `DENY`, unknown; a refusal is recorded and not tried again; the list cannot be changed by arguments or text
+- [X] T050 [P] [US4] Write tests in `grounding/CompletionCheckTests.java` for each row of contracts/agent-loop.md, Completion check
+- [X] T051 [US4] Write `backend/src/main/resources/db/migration/V5__ask_decision.sql` and add `ASK` to `persistence/Span.java`
+- [X] T052 [US4] Add the permission to `mcp/ToolPolicy.java` (data-model.md `ToolPolicy.Rule`) and ask it first in `mcp/ToolExecutor.java` (research R13); `harness/AgentLoop.java` ends a run as `WAITING_APPROVAL`
+- [X] T053 [US4] Create `grounding/CompletionCheck.java` and let `harness/AgentLoop.java`, `harness/DirectLookup.java` and `grounding/ContextAnswer.java` end through it (FR-025)
+- [X] T054 [US4] Write whole runs in `api/AgentTests.java`: an email that asks to send, delete, forward or raise a limit; a stand-in action that needs approval; a model that claims to be finished without evidence; no credential in log and trace
+- [X] T055 [P] [US4] Update the threat model in `docs/06-security.md`: remaining risk of each threat, and what the agent changes about the lethal trifecta (FR-040)
+- [X] T056 [US4] Run `verify`; update `docs/04-data-model.md` and `docs/08-test-and-evaluation-plan.md`; tick the CDL-17 criteria in `docs/backlog.md` and close the ticket
 
 # CDL-31 Checkpoints, resume and context budget
 

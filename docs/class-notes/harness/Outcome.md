@@ -29,6 +29,7 @@
 | No match | `COMPLETED` | `NOT_FOUND` | none |
 | Gmail did not answer | `FAILED` | `RETRIEVAL_FAILED` | none |
 | The agent used all its steps | `LIMIT_REACHED` | `STEP_LIMIT` | what it found so far |
+| An action needs approval | `WAITING_APPROVAL` | `APPROVAL_REQUIRED` | none |
 
 ## 4. Dependencies
 
