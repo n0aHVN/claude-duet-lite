@@ -50,7 +50,7 @@ input: 29/12 10:00–24:00, 30/12, 31/12 … 05/01 00:00–10:00          8 list
 
 ## 6. Important Notes
 
-- Business rules: every part is written by code. The topic is a word of the user and is marked as data.
+- Business rules: at most 10 findings for emails and 30 for events (`maxFindings()`), because an event that is left out cannot be compared. every part is written by code. The topic is a word of the user and is marked as data.
 - Design patterns: value object, factory method.
 - Things to be careful about: a period of 7 days until now touches 8 dates, because the first and the last one are only partly in it.
 

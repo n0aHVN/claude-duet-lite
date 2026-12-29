@@ -404,15 +404,27 @@ for each version of the Skill. One question is about a meeting that does not exi
   All four prepared differences were named by both. Table, earlier runs and limits: [ADR 0012](adr/0012-two-workers.md#measured).
 - **Found on the way**: when the new start of a meeting is the old end (14:00–15:00 moved to 15:00), the comparison called both the same. Fixed in the
   prompt; found in 6 of 6 tries since.
-- **Hand test** by the owner, own account with prepared meetings (2026-12-29), in progress. Passed: a moved time, another room in Vietnamese, a cancelled
-  meeting, a follow-up question about an email. Two faults found and fixed, to be repeated by hand:
-  - A meeting without a difference ended as `WORKER_LIMIT`: the email helper searched for the same thing in other words until its steps were used.
-    Two steps without anything new now end the reading.
-  - The report about one topic also listed other meetings of the week. The prompt `worker-findings` v2 leaves them out: clean in 6 of 6 tries with the
-    real model. An email that only contains the word, such as a version name, still appeared in 5 of 6 tries; accepted.
-- **Hand test, state on 2026-12-29**: passed with real Gmail and Calendar: a moved time, a changed room (in Vietnamese), a cancelled meeting, no
-  difference, a question about one email of the report, and a second review in one conversation. Open: a review without a topic, reloading the page
-  and continuing after an interruption. Known small fault: with a topic, the Calendar Worker sometimes still lists other events of the same days.
-- **Second review in one conversation (2026-12-29)**: the hand test showed that it went to the single agent, because `PolicyEngine` treated it as a
-  follow-up question. Fixed: when the model recommends `MULTI_AGENT`, there are independent parts for both sources and the message does not point at
-  "that email", the follow-up rule is skipped. Unit tests cover this. The new case `route-review-again` has not been measured with the model yet.
+- **Hand test** by the owner with real Gmail and Calendar and prepared meetings (2026-12-29): passed. A moved time, another room (in Vietnamese), a
+  cancelled meeting, a meeting without a difference, a question about one email of the report, a second review in one conversation, a review without
+  a topic, and a review that went on after the backend was stopped and started again. Faults found and fixed on the way:
+  - The email helper searched for the same thing in other words until its steps were used. Two steps without anything new now end the reading.
+  - A second review in one conversation went to the single agent as a follow-up question. `PolicyEngine` now skips that rule when the model recommends
+    `MULTI_AGENT`, there are independent parts for both sources and the message does not point at "that email". The new case `route-review-again` has
+    not been measured with the model.
+  - Without a topic, two emails were compared with the wrong event and a cancelled meeting was left out, because the Calendar Worker had used its 10
+    findings for the first two days. Code now drops a pair whose email names neither the event nor its day, the Calendar Worker may return 30
+    findings, and the report says when events are not listed.
+  - Accepted: with a topic, the report can still list other events of the same days or an email that only contains the word. "Today" in an older email
+    is not always turned into a date.
+- **After these fixes**: 963 backend tests passed.
+
+**Saved trace of one review** (the review without a topic, 9 days of emails and 5 days of events; no content):
+
+| Start | Step | Result |
+|---|---|---|
+| 0 s | `request-analysis`, then `review-scope` | `MULTI_AGENT`; both periods read from the request, no topic |
+| 3.9 s | Calendar Worker: 11/01 to 15/01, tool `calendar_list_events`, at most 3 steps, 20,000 tokens, 60 s | `COMPLETED` after 13.1 s: 29 events read, 29 findings, 7,043 tokens |
+| 3.9 s | Email Worker: 20/12 to 29/12, tools `gmail_search_messages` and `gmail_get_message`, at most 6 steps, 60,000 tokens, 60 s | `COMPLETED` after 15.6 s: 59 emails listed, 9 opened, 5 findings, 55,674 tokens |
+| 19.5 s | `review-pairs` | 3 differences (`STATE`, `PLACE`, `TIME`), each recorded as `LEFT_TO_USER` with its two source numbers |
+
+Two workers ran at the same time and never more. The interrupted review ended as `PARTIAL`: its Email Worker reached the token limit, and the report said so.

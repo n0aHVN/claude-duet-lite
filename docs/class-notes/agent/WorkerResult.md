@@ -46,7 +46,7 @@ counts: read 47, opened 6, accepted 4, refused { QUOTE_NOT_FOUND=1 }
 
 ## 6. Important Notes
 
-- Business rules: nothing found is `COMPLETED`. All findings refused is `FAILED` with `NO_EVIDENCE`. A limit without any finding is `FAILED`.
+- Business rules: `EVENTS_LEFT_OUT` is set in a review without a topic when an event that was read has no finding. Nothing found is `COMPLETED`. All findings refused is `FAILED` with `NO_EVIDENCE`. A limit without any finding is `FAILED`.
 - Design patterns: result object.
 - Things to be careful about: gaps are fixed words, not sentences, because the report is written in the language of the user.
 

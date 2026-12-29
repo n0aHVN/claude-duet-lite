@@ -245,7 +245,9 @@ compare.
 **Limits of a read**
 
 - With a topic: at most 20 emails, of which at most 10 are opened. Without a topic: FR-028. In both cases at most 50 events.
-- A worker returns at most 10 findings. When it had more, the report says so.
+- The Email Worker returns at most 10 findings, the Calendar Worker at most 30, because an event that is left out cannot be compared. When
+  a worker had more, or when events that were read are not listed in a review without a topic, the report says so.
+- An email and an event are compared only when the email names the event or its day. The app checks this, not the model.
 
 **Other**
 

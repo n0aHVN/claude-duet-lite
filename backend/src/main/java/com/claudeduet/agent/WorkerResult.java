@@ -47,7 +47,9 @@ public record WorkerResult(Status status, Reason reason, List<Checked> findings,
 			/** The worker wanted to open more emails than it may. No day. */
 			MORE_TO_OPEN,
 			/** It had more findings than it may return. No day. */
-			MORE_FINDINGS
+			MORE_FINDINGS,
+			/** Without a topic: events that were read, but have no finding. No day. */
+			EVENTS_LEFT_OUT
 
 		}
 

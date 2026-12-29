@@ -51,7 +51,7 @@ final class ReviewText {
 			String oneSided, String notCompared, String oneFailed, String unfinished, Map<About, String> about, String emailFrom,
 			String unknownSender, String unknownDate, String lastChange, String noChoice, String agree, String missing,
 			String didNotFinish, String moreEmails, String moreEvents, String emailsNotRead, String eventsNotRead,
-			String moreAboutTopic, String onlyPreviews, String moreFindings, String uncertainCount, String noTitle,
+			String moreAboutTopic, String onlyPreviews, String moreFindings, String eventsLeftOut, String uncertainCount, String noTitle,
 			String unknownTime, String allDay, String bothFailed, String tryAgain, Map<Reason, String> reasons) {
 	}
 
@@ -65,7 +65,8 @@ final class ReviewText {
 			"Emails and calendar agree", "Missing or uncertain", "%s did not finish: %s", "%s had more emails than were read",
 			"%s had more events than were read", "Emails of %s were not read", "Events of %s were not read",
 			"There are more emails about the topic than were read", "Some emails were seen only as a short preview",
-			"%s had more findings than fit here", "Findings marked as uncertain: %d", "(no title)", "time not known", "all day",
+			"%s had more findings than fit here", "Some events that were read are not listed here and were not compared",
+			"Findings marked as uncertain: %d", "(no title)", "time not known", "all day",
 			"I could not finish this review.", "Please try again.",
 			Map.of(Reason.OUT_OF_TIME, "it took too long", Reason.STEP_LIMIT, "it needed too many steps", Reason.TOKEN_LIMIT,
 					"there was too much to read", Reason.COST_LIMIT, "it became too expensive", Reason.RETRIEVAL_FAILED,
@@ -83,6 +84,7 @@ final class ReviewText {
 			"%s chưa làm xong: %s", "%s còn nhiều email hơn số đã đọc", "%s còn nhiều sự kiện hơn số đã đọc",
 			"Chưa đọc email ngày %s", "Chưa đọc sự kiện ngày %s", "Còn nhiều email về chủ đề này hơn số đã đọc",
 			"Một số email chỉ được xem qua phần đầu ngắn", "%s có nhiều thông tin hơn số hiện ở đây",
+			"Một số sự kiện đã đọc không được nêu ở đây và chưa được so sánh",
 			"Số thông tin chưa chắc chắn: %d", "(không có tiêu đề)", "không rõ giờ", "cả ngày",
 			"Tôi chưa làm xong được báo cáo này.", "Bạn hãy thử lại.",
 			Map.of(Reason.OUT_OF_TIME, "mất quá nhiều thời gian", Reason.STEP_LIMIT, "cần quá nhiều bước", Reason.TOKEN_LIMIT,
@@ -301,7 +303,7 @@ final class ReviewText {
 		ranges(result, Gap.Kind.MORE_THAT_DAY).ifPresent(days -> lines.add(more.formatted(days)));
 		ranges(result, Gap.Kind.DAY_NOT_READ).ifPresent(days -> lines.add(notRead.formatted(days)));
 		Map.of(Gap.Kind.MORE_ABOUT_TOPIC, words.moreAboutTopic(), Gap.Kind.MORE_TO_OPEN, words.onlyPreviews(),
-				Gap.Kind.MORE_FINDINGS, capital(words.moreFindings().formatted(helper)))
+				Gap.Kind.MORE_FINDINGS, capital(words.moreFindings().formatted(helper)), Gap.Kind.EVENTS_LEFT_OUT, words.eventsLeftOut())
 			.entrySet()
 			.stream()
 			.filter(entry -> result.gaps().stream().anyMatch(gap -> gap.kind() == entry.getKey()))

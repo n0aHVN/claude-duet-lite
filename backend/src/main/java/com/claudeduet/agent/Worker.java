@@ -311,12 +311,16 @@ public class Worker {
 		private WorkerResult checked(List<Finding> written, Reason limit) {
 			FindingCheck.Result result = FindingCheck.check(written, items, calendar ? "C" : "E");
 			List<Checked> accepted = result.accepted();
-			if (accepted.size() > WorkerBrief.MAX_FINDINGS) {
-				accepted = List.copyOf(accepted.subList(0, WorkerBrief.MAX_FINDINGS));
+			if (accepted.size() > brief.maxFindings()) {
+				accepted = List.copyOf(accepted.subList(0, brief.maxFindings()));
 				gaps.add(new Gap(Gap.Kind.MORE_FINDINGS, null));
 			}
 			if (accepted.isEmpty() && (limit != null || !written.isEmpty())) {
 				return end(Status.FAILED, (limit != null) ? limit : Reason.NO_EVIDENCE, accepted, result.refused());
+			}
+			if (calendar && brief.scope().topic() == null && accepted.stream().flatMap(one -> one.finding().sources().stream())
+				.distinct().count() < items.count(SourceType.CALENDAR)) {
+				gaps.add(new Gap(Gap.Kind.EVENTS_LEFT_OUT, null));
 			}
 			return end((limit != null) ? Status.LIMIT_REACHED : Status.COMPLETED, limit, accepted, result.refused());
 		}

@@ -219,7 +219,7 @@ Every end: [review contract](../specs/006-multi-agent/contracts/review.md).
 | `ReviewOrchestrator` (runs both, CDL-22; report, CDL-23) | none | one report, both sides of a disagreement, status |
 
 A worker gets a brief with seven parts: goal, scope, input, tools, output, budget and stop rule. It never sees the message of the user or
-the conversation. Code makes the first reads, the model may ask for more, then it writes at most 10 findings.
+the conversation. Code makes the first reads, the model may ask for more, then it writes at most 10 findings (30 for events).
 
 | Limit | Email Worker | Calendar Worker |
 |---|---|---|

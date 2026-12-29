@@ -459,7 +459,7 @@ class WorkerTests extends IntegrationTest {
 	@Test
 	void theCalendarBriefHasTheSamePartsAndStartsToday() {
 		assertThat(events("Alpha").describe()).contains("Goal: ", "Topic: \"Alpha\"", "Period: 2026-12-29 10:00 +07:00 to 2027-01-05 10:00 +07:00",
-				"Not part of it: ", "Input: ", "Tools: calendar_list_events\n", "Output: At most 10 findings",
+				"Not part of it: ", "Input: ", "Tools: calendar_list_events\n", "Output: At most 30 findings",
 				"Budget: at most 3 steps and 60 seconds", "Stop rule: ");
 		assertThat(events("Alpha").input()).extracting(WorkerBrief.FirstRead::day)
 			.containsExactlyElementsOf(IntStream.rangeClosed(0, 7).mapToObj(i -> LocalDate.of(2026, 12, 29).plusDays(i)).toList());
@@ -504,7 +504,21 @@ class WorkerTests extends IntegrationTest {
 		assertThat(result.counts().read()).isEqualTo(50);
 		assertThat(result.gaps()).startsWith(new Gap(Gap.Kind.MORE_THAT_DAY, LocalDate.of(2027, 1, 1)))
 			.contains(new Gap(Gap.Kind.DAY_NOT_READ, LocalDate.of(2027, 1, 2)), new Gap(Gap.Kind.DAY_NOT_READ, LocalDate.of(2027, 1, 5)))
-			.hasSize(5);
+			.endsWith(new Gap(Gap.Kind.EVENTS_LEFT_OUT, null))
+			.hasSize(6);
+	}
+
+	@Test
+	void namesEventsWithoutAFindingOnlyWhenThereIsNoTopic() {
+		addEvents(1, 12);
+		String[] all = IntStream.rangeClosed(1, 12).mapToObj(i -> event("S" + i)).toArray(String[]::new);
+		model.answer(findings(all), findings(event("S1")), findings(event("S1")));
+
+		WorkerResult complete = run(events(null));
+		assertThat(complete.findings()).as("more than the ten of the Email Worker").hasSize(12);
+		assertThat(complete.gaps()).isEmpty();
+		assertThat(run(events(null)).gaps()).containsExactly(new Gap(Gap.Kind.EVENTS_LEFT_OUT, null));
+		assertThat(run(events("Day")).gaps()).isEmpty();
 	}
 
 	@Test

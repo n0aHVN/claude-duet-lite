@@ -27,8 +27,11 @@ import tools.jackson.databind.json.JsonMapper;
 public record WorkerBrief(Caller worker, String goal, Scope scope, List<FirstRead> input, List<String> tools,
 		String output, Budget budget, String stopRule) {
 
-	/** Findings that one worker may return. */
-	public static final int MAX_FINDINGS = 10;
+	/** Findings that the Email Worker may return. */
+	static final int MAX_FINDINGS = 10;
+
+	/** More for events: one that is left out cannot be compared with the emails. */
+	static final int MAX_CALENDAR_FINDINGS = 30;
 
 	/** Emails about a topic. Without a topic there is a limit for each day instead. */
 	static final int MAX_EMAILS = 20;
@@ -111,8 +114,12 @@ public record WorkerBrief(Caller worker, String goal, Scope scope, List<FirstRea
 				(topic != null) ? "Find what the events of the period say about the topic. Leave out events about other things."
 						: "Find what matters most in the events of the period, about any topic.",
 				scope, dayByDay(scope, ToolDefinitions.CALENDAR_LIST, EVENTS_OF_A_DAY), List.of(ToolDefinitions.CALENDAR_LIST),
-				"At most " + MAX_FINDINGS + " findings, each about one event.", CALENDAR_BUDGET,
+				"At most " + MAX_CALENDAR_FINDINGS + " findings, each about one event.", CALENDAR_BUDGET,
 				"Stop as soon as the days with more events were read, or when a limit is reached.");
+	}
+
+	int maxFindings() {
+		return (worker == Caller.CALENDAR_WORKER) ? MAX_CALENDAR_FINDINGS : MAX_FINDINGS;
 	}
 
 	/** Whether the first reads show everything of the period, not only what fits the topic. */

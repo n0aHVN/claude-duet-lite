@@ -228,11 +228,11 @@ Depends on: CDL-21.
 
 ### CDL-23 US-07 Multi-agent review
 Depends on: CDL-21, CDL-22. Orchestrator, shared budget, reconciliation.
-- [ ] Disagreements are surfaced
-- [ ] One failed worker gives a partial result
-- [ ] A conflict between email and calendar shows both statements with their sources and dates, leaves the choice to the user, and is recorded (G5.3)
-- [ ] The partial result names the worker that failed (G6.4)
-- [ ] A saved orchestrator trace shows how the work was divided, with short worker summaries and capped concurrency (G6.1, G6.5)
+- [x] Disagreements are surfaced
+- [x] One failed worker gives a partial result
+- [x] A conflict between email and calendar shows both statements with their sources and dates, leaves the choice to the user, and is recorded (G5.3)
+- [x] The partial result names the worker that failed (G6.4)
+- [x] A saved orchestrator trace shows how the work was divided, with short worker summaries and capped concurrency (G6.1, G6.5)
 
 ### CDL-24 US-04 Draft a reply with approval
 Depends on: CDL-17, CDL-31.

@@ -100,7 +100,7 @@ No setup: no dependency, no migration. ADR 0012 with the prediction was written 
 
 - [X] T032 [P] Update the module, class and target architecture diagrams and add `docs/diagrams/duetmini-sequence-review.html` with its JSON; update `docs/03-architecture.md`, `docs/project-summary.md` and `README.md`
 - [X] T033 Compare the list of classes with `docs/class-notes`, run all backend and frontend checks, scan for private data
-- [ ] T034 Hand test by [quickstart.md](quickstart.md) with the owner's account; then tick CDL-23 in `docs/backlog.md`
+- [X] T034 Hand test by [quickstart.md](quickstart.md) with the owner's account; then tick CDL-23 in `docs/backlog.md`
 
 ---
 

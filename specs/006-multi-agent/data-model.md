@@ -10,7 +10,7 @@ No migration. The types below are Java records; saved are only rows in tables th
 | `scope` | Topic (1 to 60 characters, or none), period `from`–`to`, language; what is out of scope |
 | `input` | The first reads: tool and arguments |
 | `tools` | Names, from the tool policy |
-| `output` | Name of the prompt with the schema, at most 10 findings |
+| `output` | Name of the prompt with the schema, at most 10 findings, 30 for events |
 | `budget` | Steps, tokens, cost, seconds |
 | `stopRule` | Done when the findings are written, or when the first limit is reached |
 
@@ -37,15 +37,15 @@ A checked finding gets the label `E1`, `E2` … or `C1`, `C2` … and keeps the 
 |---|---|
 | `status` | `COMPLETED`, `LIMIT_REACHED` (with findings), `FAILED` |
 | `reason` | Null when completed. `OUT_OF_TIME`, `STEP_LIMIT`, `TOKEN_LIMIT`, `COST_LIMIT`, `RETRIEVAL_FAILED`, `MODEL_FAILED`, `INVALID_OUTPUT`, `NO_EVIDENCE` |
-| `findings` | Checked ones only, at most 10 |
-| `gaps` | Written by code: days with more items, days not read, limit of opened emails, more than 10 findings |
+| `findings` | Checked ones only, at most 10, 30 for events |
+| `gaps` | Written by code: days with more items, days not read, limit of opened emails, more findings than allowed, events left out |
 | `counts` | Read, opened, accepted, refused by reason, steps, tokens, cost |
 | `items` | What the worker read, so that code can write the sources |
 
 A worker without findings that read something is `COMPLETED`: nothing was found.
 
 ## Pair
-`email` (label E), `event` (label C), `relation` (`AGREE`, `DISAGREE`), `about` (`TIME`, `PLACE`, `STATE`). Unique for each email, event and thing (`about`), at most 10.
+`email` (label E), `event` (label C), `relation` (`AGREE`, `DISAGREE`), `about` (`TIME`, `PLACE`, `STATE`). Unique for each email, event and thing (`about`), at most 10. Code drops a pair whose email names neither the event nor its day.
 
 ## Rows in `span`
 | `type` | `name` | `outcome` | Numbers and fixed words in `sanitized_args` |
