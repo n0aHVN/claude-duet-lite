@@ -6,22 +6,25 @@
 
 ## 1. Purpose
 
-- Exists to: let the Email Worker and the Calendar Worker do their tasks at the same time.
+- Exists to: do a whole review, from the request to the report, with an Email Worker and a Calendar Worker that work at the same time.
 - Solves: one slow or failed worker must not hold up or spoil the result of the other one.
 
 ## 2. Responsibilities
 
-1. Give each worker its share of the budget and start both.
-2. Wait for each one no longer than its brief allows.
-3. Close the share of a late worker, so that its answer is ignored and not saved.
-4. Pass on what ends the whole run, such as an app that is stopping.
-
-The scope of a review, the comparison and the report come with CDL-23.
+1. Get topic and days from `ScopeReader`; without them the run ends as `STAGE_FAILED`.
+2. Give each worker its share of the budget and start both.
+3. Wait for each one no longer than its brief allows.
+4. Close the share of a late worker, so that its answer is ignored and not saved.
+5. Let `FindingPairs` compare the findings, only when both workers finished and found something.
+6. Choose status and reason, and return the report with its sources and proven words.
+7. Pass on what ends the whole run, such as an app that is stopping.
 
 ## 3. Key Methods
 
 | Method | What it does |
 |---|---|
+| `run()` | The whole review |
+| `outcome()` | Status and reason, the worst one first |
 | `runWorkers()` | Runs both briefs and returns both results |
 | `await()` | One result, or `OUT_OF_TIME` when the worker is late |
 
@@ -37,19 +40,20 @@ result emails FAILED, events COMPLETED
 
 ## 4. Dependencies
 
-- Uses: `Worker`, `WorkerBrief`, `RunBudget`.
-- Called by: tests; `RunService` from CDL-23.
+- Uses: `ScopeReader`, `Worker`, `WorkerBrief`, `FindingPairs`, `ReviewText`, `AuditTrail`, `RunBudget`.
+- Called by: `RunService`.
 - Collaborates with: `WorkerResult`.
 
 ## 5. Position in Workflow
 
-- Called when: a review has its two briefs.
-- Gets data from: the briefs and the budget of the run.
-- Gives data to: the report (CDL-23).
+- Called when: `PolicyEngine` selected `MULTI_AGENT`.
+- Gets data from: the run, the earlier exchanges and the budget.
+- Gives data to: `RunService`, as an `Outcome`.
 
 ## 6. Important Notes
 
 - Business rules: exactly two workers, one level deep. It is code, so no model decides who works or how long.
+- Reasons, in this order: `WORKER_FAILED`, `WORKER_LIMIT`, `NOT_COMPARED`, `NOT_FOUND`, `ANSWERED`. Only the last two are `COMPLETED`.
 - Design patterns: orchestrator with fixed workers, fan-out and fan-in.
 - Things to be careful about: a worker that is late may finish in the same moment. Whoever closes the share first decides which result counts.
 

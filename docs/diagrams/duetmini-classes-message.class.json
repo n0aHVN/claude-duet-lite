@@ -9,7 +9,7 @@
     "feedback_links": false,
     "repository": {
       "url": "https://github.com/n0aHVN/claude-duet-lite",
-      "revision": "3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1"
+      "revision": "8d63b62637594d4011b43893792126f2afaf58a4"
     }
   },
   "layout": {
@@ -239,6 +239,26 @@
           "line": 69
         }
       ]
+    },
+    {
+      "id": "review",
+      "label": "ReviewOrchestrator",
+      "kind": "class",
+      "sublabel": "Two workers, one report",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "run, earlier, budget",
+          "returns": "Outcome",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/orchestrator/ReviewOrchestrator.java",
+          "line": 20
+        }
+      ]
     }
   ],
   "relationships": [
@@ -307,6 +327,13 @@
       "to": "brief",
       "kind": "association",
       "label": "known task"
+    },
+    {
+      "id": "run-review",
+      "from": "run",
+      "to": "review",
+      "kind": "association",
+      "label": "two parts"
     }
   ],
   "cards": [

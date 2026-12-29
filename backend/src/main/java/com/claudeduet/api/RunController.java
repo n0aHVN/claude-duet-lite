@@ -12,6 +12,7 @@ import com.claudeduet.conversation.ResumeService;
 import com.claudeduet.persistence.RouteDecision;
 import com.claudeduet.persistence.RoutePattern;
 import com.claudeduet.persistence.Run;
+import com.claudeduet.persistence.SpanRepository;
 import com.claudeduet.routing.RunActiveException;
 import com.claudeduet.routing.RunService;
 import com.claudeduet.security.SessionUser;
@@ -46,9 +47,9 @@ class RunController {
 			Double confidence, String reason) {
 	}
 
-	/** {@code route} is null when the model failed before a pattern was selected. */
+	/** {@code route} is null when the model failed before a pattern was selected. {@code workers} is empty except for a review. */
 	record RunResponse(UUID id, UUID conversationId, Run.Status status, String stopReason, String reply, RouteResponse route,
-			List<SourceResponse> sources) {
+			List<SourceResponse> sources, List<WorkerResponse> workers) {
 	}
 
 	record ErrorResponse(String code) {
@@ -58,11 +59,15 @@ class RunController {
 
 	private final ResumeService resume;
 
+	private final SpanRepository spans;
+
 	private final ZoneId zone;
 
-	RunController(ConversationService conversations, ResumeService resume, @Value("${app.time-zone}") String zone) {
+	RunController(ConversationService conversations, ResumeService resume, SpanRepository spans,
+			@Value("${app.time-zone}") String zone) {
 		this.conversations = conversations;
 		this.resume = resume;
+		this.spans = spans;
 		this.zone = UserClock.of(zone).getZone();
 	}
 
@@ -82,7 +87,8 @@ class RunController {
 	private RunResponse response(RunService.Result result) {
 		Run run = result.run();
 		return new RunResponse(run.getId(), run.getConversationId(), run.getStatus(), run.getStopReason(),
-				run.getReply(), route(result.route()), SourceResponse.of(run, result.sources(), zone));
+				run.getReply(), route(result.route()), SourceResponse.of(run, result.sources(), zone),
+				WorkerResponse.of(spans, List.of(run.getId())).getOrDefault(run.getId(), List.of()));
 	}
 
 	private static RouteResponse route(RouteDecision route) {

@@ -35,6 +35,7 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Proposed event (idea, CDL-51) | A message with the exact event, the events that overlap and the source email; buttons Create and Skip |
 | Progress | Polls the run about once a second; streaming only if time allows |
 | Sources (CDL-18, built) | A numbered list below the reply. A click shows exactly the passage behind the answer and a link to Gmail, or says that the email is gone. Text only |
+| Helpers of a review (CDL-23, built) | One short line for each helper below the path: what it read, how many findings, how long, or why it did not finish. Also after a reload |
 | Approval card | Inline: draft or event preview, expiry, **Approve** / **Deny**. An event prepared from an email shows its source and marks a default end time |
 | Run details | Recommended and selected pattern, reason, tool calls, stop reason, cost |
 | Memory page | Remembered senders with source and date; edit and delete (CDL-37) |

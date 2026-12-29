@@ -14,6 +14,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class RunBudgets {
 
+	/** Two shares of 60,000 and 20,000 tokens, and the rest for the scope and the comparison. */
+	private static final int REVIEW_TOKENS = 90_000;
+
+	/** 60 seconds for the workers and enough for the calls before and after them. */
+	private static final Duration REVIEW_TIME = Duration.ofSeconds(125);
+
 	private final int callRetries;
 
 	private final int runRetries;
@@ -58,6 +64,11 @@ public class RunBudgets {
 	/** For a run that can be continued. {@code runStart} is when it began for the first time. */
 	public RunBudget start(SavedCalls saved, Instant runStart) {
 		return new RunBudget(callRetries, runRetries, retryDelay, limit, limits, Clock.systemUTC(), saved, runStart);
+	}
+
+	/** Whether a review can still be done with what a run would have left under the limits of a review. */
+	public boolean hasRoomForReview(RunBudget budget) {
+		return reviewLimits.tokens() - budget.used().tokens() >= REVIEW_TOKENS && budget.hasTimeFor(REVIEW_TIME);
 	}
 
 	/** Gives a run the limits of a review with two workers. Only code that has selected a review may call it. */

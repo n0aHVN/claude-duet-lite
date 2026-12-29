@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["language", "topic", "emails_from", "emails_to", "events_from", "events_to"],
+  "properties": {
+    "language": { "type": "string", "enum": ["vi", "en"] },
+    "topic": { "type": "string", "description": "One to three words, or none" },
+    "emails_from": { "type": "string", "description": "First day such as 2026-12-24, or none" },
+    "emails_to": { "type": "string", "description": "Last day such as 2026-12-24, or none" },
+    "events_from": { "type": "string", "description": "First day such as 2026-12-24, or none" },
+    "events_to": { "type": "string", "description": "Last day such as 2026-12-24, or none" }
+  }
+}

@@ -23,10 +23,12 @@
 | Method | What it does |
 |---|---|
 | `add()` | Takes over the result of a read and returns it for the model, with labels |
+| `news()` | How many reads so far showed something new |
 | `emailId()` | The ID of an email by its label, or empty |
 | `isOpened()` | Whether an answer with this email needs a quote |
 | `find()` | Where the copied words are in the opened email, or empty |
 | `evidence()` | The rows to save for them, or one row at a chosen position |
+| `details()`, `detail()` | All details of one item without its text, or one of them |
 | `view()` | All items with the beginning of each opened email |
 
 ### Example
@@ -43,7 +45,7 @@ find("S2", "account name is lan_92") → start 5, length 22, after S2 was opened
 ## 4. Dependencies
 
 - Uses: `FoundEntries`, `KnownItem`, `Passages`.
-- Called by: `AgentLoop`, `Worker`, `FindingCheck`.
+- Called by: `AgentLoop`, `Worker`, `FindingCheck`, `FindingPairs`, `ReviewText`.
 - Collaborates with: `Evidence`.
 
 ## 5. Position in Workflow

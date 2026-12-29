@@ -22,7 +22,7 @@
 |---|---|
 | `run()` | Carries out the brief and always returns a `WorkerResult` |
 | `firstReads()` | Two reads at once, until the list is long enough or time is short |
-| `readMore()` | The loop: the model asks, code checks and reads |
+| `readMore()` | The loop: the model asks, code checks and reads. Two steps in a row without anything new end it |
 | `check()` | Refuses a read that is not allowed, repeated or outside the limits |
 | `late()` | The recorded result of a worker that nobody waits for any more |
 

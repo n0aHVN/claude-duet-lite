@@ -21,6 +21,7 @@
 |---|---|
 | `start()` | A new budget for one run |
 | `defaults()` | A new budget with the default limits, without Spring |
+| `hasRoomForReview()` | Whether 90,000 tokens and 125 seconds would be left for a review |
 | `allowReview()` | Gives a run the 100,000 tokens of a review |
 
 ### Example

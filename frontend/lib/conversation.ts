@@ -8,6 +8,16 @@ export type Route = { selectedPattern: string; workflow: string | null; reason: 
 /** An email or event below a reply. The backend writes the line. */
 export type Source = { position: number; type: string; line: string };
 
+/** What one helper of a review did, counted by the backend. {@code read} are emails or events. */
+export type Worker = {
+  name: string;
+  status: string;
+  reason: string | null;
+  read: number;
+  findings: number;
+  seconds: number;
+};
+
 /** The part of the backend's answer that the page shows. */
 export type RunReply = {
   /** The run, which is needed to open one of its sources. */
@@ -19,6 +29,8 @@ export type RunReply = {
   /** Null when the model failed before a path was selected. */
   route: Route | null;
   sources: Source[];
+  /** Empty except for a review. */
+  workers: Worker[];
 };
 
 /** A message of a loaded conversation. Without a reply, {@code reply} and {@code status} are null. */
@@ -30,6 +42,7 @@ export type SavedMessage = {
   stopReason: string | null;
   route: Route | null;
   sources: Source[];
+  workers: Worker[];
   /** The app was stopped while it worked on this message, and the user can let it go on. */
   canContinue: boolean;
 };
@@ -64,6 +77,8 @@ export type Message =
       reason: string | null;
       runId: string;
       sources: Source[];
+      /** One line for each helper of a review. */
+      helpers: string[];
     }
   /** The app may still be working on the message above. {@code runId} is null until the app says that it has the message. */
   | { kind: "waiting"; text: string; runId: string | null }
@@ -226,7 +241,7 @@ function afterLoading(state: Conversation, saved: SavedConversation | null): Con
 }
 
 function savedReply(
-  { runId, reply, status, stopReason, route, sources, canContinue }: SavedMessage,
+  { runId, reply, status, stopReason, route, sources, workers, canContinue }: SavedMessage,
   last: boolean,
 ): Message {
   if (status === null && canContinue) {
@@ -243,9 +258,10 @@ function savedReply(
       reason: null,
       runId,
       sources: [],
+      helpers: [],
     };
   }
-  return replyMessage({ id: runId, status, stopReason, reply: reply ?? "", route, sources });
+  return replyMessage({ id: runId, status, stopReason, reply: reply ?? "", route, sources, workers });
 }
 
 function replyMessage(run: Omit<RunReply, "conversationId">): Message {
@@ -257,8 +273,31 @@ function replyMessage(run: Omit<RunReply, "conversationId">): Message {
     reason: run.route && run.route.reason,
     runId: run.id,
     sources: run.sources,
+    helpers: run.workers.map(workerText),
   };
 }
+
+/** Such as "Email helper: 12 emails read, 4 findings, 9 s". */
+export function workerText({ name, status, reason, read, findings, seconds }: Worker): string {
+  const email = name === "EMAIL";
+  const helper = email ? "Email helper" : "Calendar helper";
+  const why = reason === null ? "" : `, ${WORKER_REASONS[reason] ?? "for an unknown reason"}`;
+  if (status === "FAILED") return `${helper}: failed${why}`;
+  const counted = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+  const done = `${helper}: ${counted(read, email ? "email" : "event")} read, ${counted(findings, "finding")}, ${seconds} s`;
+  return status === "LIMIT_REACHED" ? `${done}, did not finish${why}` : done;
+}
+
+const WORKER_REASONS: Record<string, string> = {
+  OUT_OF_TIME: "it took too long",
+  STEP_LIMIT: "it needed too many steps",
+  TOKEN_LIMIT: "there was too much to read",
+  COST_LIMIT: "it became too expensive",
+  RETRIEVAL_FAILED: "it could not read its source",
+  MODEL_FAILED: "the AI model gave no answer",
+  INVALID_OUTPUT: "its answer had a wrong form",
+  NO_EVIDENCE: "none of its findings could be proven",
+};
 
 export function replyLabel(status: string, stopReason: string | null): { label: string; tone: Tone } {
   switch (stopReason) {
@@ -286,6 +325,14 @@ export function replyLabel(status: string, stopReason: string | null): { label: 
       return { label: "Declined", tone: "notice" };
     case "STAGE_FAILED":
       return { label: "One step failed", tone: "error" };
+    case "WORKER_FAILED":
+      return status === "FAILED"
+        ? { label: "Both helpers failed", tone: "error" }
+        : { label: "One helper failed", tone: "notice" };
+    case "WORKER_LIMIT":
+      return { label: "A helper did not finish", tone: "notice" };
+    case "NOT_COMPARED":
+      return { label: "Not compared", tone: "notice" };
     case "INTERRUPTED":
       return { label: "Interrupted", tone: "notice" };
     case "CANNOT_CONTINUE":

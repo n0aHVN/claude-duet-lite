@@ -40,6 +40,8 @@ Cùng là đề xuất `DIRECT_TOOL` của model, nhưng code chọn khác nhau 
 | `NOT_SUPPORTED` | `DENY` | The app never does what is asked for |
 | `known_workflow` là `daily-brief` | `WORKFLOW` | The registered workflow daily-brief does this |
 | 2 nguồn, không có subtask độc lập | `SINGLE_AGENT` | No workflow does this and one read is not enough |
+| 2 subtask độc lập, một cho email và một cho lịch | `MULTI_AGENT` | 2 independent subtasks, with workers and budget available |
+| 2 subtask độc lập nhưng đều về email | `SINGLE_AGENT` | …; not multi-agent, because all parts are about one source |
 | `requires_dynamic_execution` là `true` | `SINGLE_AGENT` | The next step depends on what is found |
 
 Khi tin nhắn nói tới một email đã biết:
@@ -72,11 +74,11 @@ Khi tin nhắn nói tới một email đã biết:
   4. Trỏ chung chung mà nhiều mục khớp → `CLARIFY`
   5. Nói tới mục đã biết, không hỏi về hiện tại → `ANSWER_FROM_CONTEXT` nếu mọi chi tiết đã lưu, không thì `SINGLE_AGENT`
   6. Có workflow đã đăng ký → `WORKFLOW`
-  7. Từ 2 subtask độc lập, đủ worker và ngân sách → `MULTI_AGENT`
+  7. Từ 2 subtask độc lập thuộc hai nguồn khác nhau, đủ worker và ngân sách → `MULTI_AGENT`
   8. Một lần đọc một nguồn → `DIRECT_TOOL`
   9. Còn lại → `SINGLE_AGENT`
 - Design patterns: rule engine đơn giản; hàm `select` không có tác dụng phụ nên dễ test.
-- Things to be careful about: thứ tự luật là một phần của an toàn. Phép so sánh viết `!(confidence >= 0.7)` để `NaN` cũng bị coi là nghi ngờ. `Resources` do code điền, không lấy từ yêu cầu hay model; hiện luôn là `NO_WORKERS`.
+- Things to be careful about: luật 5 đứng trước luật 7, nên yêu cầu so sánh lần hai trong cùng cuộc trò chuyện có thể vào `SINGLE_AGENT` thay vì `MULTI_AGENT` (điểm yếu đã biết, sửa sau; xem mục CDL-23 trong [kế hoạch test](../../08-test-and-evaluation-plan.md)). Thứ tự luật là một phần của an toàn. Phép so sánh viết `!(confidence >= 0.7)` để `NaN` cũng bị coi là nghi ngờ. `Resources` do code điền, không lấy từ yêu cầu hay model: có worker cho Gmail và Calendar, và ngân sách do `RunBudgets.hasRoomForReview()` tính.
 
 ## 7. My Understanding
 

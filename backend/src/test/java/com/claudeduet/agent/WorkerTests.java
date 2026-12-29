@@ -255,6 +255,21 @@ class WorkerTests extends IntegrationTest {
 	}
 
 	@Test
+	void searchesWithoutAnythingNewEndTheReading() {
+		alphaMoves();
+		model.askFor("gmail_get_message {\"message_id\":\"S1\"}");
+		model.askFor("gmail_search_messages {\"keywords\":\"Alpha\",\"mailbox\":\"all\"}");
+		model.askFor("gmail_search_messages {\"keywords\":\"Alpha\",\"max_results\":5}");
+		model.answer(findings(finding("S1", "moves to 15:00")));
+
+		WorkerResult result = run(about("Alpha"));
+
+		assertThat(result.status()).isEqualTo(Status.COMPLETED);
+		assertThat(result.findings()).hasSize(1);
+		assertThat(refusals()).isEmpty();
+	}
+
+	@Test
 	void theCalendarIsRefused() {
 		alphaMoves();
 		model.askFor("calendar_list_events {\"from\":\"2026-12-22T10:00:00+07:00\"}", "gmail_send_message {}");

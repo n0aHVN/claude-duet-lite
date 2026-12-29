@@ -29,6 +29,15 @@ public record Outcome(Status status, String stopReason, String reply, List<Evide
 	/** A source could not be read, or the results hold only a part of the answer. */
 	public static final String SOURCE_MISSING = "SOURCE_MISSING";
 
+	/** A review: one worker failed, or both. */
+	public static final String WORKER_FAILED = "WORKER_FAILED";
+
+	/** A review: a worker reached a limit, but has findings. */
+	public static final String WORKER_LIMIT = "WORKER_LIMIT";
+
+	/** A review: both workers are done, but their findings could not be compared. */
+	public static final String NOT_COMPARED = "NOT_COMPARED";
+
 	/** Nothing was found, but only the beginning of a long email was read. */
 	public static final String SOURCE_CUT = "SOURCE_CUT";
 

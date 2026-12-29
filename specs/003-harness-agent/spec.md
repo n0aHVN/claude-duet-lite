@@ -272,7 +272,8 @@ It is answered without reading Gmail.
   budget of [spec 012](../012-reliable-model-calls/spec.md). Every part of the run MUST use this budget, and the model
   MUST NOT be able to raise it.
 - **FR-010**: The limits MUST be settings. Defaults: 20 steps of the model, 140 seconds, 50,000 tokens, 0.02 US dollars,
-  2 parallel branches and 5 reads in one step. The run stops at the limit that is reached first.
+  2 parallel branches and 5 reads in one step. A review by two workers may use 100,000 tokens
+  ([spec 006](../006-multi-agent/spec.md)). The run stops at the limit that is reached first.
 - **FR-011**: A step MUST start only if it can end within the time limit.
 - **FR-012**: The run MUST stop when the same read with the same values is asked for a third time, or in the pattern
   A, B, A, and the results brought nothing new.

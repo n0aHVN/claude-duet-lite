@@ -15,6 +15,7 @@
 2. Replace private values by their length.
 3. Save one `AGENT` span at the end of an agent, with the reason and what it used.
 4. Save one `WORKER` span for each worker, with its task and result in numbers.
+5. Save one `REVIEW` span for each disagreement that a report shows.
 
 ## 3. Key Methods
 
@@ -24,6 +25,7 @@
 | `exit()` | Saves how an agent ended: reason, steps, tokens, cost |
 | `plan()`, `compaction()`, `resumed()` | Save the states of a plan, the size before and after shortening, and that a run was continued |
 | `worker()` | Saves how a worker ended: period, limits, items read, findings accepted and refused |
+| `disagreement()` | Saves what a report showed as different: time, place or state, and two source numbers |
 | `stage()` | Saves one stage of a workflow: result and counts, never content |
 | `sanitize()` | Keeps dates, limits and flags; hides everything else |
 
@@ -41,7 +43,7 @@ The sender is private, so only its length is saved. `note` is no argument of the
 ## 4. Dependencies
 
 - Uses: `SpanRepository`.
-- Called by: `ToolExecutor`, `AgentLoop`, `Worker`.
+- Called by: `ToolExecutor`, `AgentLoop`, `Worker`, `ReviewOrchestrator`.
 - Collaborates with: `ModelCallRecorder`, which does the same for model calls.
 
 ## 5. Position in Workflow

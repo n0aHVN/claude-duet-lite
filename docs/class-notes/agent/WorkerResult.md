@@ -36,7 +36,7 @@ counts: read 47, opened 6, accepted 4, refused { QUOTE_NOT_FOUND=1 }
 
 - Uses: `Finding`, `ReadItems`.
 - Called by: `Worker`.
-- Collaborates with: `ReviewOrchestrator` (CDL-22).
+- Collaborates with: `ReviewOrchestrator`.
 
 ## 5. Position in Workflow
 

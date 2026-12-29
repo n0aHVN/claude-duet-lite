@@ -66,6 +66,8 @@ public class Worker {
 
 	private static final String LIMIT = "LIMIT";
 
+	private static final String REPEATED = "REPEATED";
+
 	private static final String MAX_RESULTS = "max_results";
 
 	/** The most items that one call of a tool gives. */
@@ -126,7 +128,7 @@ public class Worker {
 			AuditTrail audit, @Value("${app.mcp.timeout}") Duration longestRead,
 			@Value("${app.agent.max-reads-per-step}") int readsPerStep,
 			@Value("${app.agent.max-output-tokens}") int maxOutputTokens, @Value("${app.time-zone}") String zone) {
-		PromptTemplate prompt = PromptTemplate.load("worker-findings", "v1");
+		PromptTemplate prompt = PromptTemplate.load("worker-findings", "v2");
 		this.model = model;
 		this.findings = new CheckedCall<>(model, prompt, new OutputValidator<>(prompt.schema(), Findings.class));
 		this.agentTools = agentTools;
@@ -193,6 +195,10 @@ public class Worker {
 			return tool.equals(ToolDefinitions.GMAIL_GET);
 		}
 
+		private boolean isRepeated() {
+			return refused != null && REPEATED.equals(refused.errorCode());
+		}
+
 	}
 
 	/** One brief, with everything that was read for it. */
@@ -216,6 +222,9 @@ public class Worker {
 		private final Set<String> asked = new HashSet<>();
 
 		private int repeated;
+
+		/** Steps in a row whose reads worked or were repeated, but showed nothing that was not known. */
+		private int withoutNews;
 
 		private final boolean calendar;
 
@@ -381,8 +390,11 @@ public class Worker {
 				for (ToolCall call : reply.toolCalls()) {
 					wanted.add(check(call, wanted));
 				}
-				carryOut(wanted, share.used().steps());
-				if (repeated >= 2) {
+				int before = items.news();
+				boolean usable = carryOut(wanted, share.used().steps()) || wanted.stream().allMatch(Read::isRepeated);
+				withoutNews = (items.news() > before) ? 0 : usable ? withoutNews + 1 : withoutNews;
+				// Other words for the same search cost steps and bring nothing
+				if (repeated >= 2 || withoutNews >= 2) {
 					return null;
 				}
 			}
@@ -426,7 +438,7 @@ public class Worker {
 			}
 			if (asked.contains(key(call.name(), arguments))) {
 				repeated++;
-				return refused(call, arguments, "REPEATED", "You already asked for this");
+				return refused(call, arguments, REPEATED, "You already asked for this");
 			}
 			if (call.name().equals(ToolDefinitions.GMAIL_GET)) {
 				long opened = items.openedEmails() + before.stream().filter(read -> read.opensEmail() && read.refused() == null).count();

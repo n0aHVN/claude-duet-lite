@@ -14,7 +14,7 @@
 1. Lấy sự kiện trong một `CalendarRange`, sớm nhất trước.
 2. Đọc nhiều trang khi cần, tối đa 5 trang.
 3. Bỏ sự kiện đã hủy.
-4. Đổi sự kiện thành `EvidenceRecord`, gồm giờ, múi giờ và người tham dự.
+4. Đổi sự kiện thành `EvidenceRecord`, gồm giờ, múi giờ, địa điểm và người tham dự.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -36,13 +36,14 @@ Metadata của một sự kiện:
   "end": "2026-12-28T11:30:00+07:00",
   "time_zone": "Asia/Ho_Chi_Minh",
   "all_day": false,
+  "location": "Room 5",
   "updated": "2026-12-27T02:00:00Z",
   "attendees": ["Lan Tran <lan@example.com>"],
   "attendee_count": 1
 }
 ```
 
-Sự kiện không có mô tả thì `"missing_fields": ["excerpt"]`.
+Sự kiện không có địa điểm thì không có `location`. Sự kiện không có mô tả thì `"missing_fields": ["excerpt"]`.
 
 ## 4. Dependencies (Phụ thuộc)
 

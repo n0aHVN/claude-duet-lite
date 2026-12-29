@@ -21,6 +21,7 @@ import com.claudeduet.llm.RunBudgets;
 import com.claudeduet.mcp.AppStoppingException;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
+import com.claudeduet.orchestrator.ReviewOrchestrator;
 import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.EvidencePassageRepository;
 import com.claudeduet.persistence.EvidenceRepository;
@@ -48,9 +49,10 @@ public class RunService {
 
 	static final String DECLINED = "DECLINED";
 
-	static final String PATTERN_NOT_AVAILABLE = "PATTERN_NOT_AVAILABLE";
-
 	static final String MODEL_FAILED = "MODEL_FAILED";
+
+	/** One worker for each of these sources. */
+	private static final Set<Capability> WORKERS = Set.of(Capability.GMAIL, Capability.CALENDAR);
 
 	/** The reply is a question, so the next message can be the answer to it. */
 	public static final Set<String> QUESTIONS = Set.of(CLARIFICATION_ASKED, Outcome.HANDED_OVER);
@@ -77,6 +79,8 @@ public class RunService {
 
 	private final BriefWorkflow brief;
 
+	private final ReviewOrchestrator review;
+
 	private final ModelCallRecorder recorder;
 
 	private final RunBudgets budgets;
@@ -100,7 +104,8 @@ public class RunService {
 	private final TransactionTemplate transaction;
 
 	public RunService(RequestAnalyzer analyzer, PolicyEngine policy, ContextAnswer contextAnswer, DirectLookup lookup,
-			AgentLoop agent, WorkflowRegistry workflows, BriefWorkflow brief, ModelCallRecorder recorder, RunBudgets budgets, RunRepository runs, RouteDecisionRepository routes,
+			AgentLoop agent, WorkflowRegistry workflows, BriefWorkflow brief, ReviewOrchestrator review,
+			ModelCallRecorder recorder, RunBudgets budgets, RunRepository runs, RouteDecisionRepository routes,
 			EvidenceRepository evidence, EvidencePassageRepository passages, RunStepRepository steps,
 			ProgressFile progress, ActiveRuns active, AuditTrail audit, TransactionTemplate transaction) {
 		this.analyzer = analyzer;
@@ -110,6 +115,7 @@ public class RunService {
 		this.agent = agent;
 		this.workflows = workflows;
 		this.brief = brief;
+		this.review = review;
 		this.recorder = recorder;
 		this.budgets = budgets;
 		this.runs = runs;
@@ -160,8 +166,7 @@ public class RunService {
 			// Null when both answers were invalid; the policy engine then asks the user.
 			RequestAnalysis analysis = analyzer.analyze(request, context, recorder.forRun(run.getId()), budget).value();
 			List<KnownItem> named = (analysis != null) ? analysis.named(context) : List.of();
-			// No workers exist before CDL-21 and CDL-22.
-			route = policy.select(analysis, named, Resources.NO_WORKERS);
+			route = policy.select(analysis, named, new Resources(WORKERS, budgets.hasRoomForReview(budget)));
 			// A new subject must not be mixed up with the one before it.
 			ConversationContext before = (analysis == null || analysis.relation() == Relation.NEW) ? ConversationContext.NEW
 					: context;
@@ -183,6 +188,9 @@ public class RunService {
 				outcome = brief.run(run, new BriefWorkflow.Task(workflow.name(), workflow.skill(),
 						workflow.capabilities().contains(Capability.CALENDAR)), budget);
 			}
+			else if (route.selected() == RoutePattern.MULTI_AGENT) {
+				outcome = review.run(run, earlier, budget);
+			}
 			if (route.selected() == RoutePattern.SINGLE_AGENT) {
 				outcome = agent.run(run.getId(), request, before, named, budget);
 			}
@@ -203,13 +211,10 @@ public class RunService {
 			throw ex;
 		}
 		return end(run, route, switch (route.selected()) {
-			case ANSWER_FROM_CONTEXT, DIRECT_TOOL, SINGLE_AGENT, WORKFLOW -> outcome;
+			case ANSWER_FROM_CONTEXT, DIRECT_TOOL, SINGLE_AGENT, WORKFLOW, MULTI_AGENT -> outcome;
 			case CLARIFY -> new Outcome(Status.COMPLETED, CLARIFICATION_ASKED, route.question());
 			case DENY -> new Outcome(Status.COMPLETED, DECLINED,
 					"I cannot do that. I never send or delete emails, change or delete events, or invite people.");
-			// CDL-21 replaces this.
-			case MULTI_AGENT -> new Outcome(Status.FAILED, PATTERN_NOT_AVAILABLE,
-					"I understood the request, but this kind of task is not available yet.");
 		});
 	}
 

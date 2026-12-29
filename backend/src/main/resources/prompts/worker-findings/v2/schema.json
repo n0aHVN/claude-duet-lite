@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["quotes", "statement", "source_labels", "uncertain"],
+        "properties": {
+          "quotes": {
+            "type": "array",
+            "description": "Words copied from opened emails that prove the finding",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source_label", "quote"],
+              "properties": {
+                "source_label": { "type": "string" },
+                "quote": { "type": "string", "description": "At most 30 words in a row, copied exactly" }
+              }
+            }
+          },
+          "statement": { "type": "string", "description": "One sentence of at most 300 characters" },
+          "source_labels": { "type": "array", "items": { "type": "string" } },
+          "uncertain": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

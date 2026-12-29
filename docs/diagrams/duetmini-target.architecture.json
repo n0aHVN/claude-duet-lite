@@ -110,10 +110,10 @@
       "id": "multi",
       "type": "backend",
       "label": "Multi-agent",
-      "sublabel": "PLANNED CDL-23",
+      "sublabel": "BUILT CDL-23",
       "row": 3,
       "col": 3,
-      "detail": "Email + calendar workers. Two fixed workers (CDL-21, CDL-22), depth 1, no recursive delegation.",
+      "detail": "Email + calendar workers run at the same time (CDL-21, CDL-22), depth 1, no recursive delegation. Code compares both sides and writes the report.",
       "size": [
         156,
         80
@@ -393,7 +393,7 @@
       "from": "policy",
       "to": "multi",
       "label": "Parallel",
-      "variant": "dashed"
+      "variant": "emphasis"
     },
     {
       "id": "timer",
@@ -430,7 +430,7 @@
       "id": "h4",
       "from": "multi",
       "to": "harness",
-      "variant": "dashed"
+      "variant": "emphasis"
     },
     {
       "id": "model",
@@ -493,7 +493,7 @@
       "title": "Built and planned",
       "items": [
         "Dashed arrows and PLANNED boxes are not built yet; CDL numbers are tickets.",
-        "Next: two workers (CDL-21 to 23), then approval (CDL-24)."
+        "Next: approval of drafts (CDL-24)."
       ]
     },
     {

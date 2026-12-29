@@ -30,12 +30,13 @@
 | No match | `COMPLETED` | `NOT_FOUND` | none |
 | Gmail did not answer | `FAILED` | `RETRIEVAL_FAILED` | none |
 | The agent used all its steps | `LIMIT_REACHED` | `STEP_LIMIT` | what it found so far |
+| One helper of a review failed | `PARTIAL` | `WORKER_FAILED` | what the other one found |
 | An action needs approval | `WAITING_APPROVAL` | `APPROVAL_REQUIRED` | none |
 
 ## 4. Dependencies
 
 - Uses: `Run.Status`, `Evidence`, `EvidencePassage`.
-- Called by: `DirectLookup`, `ContextAnswer`, `AgentLoop`, `BriefWorkflow`.
+- Called by: `DirectLookup`, `ContextAnswer`, `AgentLoop`, `BriefWorkflow`, `ReviewOrchestrator`.
 - Collaborates with: `RunService`, which saves it.
 
 ## 5. Position in Workflow

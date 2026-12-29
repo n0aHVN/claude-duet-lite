@@ -56,4 +56,32 @@ What A2A would not change: the answer of another agent is untrusted input. Our w
 | Cost in USD | 0.00053 | 0.00038 | 0.72 |
 
 Both opened the same three emails and found the same facts. The agent also read the calendar, which the worker cannot do, so a part of the
-difference is that extra work. One run shows the size, not an average. The whole review with both workers: not yet (CDL-23).
+difference is that extra work. One run shows the size, not an average. 
+
+**Whole review, CDL-23** (2026-12-29): five made-up reviews, each once with both workers and once with the single agent, `upstage/solar-mini-4-5`,
+same limits.
+
+| Review | Workers: tokens, USD, s | Single agent: tokens, USD, s |
+|---|---:|---:|
+| Time moved | 9,542, 0.00027, 5.2 | 19,815, 0.00050, 8.0 |
+| Other room, Vietnamese | 14,095, 0.00037, 7.2 | 42,060, 0.00063, 26.3 |
+| Cancelled, no topic | 14,908, 0.00046, 5.0 | 8,858, 0.00027, 4.1 |
+| Nothing differs | 11,493, 0.00036, 5.4 | 33,571, 0.00056, 10.3 |
+| Two long emails | 10,205, 0.00035, 4.4 | 16,378, 0.00044, 6.4 |
+| **Together** | **60,243, 0.00181, 27.2** | **120,682, 0.00240, 55.1** |
+
+| | Predicted factor | Measured factor |
+|---|---:|---:|
+| Tokens | 1.5 | **0.50** |
+| Cost | 1.5 | **0.75** |
+| Time | 0.8 | **0.49** |
+
+- **The prediction was wrong**: the workers need fewer tokens, not more. The agent sends its whole history again in each step, while a worker gets
+  only its brief and its own items. Without a topic the workers can need more, because they open more emails.
+- **Quality**: both named all four prepared differences in this run. The agent stopped once with `NO_PROGRESS`, after it had found the difference.
+  The workers' report once called the place the same, although the email named no room.
+- **Two earlier runs** with weaker wording of the comparison prompt gave token factors of 0.53 and 0.70. In the first, the report showed a difference
+  of place that did not exist, and the agent called the moved meeting the same. In the second, the report called the moved meeting the same, one
+  worker reached its step limit, and the agent once gave no answer. The prompt now says to compare only starts and only what both sides name; the
+  moved meeting was then found in 6 of 6 tries.
+- **Limits**: few runs, short made-up mailboxes, and the prompt was corrected with the same cases. The numbers show the size, not an average.

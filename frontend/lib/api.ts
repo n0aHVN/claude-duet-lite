@@ -6,6 +6,7 @@ import {
   type SavedConversation,
   type SendResult,
   type Source,
+  type Worker,
 } from "./conversation";
 import { type OpenedSource, type SourceResult } from "./source";
 
@@ -118,7 +119,7 @@ export async function getLatestConversation(): Promise<SavedConversation | null 
     // Only what the page shows goes to the browser
     return {
       id,
-      messages: messages.map(({ runId, request, reply, status, stopReason, route, sources, canContinue }) => ({
+      messages: messages.map(({ runId, request, reply, status, stopReason, route, sources, workers, canContinue }) => ({
         runId,
         request,
         reply,
@@ -126,6 +127,7 @@ export async function getLatestConversation(): Promise<SavedConversation | null 
         stopReason,
         route: routeOf(route),
         sources: sourcesOf(sources),
+        workers: workersOf(workers),
         canContinue: canContinue ?? false,
       })),
     };
@@ -136,6 +138,18 @@ export async function getLatestConversation(): Promise<SavedConversation | null 
 
 function routeOf(route: Route | null): Route | null {
   return route && { selectedPattern: route.selectedPattern, workflow: route.workflow ?? null, reason: route.reason };
+}
+
+/** A backend from before CDL-23 sends no workers. */
+function workersOf(workers: Worker[] | undefined): Worker[] {
+  return (workers ?? []).map(({ name, status, reason, read, findings, seconds }) => ({
+    name,
+    status,
+    reason,
+    read,
+    findings,
+    seconds,
+  }));
 }
 
 /** A backend from before CDL-18 sends no sources. */
@@ -200,6 +214,7 @@ async function waitForRun(path: string, body?: string): Promise<SendResult> {
         reply: run.reply ?? "",
         route: routeOf(run.route),
         sources: sourcesOf(run.sources),
+        workers: workersOf(run.workers),
       },
     };
   } catch {

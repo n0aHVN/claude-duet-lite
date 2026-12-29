@@ -39,7 +39,7 @@ input: 29/12 10:00–24:00, 30/12, 31/12 … 05/01 00:00–10:00          8 list
 ## 4. Dependencies
 
 - Uses: `ToolPolicy.Caller`, `RunBudget`.
-- Called by: `ReviewScope` (CDL-23), tests.
+- Called by: `ReviewScope`, tests.
 - Collaborates with: `Worker`, which carries it out.
 
 ## 5. Position in Workflow

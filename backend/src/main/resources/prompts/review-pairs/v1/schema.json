@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pairs"],
+  "properties": {
+    "pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "event", "about", "relation"],
+        "properties": {
+          "email": { "type": "string", "description": "Label of an email finding, such as E1" },
+          "event": { "type": "string", "description": "Label of a calendar finding, such as C1" },
+          "about": { "type": "string", "enum": ["TIME", "PLACE", "STATE"] },
+          "relation": { "type": "string", "enum": ["AGREE", "DISAGREE"] }
+        }
+      }
+    }
+  }
+}

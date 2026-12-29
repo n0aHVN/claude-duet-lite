@@ -22,7 +22,7 @@ Path of a chat message:
 ```text
 Chat.tsx -> app/actions.ts -> lib/api.ts -> RunController -> ConversationService -> RunService
   -> RequestAnalyzer (the model describes) -> PolicyEngine (code selects the path)
-  -> DirectLookup | AgentLoop | BriefWorkflow | ContextAnswer
+  -> DirectLookup | AgentLoop | BriefWorkflow | ContextAnswer | ReviewOrchestrator (two Workers)
   -> ToolExecutor -> McpToolClient -> McpServerConfig -> GmailConnector | CalendarConnector
   -> CompletionCheck -> reply with its sources
 ```
@@ -36,8 +36,8 @@ Chat.tsx -> app/actions.ts -> lib/api.ts -> RunController -> ConversationService
 | `routing` | Describes a request, selects its path, starts and ends the run | `RunService`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry` |
 | `harness` | Paths of one read (`DirectLookup`) and of several reads (`AgentLoop`), with plan, compaction, repeat check and saved steps | `AgentLoop`, `DirectLookup`, `Planner`, `History`, `StepLog` |
 | `workflows` | Daily brief and urgent emails, in five fixed stages | `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
-| `agent` | Workers of a multi-agent review: brief, reads, checked findings (no request reaches them before CDL-23) | `Worker`, `WorkerBrief`, `FindingCheck` |
-| `orchestrator` | Runs both workers at the same time; comparing and the report follow in CDL-23 | `ReviewOrchestrator` |
+| `agent` | Workers of a multi-agent review: brief, reads, checked findings | `Worker`, `WorkerBrief`, `FindingCheck` |
+| `orchestrator` | Review of emails and calendar: reads topic and days, runs both workers at the same time, compares their findings, writes the report | `ReviewOrchestrator`, `ReviewScope`, `FindingPairs`, `ReviewText` |
 | `skills` | Finds, chooses and loads the app's own Skills | `SkillService`, `SkillSelector`, `SkillLibrary` |
 | `grounding` | Labels what was read, finds quotes, decides whether an answer has evidence | `CompletionCheck`, `ReadItems`, `Passages`, `ContextAnswer` |
 | `mcp` | The tools, and the only checked way to call them | `ToolExecutor`, `ToolPolicy`, `ToolDefinitions`, `McpServerConfig` |

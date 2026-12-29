@@ -60,6 +60,8 @@ public final class ReadItems {
 
 	private final Map<String, Item> byLabel = new LinkedHashMap<>();
 
+	private int news;
+
 	private final ZoneId zone;
 
 	/** {@code known} are the saved details of the conversation by label: S1, S2 and so on without a gap. */
@@ -74,6 +76,11 @@ public final class ReadItems {
 		byId.put(id, item);
 		byLabel.put(label, item);
 		return item;
+	}
+
+	/** How many reads so far showed an item, or the text of an email, that was not known before. */
+	public int news() {
+		return news;
 	}
 
 	/** Takes over the content of a tool result without an error. {@code opened} means that an email was opened. */
@@ -95,6 +102,7 @@ public final class ReadItems {
 				item.text = record.path("excerpt").asString("");
 			}
 		}
+		news += somethingNew ? 1 : 0;
 		return new Added(items, somethingNew);
 	}
 
@@ -155,6 +163,20 @@ public final class ReadItems {
 			all.add(one);
 		}
 		return all;
+	}
+
+	/** One item with its details, without its label and its text. */
+	public ObjectNode details(String label) {
+		Item item = byLabel.get(label);
+		ObjectNode entry = item.entry.entry(item.id);
+		entry.remove(List.of("id", "excerpt", "missing_fields"));
+		return entry;
+	}
+
+	/** One detail that not every item has, such as the time of the last change of an event. */
+	public Optional<String> detail(String label, String name) {
+		ObjectNode details = details(label);
+		return details.has(name) ? Optional.of(details.path(name).asString()) : Optional.empty();
 	}
 
 	/** The source IDs by label. */

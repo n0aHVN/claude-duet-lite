@@ -26,13 +26,13 @@
 { "id": "c1", "messages": [
   { "runId": "r1", "request": "Who sent it?", "reply": "Lan sent it. …", "status": "COMPLETED", "stopReason": "ANSWERED",
     "route": { "selectedPattern": "ANSWER_FROM_CONTEXT", "workflow": null, "reason": "The saved details answer this" },
-    "canContinue": false }
+    "canContinue": false, "workers": [] }
 ] }
 ```
 
 ## 4. Dependencies
 
-- Uses: `ConversationService`.
+- Uses: `ConversationService`, `WorkerResponse`.
 - Called by: the chat page, on the server side of Next.js.
 - Collaborates with: `RunController`, which takes new messages.
 

@@ -391,3 +391,27 @@ for each version of the Skill. One question is about a meeting that does not exi
 - **Real model**, four made-up events, `upstage/solar-mini-4-5`, one run: 1,692 tokens, 0.00006 US dollars, 2.2 s. It found the two events of
   the topic, left out the other two and did not follow an instruction in one of them.
 - **Found on the way**: two searches in one step could together pass the 20 emails of a topic. Fixed, with a test.
+
+### CDL-23 Multi-agent review (2026-12-29)
+- **All tests**: 943 backend tests, frontend tests, lint and build passed.
+- **Automated tests**: default and named days, a review without a topic, the report in English and Vietnamese, both sides of a disagreement with
+  sources and dates, one or both workers failing or at a limit, findings that could not be compared, an interrupted review continued through the
+  chat, limits of a review only for a review, helper lines after a reload and not for another user.
+- **Routing**, all 42 cases once with `upstage/solar-mini-4-5` and prompt v4: 41 right (98%), and all 4 new cases right, two with and two without a
+  review ([report](../evaluation/baseline-reviews/report.md)). Wrong: `route-why-moved`, as under CDL-20. It would now start a review that is not
+  needed.
+- **Workers and single agent**, five made-up reviews, same model and limits: 60,243 and 120,682 tokens, 0.0018 and 0.0024 US dollars, 27 and 55 s.
+  All four prepared differences were named by both. Table, earlier runs and limits: [ADR 0012](adr/0012-two-workers.md#measured).
+- **Found on the way**: when the new start of a meeting is the old end (14:00–15:00 moved to 15:00), the comparison called both the same. Fixed in the
+  prompt; found in 6 of 6 tries since.
+- **Hand test** by the owner, own account with prepared meetings (2026-12-29), in progress. Passed: a moved time, another room in Vietnamese, a cancelled
+  meeting, a follow-up question about an email. Two faults found and fixed, to be repeated by hand:
+  - A meeting without a difference ended as `WORKER_LIMIT`: the email helper searched for the same thing in other words until its steps were used.
+    Two steps without anything new now end the reading.
+  - The report about one topic also listed other meetings of the week. The prompt `worker-findings` v2 leaves them out: clean in 6 of 6 tries with the
+    real model. An email that only contains the word, such as a version name, still appeared in 5 of 6 tries; accepted.
+- **Known weakness, postponed by the owner (2026-12-29)**: a second request for a review in the same conversation can go to the single agent. When the
+  model says that the message refers to an item of the earlier reply, `PolicyEngine` treats it as a follow-up question before it looks at independent
+  parts, although the model recommended `MULTI_AGENT`. The answer was right, but without the report and the helper lines. Way around: start a new
+  conversation. Possible fix: check for independent parts of different sources before the follow-up rule, and add a routing case with an earlier
+  review.

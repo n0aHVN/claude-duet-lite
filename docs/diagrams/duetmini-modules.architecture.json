@@ -92,6 +92,19 @@
       ]
     },
     {
+      "id": "review",
+      "type": "backend",
+      "label": "orchestrator",
+      "sublabel": "Review, uses agent",
+      "row": 0,
+      "col": 2,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "ReviewOrchestrator, ReviewScope, FindingPairs, ReviewText. Package agent holds its two workers: Worker, WorkerBrief, FindingCheck."
+    },
+    {
       "id": "workflows",
       "type": "backend",
       "label": "workflows",
@@ -350,6 +363,12 @@
       "from": "observability",
       "to": "persistence",
       "label": "Spans"
+    },
+    {
+      "id": "c12",
+      "from": "routing",
+      "to": "review",
+      "label": "Review"
     }
   ],
   "cards": [
@@ -366,7 +385,7 @@
       "items": [
         "Also used by several packages: persistence, llm and observability.",
         "Not drawn: common (clock, waiting times) and evaluation (measurements, not part of a request).",
-        "orchestrator runs the two workers in agent (CDL-22). No request reaches them before the report is built (CDL-23)."
+        "orchestrator runs two workers of package agent, which use mcp, llm and grounding like the agent loop does."
       ]
     },
     {

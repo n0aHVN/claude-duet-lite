@@ -72,34 +72,34 @@ No setup: no dependency, no migration. ADR 0012 with the prediction was written 
 
 **Goal**: the user gets the report in the chat. **Independent test**: a mailbox and a calendar in which one meeting has two times.
 
-- [ ] T019 [P] [US3] Write tests in `T/orchestrator/ReviewScopeTests.java`: default periods, a named period such as 9 days, no topic, a period that is too long or upside down, the briefs of both cases, an invalid answer twice
-- [ ] T020 [P] [US3] Write tests in `T/orchestrator/ReviewTextTests.java` for the report of [contracts/review.md](contracts/review.md) in English and Vietnamese: the days, both times with sources and dates, an unknown date, several emails with different times, no disagreement, agreement, not compared, gaps, uncertain, no findings
-- [ ] T021 [P] [US3] Write tests in `T/routing/PolicyEngineTests.java`: two independent parts for the same source, a missing worker, too little budget, dependent steps; none of them starts a review
-- [ ] T022 [US3] Write `P/review-scope/v1/` and implement `J/orchestrator/ReviewScope.java` and `J/orchestrator/ScopeReader.java` (R2, R3) with the rules of data-model.md for `ReviewScope.topic`, `ReviewScope.emails`, `ReviewScope.events`, `ReviewScope.periodNamed` and `ReviewScope.language`; routing model in `J/llm/OpenRouterClient.java`
-- [ ] T023 [US3] Write `P/review-pairs/v1/` and implement `J/orchestrator/FindingPairs.java` (R10) with the rules of data-model.md for `Pair.email`, `Pair.event`, `Pair.relation` and `Pair.about`; agent model in `J/llm/OpenRouterClient.java`
-- [ ] T024 [US3] Implement `J/orchestrator/ReviewText.java`: headings, days, findings, disagreements, agreements, gaps and source numbers from code
-- [ ] T025 [US3] Complete `J/orchestrator/ReviewOrchestrator.java`: scope, briefs, pairs, report, sources and passages, a record for each disagreement, the ends of data-model.md, section "End of a review"; three new reasons in `J/harness/Outcome.java`
-- [ ] T026 [US3] Start reviews in `J/routing/PolicyEngine.java` (both sources, budget of R7) and `J/routing/RunService.java`; add the limits of a review to `docs/03-architecture.md` and to FR-010 of spec 003; test in `T/api/ReviewTests.java` with one meeting at two times: report, evidence rows, route, limits of a review only for a review, a later "What does that email say?", an interrupted review continued through the chat
-- [ ] T027 [US3] Add requests with and without a review to `evaluation/cases/route.json`, at least two of each, one in Vietnamese and one without a topic; run the routing cases once with the real model and write the result to `docs/08-test-and-evaluation-plan.md`
+- [X] T019 [P] [US3] Write tests in `T/orchestrator/ReviewScopeTests.java`: default periods, a named period such as 9 days, no topic, a period that is too long or upside down, the briefs of both cases, an invalid answer twice
+- [X] T020 [P] [US3] Write tests in `T/orchestrator/ReviewTextTests.java` for the report of [contracts/review.md](contracts/review.md) in English and Vietnamese: the days, both times with sources and dates, an unknown date, several emails with different times, no disagreement, agreement, not compared, gaps, uncertain, no findings
+- [X] T021 [P] [US3] Write tests in `T/routing/PolicyEngineTests.java`: two independent parts for the same source, a missing worker, too little budget, dependent steps; none of them starts a review
+- [X] T022 [US3] Write `P/review-scope/v1/` and implement `J/orchestrator/ReviewScope.java` and `J/orchestrator/ScopeReader.java` (R2, R3) with the rules of data-model.md for `ReviewScope.topic`, `ReviewScope.emails`, `ReviewScope.events`, `ReviewScope.periodNamed` and `ReviewScope.language`; routing model in `J/llm/OpenRouterClient.java`
+- [X] T023 [US3] Write `P/review-pairs/v1/` and implement `J/orchestrator/FindingPairs.java` (R10) with the rules of data-model.md for `Pair.email`, `Pair.event`, `Pair.relation` and `Pair.about`; agent model in `J/llm/OpenRouterClient.java`
+- [X] T024 [US3] Implement `J/orchestrator/ReviewText.java`: headings, days, findings, disagreements, agreements, gaps and source numbers from code
+- [X] T025 [US3] Complete `J/orchestrator/ReviewOrchestrator.java`: scope, briefs, pairs, report, sources and passages, a record for each disagreement, the ends of data-model.md, section "End of a review"; three new reasons in `J/harness/Outcome.java`
+- [X] T026 [US3] Start reviews in `J/routing/PolicyEngine.java` (both sources, budget of R7) and `J/routing/RunService.java`; add the limits of a review to `docs/03-architecture.md` and to FR-010 of spec 003; test in `T/api/ReviewTests.java` with one meeting at two times: report, evidence rows, route, limits of a review only for a review, a later "What does that email say?", an interrupted review continued through the chat
+- [X] T027 [US3] Add requests with and without a review to `evaluation/cases/route.json`, at least two of each, one in Vietnamese and one without a topic; run the routing cases once with the real model and write the result to `docs/08-test-and-evaluation-plan.md`
 
 ## Phase 6: User Story 4 - A useful result when one helper fails (Priority: P2)
 
 **Goal**: half a review that says so. **Independent test**: the Calendar Worker runs into its limit.
 
-- [ ] T028 [US4] Test in `T/api/ReviewTests.java` and complete `J/orchestrator/ReviewOrchestrator.java`: each worker failing for each kind of reason, both failing, findings of one worker and of both at their limit, no statement about agreement in a partial report, all findings refused
+- [X] T028 [US4] Test in `T/api/ReviewTests.java` and complete `J/orchestrator/ReviewOrchestrator.java`: each worker failing for each kind of reason, both failing, findings of one worker and of both at their limit, no statement about agreement in a partial report, all findings refused
 
 ## Phase 7: User Story 5 - The owner knows what the helpers cost (Priority: P3)
 
 **Goal**: the work of the helpers is visible and measured. **Independent test**: the lines under an answer and the table next to the prediction.
 
-- [ ] T029 [US5] Return `workers` as in [contracts/rest-api.md](contracts/rest-api.md): `J/api/WorkerResponse.java`, `J/api/RunController.java`, `J/api/ConversationController.java`, `J/persistence/SpanRepository.java`; tests in `T/api/ReviewTests.java`: after loading again, after a continued run, empty for other paths, not for another user
-- [ ] T030 [US5] Show the lines and the three new stop reasons in `frontend/lib/conversation.ts` and `frontend/components/Chat.tsx`; tests in `frontend/lib/conversation.test.ts`; describe them in `docs/07-ui-design.md` and `docs/05-api-spec.md`
-- [ ] T031 [US5] Run 5 made-up reviews with the workers and with the single agent, once, with the same model and limits, in `T/live/LiveReviewTests.java` (R15); write the table to `docs/08-test-and-evaluation-plan.md` and next to the prediction in `docs/adr/0012-two-workers.md`, also when the workers are not better
+- [X] T029 [US5] Return `workers` as in [contracts/rest-api.md](contracts/rest-api.md): `J/api/WorkerResponse.java`, `J/api/RunController.java`, `J/api/ConversationController.java`, `J/persistence/SpanRepository.java`; tests in `T/api/ReviewTests.java`: after loading again, after a continued run, empty for other paths, not for another user
+- [X] T030 [US5] Show the lines and the three new stop reasons in `frontend/lib/conversation.ts` and `frontend/components/Chat.tsx`; tests in `frontend/lib/conversation.test.ts`; describe them in `docs/07-ui-design.md` and `docs/05-api-spec.md`
+- [X] T031 [US5] Run 5 made-up reviews with the workers and with the single agent, once, with the same model and limits, in `T/live/LiveReviewTests.java` (R15); write the table to `docs/08-test-and-evaluation-plan.md` and next to the prediction in `docs/adr/0012-two-workers.md`, also when the workers are not better
 
 ## Phase 8: Polish
 
-- [ ] T032 [P] Update the module, class and target architecture diagrams and add `docs/diagrams/duetmini-sequence-review.html` with its JSON; update `docs/03-architecture.md`, `docs/project-summary.md` and `README.md`
-- [ ] T033 Compare the list of classes with `docs/class-notes`, run all backend and frontend checks, scan for private data
+- [X] T032 [P] Update the module, class and target architecture diagrams and add `docs/diagrams/duetmini-sequence-review.html` with its JSON; update `docs/03-architecture.md`, `docs/project-summary.md` and `README.md`
+- [X] T033 Compare the list of classes with `docs/class-notes`, run all backend and frontend checks, scan for private data
 - [ ] T034 Hand test by [quickstart.md](quickstart.md) with the owner's account; then tick CDL-23 in `docs/backlog.md`
 
 ---

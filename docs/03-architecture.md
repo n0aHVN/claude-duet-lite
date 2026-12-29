@@ -42,6 +42,7 @@ Open the HTML files in a browser. In the module, class and sequence diagrams, a 
 | Which classes call tools and models? | [Classes: tools and models](diagrams/duetmini-classes-tools.html) |
 | What happens after a question and its follow-up? | [Sequence: message](diagrams/duetmini-sequence-message.html) |
 | How does the agent work, and what happens after an interruption? | [Sequence: agent](diagrams/duetmini-sequence-agent.html) |
+| How do two workers review emails and calendar? | [Sequence: review](diagrams/duetmini-sequence-review.html) |
 | Which stages has the daily brief? | [Daily brief workflow](diagrams/daily-brief-workflow.md) |
 
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
@@ -131,7 +132,7 @@ The analyzer returns an assessment, never a plan:
 }
 ```
 
-Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → answer from the conversation if the saved details suffice → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14). A selected pattern that is not built yet ends the run as `FAILED` with `PATTERN_NOT_AVAILABLE`. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
+Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → answer from the conversation if the saved details suffice → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14); every pattern has a runtime since CDL-23. Multi-agent needs one independent part for Gmail and one for the calendar, 90,000 free tokens and 125 s; otherwise the single agent does the work. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
 
 Six more fields say how the message belongs to the conversation (CDL-52, [contract](../specs/003-harness-agent/contracts/request-analysis-v2.md), [examples since v3](../specs/003-harness-agent/contracts/request-analysis-v3.md), workflow `urgent-emails` since [v4](../specs/004-daily-brief-skills/contracts/daily-brief.md)):
 
@@ -171,7 +172,7 @@ Built in `harness` (CDL-15). `SINGLE_AGENT` answers a question that needs severa
 | Limit of one question | Value |
 |---|---|
 | Steps (answers of the model in the agent) | 20 |
-| Tokens of all model calls | 50,000 |
+| Tokens of all model calls | 50,000; a review 100,000 (`app.review.max-tokens`) |
 | Cost | 0.02 US dollars |
 | Time | 140 s |
 | Reads in one step, at the same time | 5, 2 |
@@ -196,12 +197,26 @@ A failed call never moves to another model ([ADR 0009](adr/0009-model-per-task.m
 `application.properties`; the run limit must stay below the 150 s that the chat page waits. Details:
 [settings and trace](../specs/012-reliable-model-calls/contracts/settings-and-trace.md).
 
+## Multi-agent review
+Built in `orchestrator` (CDL-23). `MULTI_AGENT` answers a request to look at emails and calendar separately and to compare them.
+
+| Step | Who | What |
+|---|---|---|
+| 1 | Model | Reads topic, days and language from the request. Without days: the last 7 days of email, the next 7 days of the calendar |
+| 2 | Code | Writes one brief for each worker and starts both |
+| 3 | Workers | Read and return checked findings |
+| 4 | Model | Says which findings are about the same meeting and whether they agree, with labels and fixed words only |
+| 5 | Code | Writes the report, with both sides of each disagreement, their sources and dates. It never chooses a side |
+
+When one worker fails or reaches a limit, the report shows what the other one found, ends as `PARTIAL` and does not say that nothing disagrees.
+Every end: [review contract](../specs/006-multi-agent/contracts/review.md).
+
 ## Worker contracts
 | Worker | Tools | Returns |
 |---|---|---|
 | Email (in `agent`, CDL-21) | `gmail_search_messages`, `gmail_get_message` | checked findings with sources and quotes, what was not read, status |
 | Calendar (in `agent`, CDL-22) | `calendar_list_events` | the same; each finding has exactly one event |
-| `ReviewOrchestrator` (runs both, CDL-22; report planned, CDL-23) | none | one report, both sides of a disagreement, status |
+| `ReviewOrchestrator` (runs both, CDL-22; report, CDL-23) | none | one report, both sides of a disagreement, status |
 
 A worker gets a brief with seven parts: goal, scope, input, tools, output, budget and stop rule. It never sees the message of the user or
 the conversation. Code makes the first reads, the model may ask for more, then it writes at most 10 findings.
@@ -217,7 +232,7 @@ Both workers start together and never wait for each other. After 60 s the orches
 its answer is ignored and not saved.
 
 Its output is untrusted: `FindingCheck` drops a finding with a source that the worker did not read, or with an opened email and no words that
-are really in it. Requests do not reach the workers before CDL-23. Details: [worker contract](../specs/006-multi-agent/contracts/worker.md),
+are really in it. Details: [worker contract](../specs/006-multi-agent/contracts/worker.md),
 [ADR 0012](adr/0012-two-workers.md).
 
 ## Deployment

@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 136 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 27/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 142 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 29/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -40,6 +40,9 @@ flowchart TD
   RS -- SINGLE_AGENT --> AL[AgentLoop]
   AL --> TE
   AL --> CC
+  RS -- MULTI_AGENT --> RO[ReviewOrchestrator] --> WK[2 x Worker]
+  WK --> TE
+  WK --> CC
   AL --> AG[AgentTools, RepeatCheck, ReadItems]
   CA & DL --> EA[EntryAnswerer]
   EA --> CC
@@ -98,7 +101,7 @@ flowchart LR
 | `EmailAnalyzer`, `EmailRules`, `EmailAnalysis`, `Email` | Chương trình đo trong `evaluation`, và test |
 | `SkillSelector` | `SkillTriggers`, `SkillSession`, và test |
 
-App đã trả lời được câu hỏi chỉ cần đọc một nguồn một lần (`DIRECT_TOOL`, class `DirectLookup`), và câu hỏi tiếp mà thông tin đã lưu là đủ (`ANSWER_FROM_CONTEXT`, class `ContextAnswer`). Câu cần đọc nhiều lần do `AgentLoop` trả lời (`SINGLE_AGENT`), còn báo cáo trong ngày do `BriefWorkflow` làm (`WORKFLOW`). Chỉ `MULTI_AGENT` chưa có và kết thúc với `FAILED` / `PATTERN_NOT_AVAILABLE`.
+App đã trả lời được câu hỏi chỉ cần đọc một nguồn một lần (`DIRECT_TOOL`, class `DirectLookup`), và câu hỏi tiếp mà thông tin đã lưu là đủ (`ANSWER_FROM_CONTEXT`, class `ContextAnswer`). Câu cần đọc nhiều lần do `AgentLoop` trả lời (`SINGLE_AGENT`), báo cáo trong ngày do `BriefWorkflow` làm (`WORKFLOW`), còn việc xem riêng email và lịch rồi so sánh do `ReviewOrchestrator` làm với hai `Worker` (`MULTI_AGENT`).
 
 ## Ví dụ mẫu
 
@@ -140,7 +143,7 @@ Mỗi class một file, thư mục giống package trong code.
 |---|---|
 | [BackendApplication](BackendApplication.md) | Khởi động ứng dụng Spring Boot |
 
-### `api` (3)
+### `api` (6)
 
 | Class | Tồn tại để |
 |---|---|
@@ -148,6 +151,7 @@ Mỗi class một file, thư mục giống package trong code.
 | [RunController](api/RunController.md) | Nhận yêu cầu của người dùng qua `POST /api/runs` |
 | [ConversationController](api/ConversationController.md) | Show the latest conversation again after a reload |
 | [SourceResponse](api/SourceResponse.md) | One line below a reply for each source |
+| [WorkerResponse](api/WorkerResponse.md) | Tell the chat page what each helper of a review did |
 | [SourceController](api/SourceController.md) | Open a source and show exactly the words behind the answer |
 
 ### `conversation` (5)
@@ -354,11 +358,15 @@ The workers of a review: its task, its loop and the check of its findings. Decis
 | [FindingCheck](agent/FindingCheck.md) | Decide which findings may be used |
 | [WorkerResult](agent/WorkerResult.md) | Say what was found, what is missing and what was used |
 
-### `orchestrator` (1)
+### `orchestrator` (5)
 
 | Class | Exists to |
 |---|---|
-| [ReviewOrchestrator](orchestrator/ReviewOrchestrator.md) | Run both workers at the same time and wait no longer than allowed |
+| [ReviewOrchestrator](orchestrator/ReviewOrchestrator.md) | Do a whole review with two workers that run at the same time |
+| [ScopeReader](orchestrator/ScopeReader.md) | Let the model read topic and days from the request |
+| [ReviewScope](orchestrator/ReviewScope.md) | Hold topic and days, check them, and write the two briefs |
+| [FindingPairs](orchestrator/FindingPairs.md) | Let the model say which findings are about the same meeting |
+| [ReviewText](orchestrator/ReviewText.md) | Write the report in code, with both sides of a disagreement |
 
 ### `observability` (2)
 

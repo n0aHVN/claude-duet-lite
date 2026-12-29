@@ -16,11 +16,14 @@ import {
   replyLabel,
   type RunReply,
   type SavedMessage,
+  type Worker,
+  workerText,
 } from "./conversation.ts";
 
 const run = (changes: Partial<RunReply> = {}): RunReply => ({
   id: "r1",
   sources: [],
+  workers: [],
   conversationId: "c1",
   status: "COMPLETED",
   stopReason: null,
@@ -157,7 +160,7 @@ describe("conversation", () => {
 });
 
 describe("loading the page", () => {
-  const saved = { runId: "r1", sources: [{ position: 1, type: "GMAIL", line: "Email from Lan" }], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+  const saved = { runId: "r1", sources: [{ position: 1, type: "GMAIL", line: "Email from Lan" }], workers: [], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
 
   test("without a conversation shows an empty one", () => {
     assert.equal(openConversation(null), newConversation);
@@ -175,7 +178,7 @@ describe("loading the page", () => {
   });
 
   test("shows a message without a reply", () => {
-    const open = { runId: "r2", sources: [], request: "two", reply: null, status: null, stopReason: null, route: null, canContinue: false };
+    const open = { runId: "r2", sources: [], workers: [], request: "two", reply: null, status: null, stopReason: null, route: null, canContinue: false };
     const state = openConversation({ id: "c1", messages: [open, saved, { ...open, runId: "r3" }] });
     assert.deepEqual(
       state.messages.map((message) => (message.kind === "reply" ? message.label : message.kind)),
@@ -187,7 +190,7 @@ describe("loading the page", () => {
 });
 
 describe("an interruption", () => {
-  const done: SavedMessage = { runId: "r1", sources: [], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+  const done: SavedMessage = { runId: "r1", sources: [], workers: [], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
   const cut: SavedMessage = { ...done, runId: "r2", request: "two", reply: null, status: null, canContinue: true };
   const load = (state: Conversation, ...messages: SavedMessage[]) => reduce(state, { type: "loaded", saved: { id: "c1", messages } });
   const first = receive(send(newConversation, "one"), run({ reply: "first" }));
@@ -271,6 +274,10 @@ describe("states", () => {
       ["FAILED", "STAGE_FAILED", "One step failed"],
       ["FAILED", "INTERRUPTED", "Interrupted"],
       ["FAILED", "CANNOT_CONTINUE", "Cannot continue"],
+      ["PARTIAL", "WORKER_FAILED", "One helper failed"],
+      ["FAILED", "WORKER_FAILED", "Both helpers failed"],
+      ["PARTIAL", "WORKER_LIMIT", "A helper did not finish"],
+      ["PARTIAL", "NOT_COMPARED", "Not compared"],
     ];
     for (const [status, stopReason, label] of cases) {
       assert.equal(replyLabel(status, stopReason).label, label);
@@ -283,6 +290,29 @@ describe("states", () => {
   test("show only real failures as errors", () => {
     assert.equal(replyLabel("FAILED", "MODEL_FAILED").tone, "error");
     assert.notEqual(replyLabel("FAILED", "PATTERN_NOT_AVAILABLE").tone, "error");
+  });
+});
+
+describe("helpers of a review", () => {
+  const email: Worker = { name: "EMAIL", status: "COMPLETED", reason: null, read: 12, findings: 4, seconds: 9 };
+  const calendar: Worker = { name: "CALENDAR", status: "FAILED", reason: "OUT_OF_TIME", read: 0, findings: 0, seconds: 60 };
+
+  test("have one line each", () => {
+    assert.equal(workerText(email), "Email helper: 12 emails read, 4 findings, 9 s");
+    assert.equal(workerText(calendar), "Calendar helper: failed, it took too long");
+    assert.equal(
+      workerText({ ...calendar, status: "LIMIT_REACHED", reason: "TOKEN_LIMIT", read: 1, findings: 1 }),
+      "Calendar helper: 1 event read, 1 finding, 60 s, did not finish, there was too much to read",
+    );
+    assert.equal(workerText({ ...calendar, reason: "NEW_REASON" }), "Calendar helper: failed, for an unknown reason");
+  });
+
+  test("are shown below a new and a loaded answer, and for no other one", () => {
+    const helpers = (state: Conversation) => state.messages.flatMap((message) => (message.kind === "reply" ? message.helpers : []));
+    assert.equal(helpers(receive(send(newConversation, "one"), run({ workers: [email, calendar] }))).length, 2);
+    assert.deepEqual(helpers(receive(send(newConversation, "one"), run())), []);
+    const saved = { runId: "r1", sources: [], workers: [email], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+    assert.deepEqual(helpers(openConversation({ id: "c1", messages: [saved] })), [workerText(email)]);
   });
 });
 

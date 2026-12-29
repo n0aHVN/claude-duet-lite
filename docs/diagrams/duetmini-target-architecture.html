@@ -7568,7 +7568,7 @@ web · Next.js web app — Chat, cards, history. The chat page is built (CDL-42)
 schedule · Schedule — Daily at 08:00.
 workflow · Brief workflow — Five fixed stages: read, facts, rank, write, check. Uses the morning-brief Skill. Also answers which emails are urgent (CDL-19).
 agent · Single agent — Bounded loop. Opens an email again by its ID when its text is needed.
-multi · Multi-agent — Email + calendar workers. Two fixed workers (CDL-21, CDL-22), depth 1, no recursive delegation.
+multi · Multi-agent — Email + calendar workers run at the same time (CDL-21, CDL-22), depth 1, no recursive delegation. Code compares both sides and writes the report.
 harness · Harness — Permissions, budgets, saved steps. Wraps every runtime: ALLOW, ASK or DENY for each tool call, limits for steps, time, tokens and cost, and continuing after an interruption.
 gate · Evidence gate — Checks sources and quotes, then decides how the run ends. An answer without a source is never COMPLETED.
 approval · Approval — Exact action, expiry. Bound to user, run, exact action and expiry. Needed for a Gmail draft or a new calendar event (CDL-24, CDL-29).
@@ -7679,36 +7679,36 @@ context · From conversation — No call to Google. Answers from saved details: 
           <path data-edge-from="policy" data-edge-to="workflow" data-edge-label="Known task" data-edge-key="9" data-edge-id="p3" data-composition-points="535,288;535,568;744.9,568;744.9,592" data-composition-crossover="halo" data-composition-independent="true" d="M 535 288 L 535 556 Q 535 568 547 568 L 738.9 568 Q 744.9 568 744.9 574 L 744.9 592" class="a-emphasis" data-animate="edge" style="--step:9" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 604 288 L 604 340 Q 604 352 616 352 L 676 352" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="policy" data-edge-to="agent" data-edge-label="Dynamic" data-edge-key="10" data-edge-id="p4" data-composition-points="604,288;604,352;676,352" data-composition-crossover="halo" data-composition-independent="true" d="M 604 288 L 604 340 Q 604 352 616 352 L 676 352" class="a-emphasis" data-animate="edge" style="--step:10" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 567.2 288 L 567.2 340 Q 567.2 352 579.2 352 L 676 352" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="policy" data-edge-to="agent" data-edge-label="Dynamic" data-edge-key="10" data-edge-id="p4" data-composition-points="567.2,288;567.2,352;676,352" data-composition-crossover="halo" data-composition-independent="true" d="M 567.2 288 L 567.2 340 Q 567.2 352 579.2 352 L 676 352" class="a-emphasis" data-animate="edge" style="--step:10" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
-          <path data-graph-role="automatic-crossover-underlay" d="M 550.05 288 L 550.05 492 Q 550.05 504 562.05 504 L 676 504" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="policy" data-edge-to="multi" data-edge-label="Parallel" data-edge-key="11" data-edge-id="p5" data-composition-points="550.05,288;550.05,504;676,504" data-composition-crossover="halo" data-composition-independent="true" d="M 550.05 288 L 550.05 492 Q 550.05 504 562.05 504 L 676 504" class="a-dashed" data-animate="edge" style="--step:11" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 551.1 288 L 551.1 492 Q 551.1 504 563.1 504 L 676 504" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="policy" data-edge-to="multi" data-edge-label="Parallel" data-edge-key="11" data-edge-id="p5" data-composition-points="551.1,288;551.1,504;676,504" data-composition-crossover="halo" data-composition-independent="true" d="M 551.1 288 L 551.1 492 Q 551.1 504 563.1 504 L 676 504" class="a-emphasis" data-animate="edge" style="--step:11" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:12">
           <path data-graph-role="automatic-crossover-underlay" d="M 620 632 L 676 632" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
           <path data-edge-from="schedule" data-edge-to="workflow" data-edge-label="Start" data-edge-key="12" data-edge-id="timer" data-composition-points="620,632;676,632" data-composition-crossover="halo" data-composition-independent="true" d="M 620 632 L 676 632" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:13">
-          <path data-graph-role="automatic-crossover-underlay" d="M 832 144 L 848 144 Q 860 144 860 156 L 860 216 Q 860 224 868 224 L 888 224" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="context" data-edge-to="harness" data-edge-key="13" data-edge-id="h0" data-composition-points="832,144;860,144;860,224;888,224" data-composition-crossover="halo" data-composition-independent="true" d="M 832 144 L 848 144 Q 860 144 860 156 L 860 216 Q 860 224 868 224 L 888 224" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 832 120 L 848 120 Q 860 120 860 132 L 860 226 Q 860 234 868 234 L 888 234" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="context" data-edge-to="harness" data-edge-key="13" data-edge-id="h0" data-composition-points="832,120;860,120;860,234;888,234" data-composition-crossover="halo" data-composition-independent="true" d="M 832 120 L 848 120 Q 860 120 860 132 L 860 226 Q 860 234 868 234 L 888 234" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:14">
-          <path data-graph-role="automatic-crossover-underlay" d="M 832 250.1 L 888 250.1" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="lookup" data-edge-to="harness" data-edge-key="14" data-edge-id="h1" data-composition-points="832,250.1;888,250.1" data-composition-crossover="halo" data-composition-independent="true" d="M 832 250.1 L 888 250.1" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 832 272 L 888 272" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="lookup" data-edge-to="harness" data-edge-key="14" data-edge-id="h1" data-composition-points="832,272;888,272" data-composition-crossover="halo" data-composition-independent="true" d="M 832 272 L 888 272" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:15">
-          <path data-graph-role="automatic-crossover-underlay" d="M 761 592 L 761 559 Q 761 547 773 547 L 1085 547 Q 1097 547 1097 535 L 1097 324 Q 1097 312 1085 312 L 958 312 Q 952 312 952 306 L 952 288" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="workflow" data-edge-to="harness" data-edge-key="15" data-edge-id="h2" data-composition-points="761,592;761,547;1097,547;1097,312;952,312;952,288" data-composition-crossover="halo" data-composition-independent="true" d="M 761 592 L 761 559 Q 761 547 773 547 L 1085 547 Q 1097 547 1097 535 L 1097 324 Q 1097 312 1085 312 L 958 312 Q 952 312 952 306 L 952 288" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 761 592 L 761 559 Q 761 547 773 547 L 873 547 Q 885 547 885 535 L 885 345 Q 885 333 897 333 L 940 333 Q 952 333 952 321 L 952 288" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="workflow" data-edge-to="harness" data-edge-key="15" data-edge-id="h2" data-composition-points="761,592;761,547;885,547;885,333;952,333;952,288" data-composition-crossover="halo" data-composition-independent="true" d="M 761 592 L 761 559 Q 761 547 773 547 L 873 547 Q 885 547 885 535 L 885 345 Q 885 333 897 333 L 940 333 Q 952 333 952 321 L 952 288" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:16">
-          <path data-graph-role="automatic-crossover-underlay" d="M 832 352 L 840.32 352 Q 848 352 848 344.32 L 848 284 Q 848 272 860 272 L 888 272" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="agent" data-edge-to="harness" data-edge-key="16" data-edge-id="h3" data-composition-points="832,352;848,352;848,272;888,272" data-composition-crossover="halo" data-composition-independent="true" d="M 832 352 L 840.32 352 Q 848 352 848 344.32 L 848 284 Q 848 272 860 272 L 888 272" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 816 336 L 816 323.52 Q 816 312 827.52 312 L 898 312 Q 904 312 904 306 L 904 288" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="agent" data-edge-to="harness" data-edge-key="16" data-edge-id="h3" data-composition-points="816,336;816,312;904,312;904,288" data-composition-crossover="halo" data-composition-independent="true" d="M 816 336 L 816 323.52 Q 816 312 827.52 312 L 898 312 Q 904 312 904 306 L 904 288" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:17">
-          <path data-graph-role="automatic-crossover-underlay" d="M 761 464 L 761 431 Q 761 419 773 419 L 840 419 Q 852 419 852 407 L 852 324 Q 852 312 864 312 L 930.95 312 Q 936.95 312 936.95 306 L 936.95 288" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="multi" data-edge-to="harness" data-edge-key="17" data-edge-id="h4" data-composition-points="761,464;761,419;852,419;852,312;936.95,312;936.95,288" data-composition-crossover="halo" data-composition-independent="true" d="M 761 464 L 761 431 Q 761 419 773 419 L 840 419 Q 852 419 852 407 L 852 324 Q 852 312 864 312 L 930.95 312 Q 936.95 312 936.95 306 L 936.95 288" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 788.5 464 L 788.5 431 Q 788.5 419 800.5 419 L 1085 419 Q 1097 419 1097 407 L 1097 324 Q 1097 312 1085 312 L 1034 312 Q 1028 312 1028 306 L 1028 288" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="multi" data-edge-to="harness" data-edge-key="17" data-edge-id="h4" data-composition-points="788.5,464;788.5,419;1097,419;1097,312;1028,312;1028,288" data-composition-crossover="halo" data-composition-independent="true" d="M 788.5 464 L 788.5 431 Q 788.5 419 800.5 419 L 1085 419 Q 1097 419 1097 407 L 1097 324 Q 1097 312 1085 312 L 1034 312 Q 1028 312 1028 306 L 1028 288" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:18">
           <path data-graph-role="automatic-crossover-underlay" d="M 966 208 L 966 160" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -7731,8 +7731,8 @@ context · From conversation — No call to Google. Answers from saved details: 
           <path data-edge-from="mcp" data-edge-to="memory" data-edge-key="22" data-edge-id="mem" data-composition-points="1178,288;1178,336" data-composition-crossover="halo" data-composition-independent="true" d="M 1178 288 L 1178 336" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:23">
-          <path data-graph-role="automatic-crossover-underlay" d="M 981.05 288 L 981.05 336" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="harness" data-edge-to="gate" data-edge-label="Results" data-edge-key="23" data-edge-id="check" data-composition-points="981.05,288;981.05,336" data-composition-crossover="halo" data-composition-independent="true" d="M 981.05 288 L 981.05 336" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 980 288 L 980 336" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="harness" data-edge-to="gate" data-edge-label="Results" data-edge-key="23" data-edge-id="check" data-composition-points="980,288;980,336" data-composition-crossover="halo" data-composition-independent="true" d="M 980 288 L 980 336" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:24">
           <path data-graph-role="automatic-crossover-underlay" d="M 966 416 L 966 464" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -7821,15 +7821,15 @@ context · From conversation — No call to Google. Answers from saved details: 
           <text data-detail="context" x="705" y="388" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="121">BUILT CDL-15</text>
         </g>
 
-        <g id="node-multi" data-node-id="multi" data-node-detail="Email + calendar workers. Two fixed workers (CDL-21, CDL-22), depth 1, no recursive delegation." data-node-label="Multi-agent" tabindex="0" role="button" aria-label="Focus Multi-agent, PLANNED CDL-23, Backend (Spring)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="PLANNED CDL-23" data-node-context="Backend (Spring)" data-node-card="">
-          <title>Multi-agent · PLANNED CDL-23 · Backend (Spring)</title>
+        <g id="node-multi" data-node-id="multi" data-node-detail="Email + calendar workers run at the same time (CDL-21, CDL-22), depth 1, no recursive delegation. Code compares both sides and writes the report." data-node-label="Multi-agent" tabindex="0" role="button" aria-label="Focus Multi-agent, BUILT CDL-23, Backend (Spring)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="BUILT CDL-23" data-node-context="Backend (Spring)" data-node-card="">
+          <title>Multi-agent · BUILT CDL-23 · Backend (Spring)</title>
           <rect x="676" y="464" width="156" height="80" rx="8" class="c-mask"/>
           <rect x="676" y="464" width="156" height="80" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(685 498) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="705" y="499.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="121">Multi-agent</text>
-          <text data-detail="context" x="705" y="516" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="121">PLANNED CDL-23</text>
+          <text data-detail="context" x="705" y="516" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="121">BUILT CDL-23</text>
         </g>
 
         <g id="node-llm" data-node-id="llm" data-node-label="Model client" tabindex="0" role="button" aria-label="Focus Model client, Retry, budget, breaker, Backend (Spring)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Retry, budget, breaker" data-node-context="Backend (Spring)" data-node-card="">
@@ -8024,12 +8024,12 @@ context · From conversation — No call to Google. Answers from saved details: 
           <text x="639.95" y="558" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Known task</text>
         </g>
         <g data-detail="context" data-edge-from="policy" data-edge-to="agent" data-edge-label="Dynamic" data-edge-key="10" data-edge-id="p4">
-          <rect x="618.2" y="332" width="43.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
-          <text x="640" y="342" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Dynamic</text>
+          <rect x="599.8000000000001" y="332" width="43.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+          <text x="621.6" y="342" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Dynamic</text>
         </g>
         <g data-detail="context" data-edge-from="policy" data-edge-to="multi" data-edge-label="Parallel" data-edge-key="11" data-edge-id="p5">
-          <rect x="588.8249999999999" y="484" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
-          <text x="613.025" y="494" class="t-edge-dashed" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Parallel</text>
+          <rect x="589.3499999999999" y="484" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+          <text x="613.55" y="494" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Parallel</text>
         </g>
         <g data-detail="context" data-edge-from="schedule" data-edge-to="workflow" data-edge-label="Start" data-edge-key="12" data-edge-id="timer">
           <rect x="631" y="612" width="34" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
@@ -8041,8 +8041,8 @@ context · From conversation — No call to Google. Answers from saved details: 
 
 
         <g data-detail="context" data-edge-from="harness" data-edge-to="llm" data-edge-label="Model" data-edge-key="18" data-edge-id="model">
-          <rect x="972" y="177" width="34" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="989" y="187" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">Model</text>
+          <rect x="949" y="188" width="34" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+          <text x="966" y="198" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">Model</text>
         </g>
         <g data-detail="context" data-edge-from="llm" data-edge-to="openrouter" data-edge-label="Calls" data-edge-key="19" data-edge-id="models">
           <rect x="1161" y="100" width="34" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
@@ -8058,8 +8058,8 @@ context · From conversation — No call to Google. Answers from saved details: 
         </g>
 
         <g data-detail="context" data-edge-from="harness" data-edge-to="gate" data-edge-label="Results" data-edge-key="23" data-edge-id="check">
-          <rect x="987.05" y="293" width="43.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
-          <text x="1008.8499999999999" y="303" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Results</text>
+          <rect x="986" y="317" width="43.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+          <text x="1007.8" y="327" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Results</text>
         </g>
         <g data-detail="context" data-edge-from="gate" data-edge-to="approval" data-edge-label="Writes" data-edge-key="24" data-edge-id="ask">
           <rect x="921.2" y="433" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
@@ -8328,7 +8328,7 @@ context · From conversation — No call to Google. Answers from saved details: 
         </div>
         <ul>
           <li>Dashed arrows and PLANNED boxes are not built yet; CDL numbers are tickets.</li>
-          <li>Next: two workers (CDL-21 to 23), then approval (CDL-24).</li>
+          <li>Next: approval of drafts (CDL-24).</li>
         </ul>
       </div>
 

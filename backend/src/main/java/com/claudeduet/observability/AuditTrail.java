@@ -27,6 +27,8 @@ public class AuditTrail {
 
 	static final String WORKER = "WORKER";
 
+	static final String REVIEW = "REVIEW";
+
 	/**
 	 * @param known names of the arguments that the tool has
 	 * @param open those whose value may be kept
@@ -83,6 +85,12 @@ public class AuditTrail {
 	public void worker(UUID runId, String name, String status, String reason, Map<String, Object> details,
 			Duration duration) {
 		spans.save(new Span(runId, WORKER, name, details, null, status, reason, duration.toMillis()));
+	}
+
+	/** A review showed two sources that contradict each other. {@code email} and {@code event} are source numbers of the reply. */
+	public void disagreement(UUID runId, String about, int email, int event) {
+		spans.save(new Span(runId, REVIEW, "disagreement", Map.of("about", about, "email_source", email, "event_source", event),
+				null, "LEFT_TO_USER", null, 0));
 	}
 
 	/** Which arguments were used, with the value of harmless ones and the length of the others. */

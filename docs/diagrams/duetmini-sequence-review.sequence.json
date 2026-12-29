@@ -1,0 +1,357 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "A review by two workers",
+    "locale": "en",
+    "output": "duetmini-sequence-review.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/n0aHVN/claude-duet-lite",
+      "revision": "8d63b62637594d4011b43893792126f2afaf58a4"
+    }
+  },
+  "participants": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Chat page",
+      "sublabel": "Next.js"
+    },
+    {
+      "id": "run",
+      "type": "security",
+      "label": "RunService",
+      "sublabel": "Starts, ends a run",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "id": "orch",
+      "type": "backend",
+      "label": "Orchestrator",
+      "sublabel": "Of a review",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/orchestrator/ReviewOrchestrator.java",
+          "line": 20
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "type": "backend",
+      "label": "Email Worker",
+      "sublabel": "Gmail only",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/agent/Worker.java",
+          "line": 65
+        }
+      ]
+    },
+    {
+      "id": "cal",
+      "type": "backend",
+      "label": "Calendar Worker",
+      "sublabel": "Calendar only",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/agent/Worker.java",
+          "line": 65
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "security",
+      "label": "ToolExecutor",
+      "sublabel": "Checks each call",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model",
+      "sublabel": "OpenRouter"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Runs, steps, spans"
+    }
+  ],
+  "segments": [
+    {
+      "from": 168,
+      "to": 274,
+      "label": "1. Scope"
+    },
+    {
+      "from": 292,
+      "to": 668,
+      "label": "2. In parallel"
+    },
+    {
+      "from": 686,
+      "to": 792,
+      "label": "3. Compare"
+    },
+    {
+      "from": 810,
+      "to": 924,
+      "label": "4. Report"
+    }
+  ],
+  "messages": [
+    {
+      "id": "go",
+      "from": "run",
+      "to": "orch",
+      "y": 198,
+      "label": "run(request, budget)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "scope",
+      "from": "orch",
+      "to": "model",
+      "y": 228,
+      "label": "Which topic and days?"
+    },
+    {
+      "id": "scoper",
+      "from": "model",
+      "to": "orch",
+      "y": 258,
+      "label": "Topic, days, language",
+      "variant": "return"
+    },
+    {
+      "id": "b1",
+      "from": "orch",
+      "to": "mail",
+      "y": 322,
+      "label": "Brief and share",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/orchestrator/ReviewOrchestrator.java",
+          "line": 50
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "from": "orch",
+      "to": "cal",
+      "y": 352,
+      "label": "Brief and share",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/orchestrator/ReviewOrchestrator.java",
+          "line": 51
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "from": "mail",
+      "to": "tools",
+      "y": 382,
+      "label": "Search, open emails",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/agent/Worker.java",
+          "line": 523
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "from": "cal",
+      "to": "tools",
+      "y": 412,
+      "label": "List events",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/agent/Worker.java",
+          "line": 523
+        }
+      ]
+    },
+    {
+      "id": "r1b",
+      "from": "tools",
+      "to": "mail",
+      "y": 442,
+      "label": "Emails",
+      "variant": "return"
+    },
+    {
+      "id": "r2b",
+      "from": "tools",
+      "to": "cal",
+      "y": 472,
+      "label": "Events",
+      "variant": "return"
+    },
+    {
+      "id": "f1",
+      "from": "mail",
+      "to": "model",
+      "y": 502,
+      "label": "Write findings"
+    },
+    {
+      "id": "f2",
+      "from": "cal",
+      "to": "model",
+      "y": 532,
+      "label": "Write findings"
+    },
+    {
+      "id": "f1b",
+      "from": "model",
+      "to": "mail",
+      "y": 562,
+      "label": "Findings with quotes",
+      "variant": "return"
+    },
+    {
+      "id": "f2b",
+      "from": "model",
+      "to": "cal",
+      "y": 592,
+      "label": "Findings",
+      "variant": "return"
+    },
+    {
+      "id": "w1",
+      "from": "mail",
+      "to": "orch",
+      "y": 622,
+      "label": "Checked findings",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/agent/FindingCheck.java",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "from": "cal",
+      "to": "orch",
+      "y": 652,
+      "label": "Checked findings",
+      "variant": "return"
+    },
+    {
+      "id": "cmp",
+      "from": "orch",
+      "to": "model",
+      "y": 716,
+      "label": "Same meeting? Agree?"
+    },
+    {
+      "id": "cmpr",
+      "from": "model",
+      "to": "orch",
+      "y": 746,
+      "label": "Labels only",
+      "variant": "return"
+    },
+    {
+      "id": "tr",
+      "from": "orch",
+      "to": "db",
+      "y": 776,
+      "label": "Trace each disagreement"
+    },
+    {
+      "id": "out",
+      "from": "orch",
+      "to": "run",
+      "y": 840,
+      "label": "Report and sources",
+      "variant": "return"
+    },
+    {
+      "id": "end",
+      "from": "run",
+      "to": "db",
+      "y": 870,
+      "label": "Save reply, delete steps",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 231
+        }
+      ]
+    },
+    {
+      "id": "reply",
+      "from": "run",
+      "to": "web",
+      "y": 900,
+      "label": "Report, helper lines",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "orch",
+      "from": 198,
+      "to": 840
+    },
+    {
+      "participant": "mail",
+      "from": 322,
+      "to": 622
+    },
+    {
+      "participant": "cal",
+      "from": 352,
+      "to": 652
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Who decides what",
+      "items": [
+        "Models read the topic, choose reads, write findings and pair them. Code starts the workers, checks every source and quote, and writes the report."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "When something goes wrong",
+      "items": [
+        "A worker that fails or needs more than 60 seconds is left out. The report shows the other side and does not say that nothing disagrees."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Simplified",
+      "items": [
+        "The workers do not wait for each other; the order inside part 2 is an example. ToolExecutor reads Google through the MCP server. Traces of reads and saved steps are left out."
+      ]
+    }
+  ]
+}

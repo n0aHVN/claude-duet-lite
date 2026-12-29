@@ -35,11 +35,9 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Calendar connector: list events, read-only | Built; one live read passed. Used by lookups |
 | MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups and the agent |
 | Workflows | Daily brief (CDL-16) |
-| Workers of a review | Email and Calendar Worker built, not used by the chat before CDL-23 |
+| Review: emails and calendar read separately by two workers, then compared | Built |
 | Approval, creating events, memory, run screens | Not built |
 | Questions about project documents (RAG) | Postponed, an idea in the [backlog](backlog.md#ideas) |
-
-A request that needs a missing part ends as `FAILED` with `PATTERN_NOT_AVAILABLE`. That is expected, not a bug.
 
 Jira has the current status. This table can be out of date.
 
@@ -77,8 +75,9 @@ flowchart TD
   P --> K["ANSWER_FROM_CONTEXT: ContextAnswer uses saved details, no read"]
   P --> L["DIRECT_TOOL: DirectLookup reads one source once"]
   P --> G["SINGLE_AGENT: AgentLoop reads until it can answer or a limit is reached"]
-  P --> R["WORKFLOW or MULTI_AGENT: not built yet"]
-  Q & D & K & L & G & R --> E["CompletionCheck: run ends with a status, a reason and a reply"]
+  P --> W["WORKFLOW: BriefWorkflow writes the daily brief in fixed stages"]
+  P --> R["MULTI_AGENT: ReviewOrchestrator runs two workers and compares their findings"]
+  Q & D & K & L & G & W & R --> E["CompletionCheck: run ends with a status, a reason and a reply"]
 ```
 
 The model's suggestion, the selected pattern and the reason are saved for every routed run. Each model call is saved with its model, tokens and cost.

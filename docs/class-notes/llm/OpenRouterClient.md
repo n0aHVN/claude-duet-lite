@@ -50,8 +50,8 @@ Phần chính của request gửi tới `/chat/completions`:
 
 | Prompt | Model mặc định |
 |---|---|
-| `request_analysis`, `skill_selection`, `lookup_arguments`, `lookup_answer` | `anthropic/claude-haiku-5.5`, qua `OPENROUTER_MODEL_ROUTING` |
-| `agent_plan`, `agent_step`, `agent_summary`, `agent_answer`, `email_ranking`, `brief_writing`, `worker_step`, `worker_findings` | `upstage/solar-mini-4-5`, qua `OPENROUTER_MODEL_AGENT` |
+| `request_analysis`, `skill_selection`, `lookup_arguments`, `lookup_answer`, `review_scope` | `anthropic/claude-haiku-5.5`, qua `OPENROUTER_MODEL_ROUTING` |
+| `agent_plan`, `agent_step`, `agent_summary`, `agent_answer`, `email_ranking`, `brief_writing`, `worker_step`, `worker_findings`, `review_pairs` | `upstage/solar-mini-4-5`, qua `OPENROUTER_MODEL_AGENT` |
 | `email_analysis` | model riêng nếu có đặt, không thì model mặc định |
 
 Với agent, request có thêm danh sách tool:

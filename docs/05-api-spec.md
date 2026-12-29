@@ -11,7 +11,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/connection` | Session and Google access state | Built |
 | `POST /api/session/sign-out` | End this browser session | Built |
 | `DELETE /api/connection` | Disconnect Google, end all sessions | Built |
-| `POST /api/runs` `{ "request": "...", "conversationId": null }` | Send a message ([contract](../specs/003-harness-agent/contracts/rest-api.md)). An empty `conversationId` starts a new conversation; the answer holds its ID. `route` is null when the model failed before a path was chosen | Built; the multi-agent path answers `PATTERN_NOT_AVAILABLE` until CDL-21. `sources` lists the sources of the reply, which does not repeat them |
+| `POST /api/runs` `{ "request": "...", "conversationId": null }` | Send a message ([contract](../specs/003-harness-agent/contracts/rest-api.md)). An empty `conversationId` starts a new conversation; the answer holds its ID. `route` is null when the model failed before a path was chosen | Built. `sources` lists the sources of the reply, which does not repeat them. `workers` lists the helpers of a review with status, items read, findings and seconds ([contract](../specs/006-multi-agent/contracts/rest-api.md)); empty for other paths |
 | `GET /api/conversations/latest` | Messages of the latest conversation, for the chat page after a reload; 204 when there is none | Built |
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
@@ -86,6 +86,16 @@ The daily brief (`WORKFLOW`) ends as `COMPLETED` / `ANSWERED`, or `NOT_FOUND` on
 | `FAILED` | `STAGE_FAILED` | One stage gave no valid result; `reply` names only the stage |
 | `FAILED` | `RETRIEVAL_FAILED` | Neither source could be read |
 | `LIMIT_REACHED` | `TOKEN_LIMIT`, `COST_LIMIT`, `OUT_OF_TIME` | Stopped at a limit; there is no brief |
+
+A review by two workers (`MULTI_AGENT`) ends as `COMPLETED` / `ANSWERED` or `NOT_FOUND`, and:
+
+| `status` | `stopReason` | Meaning |
+|---|---|---|
+| `PARTIAL` | `WORKER_FAILED` | One helper failed; `reply` shows what the other one found |
+| `FAILED` | `WORKER_FAILED` | Both helpers failed |
+| `PARTIAL` | `WORKER_LIMIT` | A helper stopped at a limit; its findings so far are shown |
+| `PARTIAL` | `NOT_COMPARED` | Both helpers finished, but their findings could not be compared |
+| `FAILED` | `STAGE_FAILED` | Topic and days could not be read from the request |
 
 ## Evidence outcomes
 `UNKNOWN`, `NOT_FOUND`, `INSUFFICIENT_EVIDENCE`, `RETRIEVAL_FAILED`.

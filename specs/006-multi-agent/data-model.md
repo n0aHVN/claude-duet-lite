@@ -45,7 +45,7 @@ A checked finding gets the label `E1`, `E2` … or `C1`, `C2` … and keeps the 
 A worker without findings that read something is `COMPLETED`: nothing was found.
 
 ## Pair
-`email` (label E), `event` (label C), `relation` (`AGREE`, `DISAGREE`), `about` (`TIME`, `PLACE`, `STATE`). Each pair once, at most 10.
+`email` (label E), `event` (label C), `relation` (`AGREE`, `DISAGREE`), `about` (`TIME`, `PLACE`, `STATE`). Unique for each email, event and thing (`about`), at most 10.
 
 ## Rows in `span`
 | `type` | `name` | `outcome` | Numbers and fixed words in `sanitized_args` |

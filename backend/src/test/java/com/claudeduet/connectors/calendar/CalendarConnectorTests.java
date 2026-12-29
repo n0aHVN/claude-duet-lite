@@ -128,10 +128,17 @@ class CalendarConnectorTests extends IntegrationTest {
 	}
 
 	@Test
-	void anUnknownChangeIsNotGuessed() {
+	void saysWhereTheEventIs() {
+		assertThat(only(Map.of("location", "Room 5")).metadata()).containsEntry("location", "Room 5");
+		assertThat(google.reads.getFirst().getQuery()).contains("location");
+	}
+
+	@Test
+	void anUnknownChangeOrPlaceIsNotGuessed() {
 		EvidenceRecord record = only(Map.of());
 
-		assertThat(record.metadata()).doesNotContainKey("updated");
+		assertThat(record.metadata()).doesNotContainKeys("updated", "location");
+		assertThat(record.missingFields()).doesNotContain("updated", "location");
 	}
 
 	@Test

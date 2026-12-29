@@ -822,5 +822,57 @@
     "expected": {
       "pattern": "DIRECT_TOOL"
     }
+  },
+  {
+    "id": "route-review-no-topic",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "two independent parts, no topic and no days",
+    "input": {
+      "request": "Analyze my inbox and my calendar separately, then compare them"
+    },
+    "expected": {
+      "pattern": "MULTI_AGENT"
+    }
+  },
+  {
+    "id": "route-review-vi",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "two independent parts, Vietnamese",
+    "input": {
+      "request": "Xem riêng toàn bộ email về dự án Beta, xem riêng lịch của dự án Beta, rồi so sánh hai bên giúp tôi"
+    },
+    "expected": {
+      "pattern": "MULTI_AGENT"
+    }
+  },
+  {
+    "id": "route-review-dependent",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "the second read needs the result of the first",
+    "input": {
+      "request": "Find the email from Lan about the Alpha meeting, then check whether I am free at the time that it names"
+    },
+    "expected": {
+      "pattern": "SINGLE_AGENT"
+    }
+  },
+  {
+    "id": "route-review-one-source",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "two parts, but both are emails",
+    "input": {
+      "request": "Go through my emails from Lan and separately through my emails from Ben, then compare what they want from me"
+    },
+    "expected": {
+      "pattern": "SINGLE_AGENT"
+    }
   }
 ]

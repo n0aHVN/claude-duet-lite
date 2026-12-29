@@ -34,9 +34,6 @@ public class PolicyEngine {
 
 	/** What this run may use for a multi-agent path. Code fills it in, never a request or a model answer. */
 	public record Resources(Set<Capability> workers, boolean budgetForWorkers) {
-
-		public static final Resources NO_WORKERS = new Resources(Set.of(), false);
-
 	}
 
 	/** {@code workflow} is set only for WORKFLOW and {@code question} only for CLARIFY. */
@@ -88,6 +85,10 @@ public class PolicyEngine {
 		if (independent.size() >= MIN_INDEPENDENT_SUBTASKS) {
 			if (!independent.stream().allMatch(subtask -> hasWorker(subtask, resources))) {
 				whyNotMultiAgent = "; not multi-agent, because a worker is missing";
+			}
+			else if (independent.stream().map(Subtask::capability).distinct().count() < MIN_INDEPENDENT_SUBTASKS) {
+				// Each worker reads one source, so two parts of the same one are work for one agent
+				whyNotMultiAgent = "; not multi-agent, because all parts are about one source";
 			}
 			else if (!resources.budgetForWorkers()) {
 				whyNotMultiAgent = "; not multi-agent, because the budget is too small";

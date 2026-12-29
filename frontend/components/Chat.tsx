@@ -247,6 +247,11 @@ function MessageView({ message }: { message: Message }) {
           Path: {message.path}. Why: {message.reason}
         </p>
       )}
+      {message.helpers.map((line) => (
+        <p key={line} className="text-xs opacity-70 wrap-anywhere">
+          {line}
+        </p>
+      ))}
     </div>
   );
 }

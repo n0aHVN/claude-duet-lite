@@ -23,6 +23,9 @@ block of data, with labels `S1`, `S2` … and never an ID of Google.
 | Unknown label | `INVALID_ARGUMENTS` | yes |
 | The same read again | `REPEATED` | yes; twice ends the reading |
 
+Two steps in a row that show nothing new also end the reading, for example the same search in other words. The result is then complete, not
+`STEP_LIMIT`.
+
 A period outside the brief is cut to it; nothing left means `INVALID_ARGUMENTS`.
 
 ## Output of `worker-findings`

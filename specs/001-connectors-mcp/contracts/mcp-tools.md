@@ -43,7 +43,7 @@ Exactly three tools. All are read-only, permission `ALLOW`. Unknown arguments ar
 - Gmail metadata: `sender`, `subject`, `date`, `unread`.
 - Calendar metadata also has `attendees`, at most 20 people without rooms, and `attendee_count`. If Google left some
   attendees out, `attendee_count` is missing. `updated` is the time of the last change of any kind; it is left out when Google
-  does not give it (CDL-22).
+  does not give it (CDL-22). `location` is left out when the event has none (CDL-23).
 - The Calendar excerpt is the event's description. `end` is not part of the event: an event of the whole of 24/12 ends
   on `2026-12-25`. `time_zone` is that of the event, otherwise that of the calendar.
 - Email and event text is untrusted data, and the tool descriptions say so.

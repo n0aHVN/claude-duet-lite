@@ -171,6 +171,16 @@ class PolicyEngineTests {
 	}
 
 	@Test
+	void noMultiAgentForTwoPartsOfTheSameSource() {
+		Description review = review();
+		review.subtasks = List.of(READ_MAIL, new Subtask("read older mail", "gmail", true));
+		Route route = select(review, ALL_WORKERS);
+
+		assertThat(route.selected()).isEqualTo(RoutePattern.SINGLE_AGENT);
+		assertThat(route.reason()).contains("not multi-agent, because all parts are about one source");
+	}
+
+	@Test
 	void noMultiAgentWithOnlyOneIndependentSubtask() {
 		Description review = review();
 		review.subtasks = List.of(READ_MAIL, new Subtask("compare", "calendar", false));
