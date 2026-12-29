@@ -31,6 +31,6 @@
 
 ## Notes
 
-- The approval, the single sending and the test that nothing else is sent come from the constitution (3.0.0) and the training program
+- The approval, the single sending and the test that nothing else is sent come from the constitution (4.0.0) and the training program
   (G3.6, G4.14), not from design choices.
 - The owner answered three questions in `/speckit-clarify` and postponed one, the time limit of a card. Its default is under Assumptions.

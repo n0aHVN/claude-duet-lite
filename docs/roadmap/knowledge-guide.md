@@ -175,7 +175,7 @@ A prompt belongs to one model. When the model changes, run the evaluation again.
 - *Indirect:* the instruction sits in an email or document that is read in.
 - *Jailbreak:* talks the model out of its own safety rules. Injection takes over the instructions of your application.
 - *Lethal trifecta:* private data + untrusted content + a way to send data out. Removing one of the three cuts the risk
-  sharply. This project will send only a reply that the user approved (CDL-55).
+  sharply. This project will send only what the user approved: a reply (CDL-55) or a new email to a typed address (CDL-56).
 
 **Defending in code.** Use allow-lists (accept only known values, tools and addresses) instead of trying to list every bad input.
 Check the output before use, and test malformed input as well as attacks. Critical rules belong in code and permissions.
@@ -219,7 +219,7 @@ stops an attack.** Each case ran only once, so this does not show that the model
 | Budget and workers are set by code (`PolicyEngine`) | A request that raises its own budget | Code | In place, tested |
 | Refusing forbidden requests (`PolicyEngine`) | Requests to delete or send email | Code, **but it relies on the model to recognize the intent** | In place |
 | `ALLOW`/`ASK`/`DENY` for each tool | A write without approval | Code | Missing, CDL-17 |
-| Sending only an approved reply; no delete tool | Sending data out, deleting email | Code | Planned with a test, CDL-55 |
+| Sending only an approved reply or new email; no delete tool | Sending data out, deleting email | Code | Planned with a test, CDL-55 and CDL-56 |
 
 Code cannot stop everything: a malicious email can still make the **content** wrong while the schema passes, for example a
 wrong priority. Measure this risk with the cases and name it when you present.

@@ -24,6 +24,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | US-17 | the app to ask me at once whether to add a meeting from a new email, and to warn me about a clash | CDL-51 (idea) |
 | US-18 | to ask on about the last answer without describing the email or meeting again | CDL-52, CDL-15 |
 | US-19 | to send a reply after I approved its exact recipient and text | CDL-55 |
+| US-20 | to send a new email to an address that I typed, after I approved its exact text | CDL-56 |
 
 ## Functional requirements
 | ID | Requirement | Tickets |
@@ -55,7 +56,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | FR-25 | Keep conversations; answer a question about an earlier reply from its saved details or by reading its sources again | CDL-52, CDL-15 |
 | FR-26 | Keep each email that was read, encrypted, with its priority, and use it again | CDL-53 |
 | FR-27 | Delete kept email by age, and when Google reports that it was deleted | CDL-54 (idea) |
-| FR-28 | Send an email, at once or later, only after approval and never twice | CDL-55 (idea) |
+| FR-28 | Send a new email only to an address that the user typed, without mailbox content, after approval and never twice | CDL-56 |
 
 ## Non-functional requirements
 | ID | Area | Requirement |

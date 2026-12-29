@@ -13,6 +13,7 @@ The standard for this project is the [L3a roadmap](roadmap/L3a-roadmap.md). [AI 
 Since CDL-52 (26/12) and CDL-53 (27/12) were added the plan holds 92 h. The tickets planned for 28/12 to 30/12 were finished early, which makes room for them.
 On 27/12 the multi-agent tickets (CDL-21, 22, 23) moved before the approval tickets.
 On 29/12 the owner replaced CDL-24 (Gmail draft) by CDL-55 (send the reply after approval), see [ADR 0013](adr/0013-send-a-reply-after-approval.md). The plan grows by 3 h.
+On the same day the owner added CDL-56 (new email to an address that the user typed), see [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md). The plan grows by 3 h more.
 13/01 and 14/01 stay free for fixes and rehearsal. The demo is on 15/01.
 
 ## Sprints
@@ -21,7 +22,7 @@ On 29/12 the owner replaced CDL-24 (Gmail draft) by CDL-55 (send the reply after
 |---|---|---|---:|
 | S1 | Prompt and Skill | 23/12–27/12 | 0 |
 | S2 | Tools, agent and daily brief | 28/12–01/01 | 0 |
-| S3 | Approval, memory and multi-agent | 02/01–06/01 | 12 |
+| S3 | Approval, memory and multi-agent | 02/01–06/01 | 15 |
 | S4 | Email watch, operations and hardening | 07/01–10/01 | 17.5 |
 | S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
 
@@ -33,6 +34,7 @@ If the schedule slips, drop in this order. None of these is needed for a DoD ite
 2. CDL-47 Urgent email at once, the rest every hour (CDL-36 then needs another second ticket)
 3. The 08:00 schedule in CDL-27 (manual start must still work)
 4. CDL-29 Create a calendar event from an email
+5. CDL-56 Send a new email to an address that the user typed
 
 Everything else is needed. The non-negotiable controls in the [constitution](../.specify/memory/constitution.md) are never cut.
 
@@ -83,6 +85,7 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-22 | Task | Calendar Worker | CDL-4 | P0 | 2 | S3 | 03/01 |
 | CDL-23 | Story | US-07 Multi-agent review | CDL-4 | P0 | 2 | S3 | 04/01 |
 | CDL-55 | Story | US-19 Send a reply after approval | CDL-5 | P0 | 5 | S3 | 04/01–05/01 |
+| CDL-56 | Story | US-20 Send a new email after approval | CDL-5 | P1 | 3 | S3 | 05/01–06/01 |
 | CDL-29 | Story | US-08 Create a calendar event from an email | CDL-5 | P1 | 3 | S3 | 05/01 |
 | CDL-37 | Story | US-10 Remember important senders | CDL-4 | P0 | 2 | S3 | 06/01 |
 | CDL-32 | Task | Brief scoring and one revision | CDL-6 | P0 | 2 | S3 | 06/01 |
@@ -106,7 +109,7 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-2 | Connectors and tools | 9, 10, 11, 53; ideas: 54 |
 | CDL-3 | Routing | 12, 14, 41, 45 |
 | CDL-4 | Execution patterns | 13, 15, 16, 19, 21, 22, 23, 31, 33, 37, 44, 47, 49, 52; ideas: 48, 50 |
-| CDL-5 | Safety and grounding | 17, 18, 24, 29; ideas: 30, 39, 55 |
+| CDL-5 | Safety and grounding | 17, 18, 29, 55, 56; ideas: 24, 30, 39 |
 | CDL-6 | Evaluation and delivery | 20, 25, 26, 27, 28, 32, 34, 35, 36, 38, 40, 42, 43, 46 |
 
 ## Tickets
@@ -243,7 +246,7 @@ Depends on: CDL-21, CDL-22. Orchestrator, shared budget, reconciliation.
 - [ ] An idempotency key of run and step prevents a second draft after a restart (G3.6, G4.14)
 
 ### CDL-25 Gateway hardening and failure injection
-Depends on: CDL-20, CDL-23, CDL-55. Includes CDL-29 if it was built.
+Depends on: CDL-20, CDL-23, CDL-55. Includes CDL-29 and CDL-56 if they were built.
 - [ ] Duplicate call, timeout/429, bad output, injection and denial tests pass
 - [ ] One RCA with a regression test
 - [ ] Injection cases show the result and whether the prompt or code stopped it (G1.3)
@@ -486,11 +489,19 @@ Before this is scheduled: change the constitution, which puts queues out of scop
 - [ ] The user can delete all kept email with one button
 
 ### CDL-55 US-19 Send a reply after approval
-Depends on: CDL-17, CDL-31, CDL-53. The app writes a reply to an email that the user chose, shows it on a card and sends it once after approval. It builds the approval step that CDL-29 reuses. Left out: a new email to a free address, CC, BCC, attachments and sending at a set time. See [ADR 0013](adr/0013-send-a-reply-after-approval.md).
+Depends on: CDL-17, CDL-31, CDL-53. The app writes a reply to an email that the user chose, shows it on a card and sends it once after approval. It builds the approval step that CDL-29 reuses. Left out: a new email (CDL-56), CC, BCC, attachments and sending at a set time. See [ADR 0013](adr/0013-send-a-reply-after-approval.md).
 - [ ] Nothing is sent without approval of the exact recipient, subject and text; a change needs a new approval
 - [ ] Approval is bound to user, run, fingerprint and expiry, and checked again just before sending
 - [ ] The recipient is the sender of the chosen email, taken by code; text in an email can neither choose a recipient nor start a sending
 - [ ] An idempotency key of run and step prevents a second sending after a restart; sending is never retried automatically (G3.6, G4.14)
 - [ ] An unclear result is checked in the Sent mailbox and shown to the user, never sent again
 - [ ] Denied or expired: nothing is sent and the run says so
-- [ ] Deleting email is not exposed and is denied by policy; a test proves that replying is the only Gmail write
+- [ ] Deleting email is not exposed and is denied by policy; a test proves that sending in one place is the only Gmail write
+
+### CDL-56 US-20 Send a new email after approval
+Depends on: CDL-55. The app writes a new email to one address that the user typed in the chat, shows it on the same card and sends it once after approval. Left out: finding the address of a name, content from emails or the calendar, CC, BCC, attachments and sending at a set time. See [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md).
+- [ ] The recipient is one address that stands in a chat message of the user; an address from a model, an email, an event or an answer of the app is refused
+- [ ] A name without an address leads to a question, and nothing is written until the user answers
+- [ ] The model that writes a new email gets no email, event or answer of the app; a test proves it
+- [ ] The card says that this is a new email and shows the address, subject and text; approval, expiry and one sending work as in CDL-55
+- [ ] An instruction in an email cannot start a new email, and the agent and the workers cannot reach the tool

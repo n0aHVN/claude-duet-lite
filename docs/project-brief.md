@@ -3,7 +3,7 @@
 > **Project Brief & 20-Day Implementation Plan, version 2**  
 > **Project type:** AI Engineering / Agentic Application  
 > **Target level:** L2c → L3a applied technical demonstration  
-> **Timebox:** 24/12/2026 to 12/01/2027 · about 3.8 hours/day · about 77 focused engineering hours · demo on 15/01/2027  
+> **Timebox:** 24/12/2026 to 12/01/2027 · about 4.1 hours/day · about 83 focused engineering hours · demo on 15/01/2027  
 > **Primary reviewer audience:** Senior Software Engineers, AI Engineers, Tech Leads, Solution Architects  
 > **Document status:** Written 23/12/2026. Google sign-in with encrypted token storage is built; everything else here is planned. Results must be evidenced in the final demo.  
 > **Replaces:** the [original brief](https://github.com/n0aHVN/claude-duet-lite/blob/4b3f67504e52e1b981dff7348743c19bd3f65fe8/docs/project-brief.md), which stays in the git history. Section 12 lists what changed. Ticket details are in the [backlog](backlog.md); Jira holds current status.
@@ -203,9 +203,15 @@ As a user, I want the app to write a reply to an email and send it after I appro
 - Acceptance: nothing is sent without approval of the exact recipient, subject and text, and nothing is sent twice.
 - Acceptance: a reply goes only to the sender of the chosen email; email text can neither choose a recipient nor start a sending.
 
+**US-20: Send a new email** (CDL-56)  
+As a user, I want the app to write a new email to an address that I typed and send it after I approved its exact text, so that I can also write to people who did not write first.
+
+- Acceptance: the address stands in a message of the user; a name alone leads to a question.
+- Acceptance: the text is written without content of the mailbox or calendar, and nothing is sent without approval.
+
 ### 2.6 Explicit non-goals
 
-- Sending email other than an approved reply, deleting email, changing or deleting calendar events, or inviting attendees.
+- Sending email other than an approved reply or an approved new email to a typed address, deleting email, changing or deleting calendar events, or inviting attendees.
 - Any side effect without human approval.
 - Browser automation or arbitrary shell execution.
 - Natural-language workflow generation or a visual workflow editor.
@@ -357,9 +363,10 @@ The model cannot select unregistered tools, skip workflow stages, raise its budg
 | `calendar_list_events` | Read events | `ALLOW` |
 | `docs_search` (idea) | Search project documents | `ALLOW` |
 | `gmail_send_reply` | Send a reply to the sender of an email | `ASK` |
+| `gmail_send_new` | Send a new email to an address that the user typed | `ASK` |
 | `calendar_create_event` | Create an event without attendees | `ASK` |
 | `memory_save_sender` | Remember a sender | `ASK` |
-| Send or delete email; change or delete events; invite attendees | – | `DENY` or not registered |
+| Send any other email; delete email; change or delete events; invite attendees | – | `DENY` or not registered |
 
 ### 4.5 Worker contracts
 
@@ -442,7 +449,7 @@ These values are **starting defaults**, not achieved results. A gateway is `PASS
 - A pre-tool hook checks tool, arguments, user, permission and risk before each call.
 - Approval is bound to user, run, exact action and expiry. Any changed argument invalidates it, and it is checked again just before the write.
 - Credentials and tokens never enter prompts or traces. The Google refresh token is encrypted at rest.
-- `gmail.send` permits sending to anyone, and `calendar.events` permits changing and deleting events. The code allows only an approved reply and an approved new event, and tests must prove it.
+- `gmail.send` permits sending to anyone, and `calendar.events` permits changing and deleting events. The code allows only an approved reply, an approved new email to a typed address and an approved new event, and tests must prove it.
 - Email, event and document excerpts go to the model provider through OpenRouter, so the demo uses a test account with made-up data.
 
 ### 6.3 Failure taxonomy
@@ -517,13 +524,13 @@ claude-duet-lite/
 
 ## 8. 20-Day Implementation Plan
 
-**Capacity assumption:** one developer with AI coding assistance, about 76.5 hours over 20 days, or 3.8 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
+**Capacity assumption:** one developer with AI coding assistance, about 82.5 hours over 20 days, or 4.1 hours a day **including weekends and 1/1**. Hours are rough estimates and leave out slides for modules after the first. Setup (CDL-7) and Google sign-in (CDL-8) were finished on 23/12.
 
 | Sprint | Focus | Dates | Hours |
 |---|---|---|---:|
 | S1 | Prompt and Skill | to 27/12 | 13 |
 | S2 | Tools, agent and daily brief | 28/12–01/01 | 28 |
-| S3 | Approval, memory and multi-agent | 02/01–06/01 | 19 |
+| S3 | Approval, memory and multi-agent | 02/01–06/01 | 25 |
 | S4 | Email watch, operations and hardening | 07/01–10/01 | 14.5 |
 | S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
 
@@ -541,8 +548,8 @@ claude-duet-lite/
 | **10** | 02/01 | Checkpoints and resume (finished early, on 27/12) | CDL-31 | Steps saved; typed plan |
 | **11** | 03/01 | Two workers | CDL-21, 22 | Workers run concurrently with separate limits |
 | **12** | 04/01 | Orchestrator; approved replies started | CDL-23, 55 | Reconciled review |
-| **13** | 05/01 | Approved replies; event from email | CDL-55, 29 | A restart sends no second email; denial and expiry tests; email to approved event |
-| **14** | 06/01 | Memory; brief scoring | CDL-37, 32 | Senders can be viewed, edited and deleted; one bounded revision |
+| **13** | 05/01 | Approved replies and new emails; event from email | CDL-55, 56, 29 | A restart sends no second email; denial and expiry tests; email to approved event |
+| **14** | 06/01 | New emails finished; memory; brief scoring | CDL-56, 37, 32 | Senders can be viewed, edited and deleted; one bounded revision |
 | **15** | 07/01 | Email watch started; hand grading started | CDL-47, 38 | New email ranked once; first briefs graded |
 | **16** | 08/01 | Email watch finished; off switch, rollback, cost | CDL-47, 35, 36 | Urgent and hourly messages in the chat; rollback log; parallel-session log |
 | **17** | 09/01 | UI and local deployment | CDL-26, 27, 25 | Usable brief, approval and history screens; Compose startup |
@@ -569,7 +576,7 @@ If the schedule slips, drop in this order. No DoD item needs these:
 
 | Risk | Response |
 |---|---|
-| 3.8 hours every day with no days off | Check progress at each sprint end and use the cut line early |
+| 4.1 hours every day with no days off | Check progress at each sprint end and use the cut line early |
 | OpenRouter may not count as an approved stack | Ask the mentor before starting CDL-12 |
 | Google test-mode sign-in expires after 7 days | Sign in again shortly before the demo |
 | MCP SDK may not fit Spring Boot 4 | Verify in CDL-11 and record any workaround in an ADR |
@@ -650,7 +657,7 @@ The project succeeds when it delivers a usable end-to-end outcome and explains i
 
 | Topic | Original brief | This version | Reason |
 |---|---|---|---|
-| Timebox | 40 h, 2 h/day | About 76.5 h, 3.8 h/day | Work needed to cover the DoD without RAG |
+| Timebox | 40 h, 2 h/day | About 82.5 h, 4.1 h/day | Work needed to cover the DoD without RAG |
 | Order | Connectors first | Prompt and Skill first | Hand-in dates of the training program |
 | RAG | Deferred | Designed, then postponed on 26/12/2026 | Owner's decision; the design is in [ADR 0008](adr/0008-small-document-rag.md) |
 | Calendar writes | Denied | Creating an event after approval | Owner's decision ([ADR 0006](adr/0006-calendar-event-creation.md)) |

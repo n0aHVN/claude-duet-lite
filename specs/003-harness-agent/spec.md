@@ -325,7 +325,7 @@ It is answered without reading Gmail.
 
 - **FR-020**: Before every action, code MUST decide by a fixed list: allowed, needs approval, or forbidden. An action that is
   not on the list is forbidden.
-- **FR-021**: Reading email and calendar is allowed. Creating an event, or sending a reply by the rules of
+- **FR-021**: Reading email and calendar is allowed. Creating an event, or sending a reply or a new email by the rules of
   [spec 005](../005-approval-send-reply/spec.md), needs approval. Sending any other email, deleting email, changing or deleting events
   and inviting people MUST NOT exist as actions.
 - **FR-022**: An action that needs approval MUST NOT run without it; the run ends as waiting for approval.
@@ -422,7 +422,7 @@ It is answered without reading Gmail.
   data.
 - The reads are the three that exist: search email, open one email, list events. No new read is added.
 - No action that changes something exists yet. The rules for approval and for changes are tested with a stand-in; giving an
-  approval belongs to CDL-24.
+  approval belongs to CDL-55.
 - A few steps usually suffice. The limit of 20 comes from NFR-01.
 - The page keeps waiting for the answer as today. Showing steps while they run belongs to CDL-26.
 - Whether the agent should also take the simple questions is decided with the measurements of CDL-34.

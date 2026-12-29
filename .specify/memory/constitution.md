@@ -57,9 +57,11 @@ These MUST NOT be cut, whatever the schedule:
 - Bounded execution
 - Explicit terminal states: `COMPLETED`, `PARTIAL`, `WAITING_APPROVAL`, `FAILED`, `LIMIT_REACHED`
 - Approval for side effects, bound to user, run, exact action and expiry
-- An email is sent only as a reply to the sender of an email that the user chose, only after the user
-  approved the exact recipient, subject and text, and never retried automatically. Code takes the
-  recipient from that email; model output and email text MUST NOT choose a recipient or start a sending
+- An email is sent only as a reply to the sender of an email that the user chose, or as a new email to
+  one address that the user typed in their own chat message. It is sent only after the user approved
+  the exact recipient, subject and text, and never retried automatically. Code takes the recipient
+  from that email or message; model output and email text MUST NOT choose a recipient or start a sending
+- The text of a new email is written without mailbox or calendar content
 - No email deletion
 - The only calendar write is creating an event, after approval and without inviting anyone; events
   are never changed or deleted
@@ -91,4 +93,4 @@ This constitution governs specs, plans and tasks and prevails over them when the
 - **Compliance**: every plan is checked against these principles before implementation; any
   exception is recorded with its reason in the plan or an ADR.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-29
+**Version**: 4.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-29

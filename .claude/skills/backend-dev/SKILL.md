@@ -20,7 +20,7 @@ description: Backend development for Claude Duet Lite (Java 21, Spring Boot 4, J
 - Authorization is checked in code on every tool call, never left to a prompt.
 - Runs have bounded turns, time, tokens and cost, and end in an explicit status.
 - No tokens, keys or email/calendar content in logs, traces or error messages.
-- External access goes through MCP tools; no email deletion. The only email write is sending an approved reply to the sender of an email (CDL-55). The only calendar write is creating an event after approval (CDL-29); never change or delete events.
+- External access goes through MCP tools; no email deletion. The only email writes are sending an approved reply to the sender of an email (CDL-55) and an approved new email to an address that the user typed (CDL-56). The only calendar write is creating an event after approval (CDL-29); never change or delete events.
 
 ## Verify (PowerShell, from `backend/`)
 Docker Desktop must be running (Testcontainers).

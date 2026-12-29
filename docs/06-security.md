@@ -8,6 +8,7 @@ Status: Draft. Controls are planned unless marked as in place.
 | Prompt injection in email or event text | Treat as data; permissions enforced in code (in place); injection tests | A summary can still be misleading |
 | Unwanted side effect | `ASK` for sending a reply and for new events; no update or delete tools | The user approves without reading |
 | Private data leaves by a sent reply (CDL-55) | Only to the sender of the chosen email, taken by code; one approval of the exact recipient, subject and text | The user approves without reading; a stranger who wrote first gets the reply |
+| Private data leaves by a new email (CDL-56) | Only to an address that the user typed; the text is written without emails, events or answers of the app; one approval of the exact content | A mistyped address; text that the user copied from somebody else |
 | Token or secret leak | Encrypted storage, redaction, `.env` ignored by git (in place) | Someone with full access to this computer |
 | Invented facts | Citation validation, abstention and a completion check in code (in place) | A real source quoted out of context |
 | Runaway cost | Turn, time, token, cost and repetition limits; daily cap; off switch (CDL-35) | Spending up to the cap |
@@ -44,7 +45,7 @@ Status: Draft. Controls are planned unless marked as in place.
 
 ## The lethal trifecta
 An agent becomes dangerous when it has three things at once: private data, untrusted content, and a way to send data out.
-Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut. CDL-55 will open it for one case only: a reply that the user approved.
+Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut. CDL-55 and CDL-56 will open it for two cases only: a reply to the sender, and a new email to an address that the user typed. The user approves each one.
 
 | Leg | In this app | Control |
 |---|---|---|
@@ -76,13 +77,14 @@ a limit.
   place of a passage is saved with the run; the words come from Gmail each time (CDL-18).
 - A reply can contain a web address as text. The user can copy it and open it.
 - An email can make the agent open other emails of the user. Their text then goes to the model provider too, and can appear in the answer to this user.
-- Sending a reply (CDL-55) opens the third leg, and new events (CDL-29) a little. Each one needs an approval of its exact content. A reply goes only to the sender of the chosen email, and no event has guests. See [ADR 0013](adr/0013-send-a-reply-after-approval.md).
+- Sending a reply (CDL-55) or a new email (CDL-56) opens the third leg, and new events (CDL-29) a little. Each one needs an approval of its exact content. A reply goes only to the sender of the chosen email, a new email only to an address that the user typed and without mailbox content, and no event has guests. See [ADR 0013](adr/0013-send-a-reply-after-approval.md) and [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md).
 
 ## Permission matrix
 | Action | Decision |
 |---|---|
 | Gmail, Calendar and project-document read | ALLOW |
 | Send a reply to the sender of the chosen email (CDL-55) | ASK |
+| Send a new email to an address that the user typed (CDL-56) | ASK |
 | Calendar event create, no attendees | ASK |
 | Save a remembered sender | ASK |
 | Send any other email; delete email; change or delete events; invite attendees | DENY or not registered |
@@ -94,11 +96,11 @@ Bound to user, run, action fingerprint and expiry; any argument change invalidat
 | Scope | Why |
 |---|---|
 | `gmail.readonly` | Search and read |
-| `gmail.send` | Send a reply (CDL-55 only). It cannot read, change or delete |
+| `gmail.send` | Send a reply or a new email (CDL-55 and CDL-56 only). It cannot read, change or delete |
 | `calendar.events.readonly` | List events |
 | `calendar.events` | Create events (CDL-29 only) |
 
-`gmail.send` permits sending to anyone, so "only a reply, only after approval" is enforced by our code, and a test must prove it. Likewise `calendar.events` permits changing and deleting events, so our code exposes only create, with the same kind of test.
+`gmail.send` permits sending to anyone, so "only a reply or a new email to a typed address, only after approval" is enforced by our code, and a test must prove it. Likewise `calendar.events` permits changing and deleting events, so our code exposes only create, with the same kind of test.
 
 ## Data sent to third parties
 A simple lookup sends the beginning of up to 20 emails, or up to 20 events, to the model provider through OpenRouter (CDL-44).

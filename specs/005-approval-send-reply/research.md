@@ -1,0 +1,89 @@
+# Research: Send a Reply or a New Email after Approval
+
+## R1. Which pattern writes the reply
+- **Decision**: a registered workflow, `email-reply`: find the email, open it, write, save the card.
+- **Rationale**: the steps are known, and constitution principle I asks for a workflow then. A model never chooses the next step.
+- **Alternatives**: the single agent, as the brief first planned. It would need a tool that prepares a reply next to text of strangers.
+
+## R2. Finding the email
+- **Decision**: one email that the conversation names is used directly. Otherwise the model fills in search values, as in a lookup, and code
+  searches received email, at most 5 results. No result: say so. One: use it. Several: ask, and save them as sources so that "the first one"
+  works as a follow-up.
+- **Consequence**: the search part of `DirectLookup` moves to its own class `SearchValues`.
+- **Alternatives**: let a model pick among several results. Cheaper for the user, but a wrong pick could answer the wrong person.
+
+## R3. What the model returns
+- **Decision**: one call, prompt `reply-writing`, returns an action and a text: `WRITE`, `ASK_WHAT` (the user did not say what to answer),
+  `USE_CARD` (the user wrote "yes, send it") or `NOT_POSSIBLE` (another recipient, copy, attachment, later time). Code writes the reply for the
+  last three. `USE_CARD` counts only while a card waits.
+- **Change of a text**: the current text of the card is part of the input, so "make it shorter" works.
+- **Model**: the one for lookups and routing (`OPENROUTER_MODEL_ROUTING`), because it is short and has to follow rules closely.
+
+## R4. Binding the approval
+- **Decision**: SHA-256 over user, run, tool, answered email (empty for a new email), recipient, subject and text, with the length before each part. It is made when the
+  card is saved. Approve sends the text shown on the page; in one transaction code checks its length, saves it with a new fingerprint and
+  moves the card from `WAITING` to `SENDING`, only if it still waits and is not expired. The tool executor computes the fingerprint again from the
+  arguments it is about to use and compares.
+- **Rationale**: the conditional update lets exactly one press win. The second check catches a change between approval and sending.
+
+## R5. Sending once
+- **Decision**: before the request, a `CHANGE` row with the key `send-email` is inserted into `run_step`. If it is already there, nothing is sent.
+  The connector sends without a retry: a new method `sendOnce` next to the reading `send`.
+- **Clear failure** (Google refused the request, the permission is missing, the email is gone): state `FAILED`, nothing was sent.
+- **Everything else** (time limit, lost connection, server error, also between our own client and server): unclear, see R6.
+- **Difference to `StepLog.change`**: that one makes the change when it cannot be found. For an email this would be an automatic second try,
+  which the constitution forbids. The method stays for CDL-29 to decide.
+
+## R6. Unclear results
+- **Decision**: each reply carries a header `X-Claude-Duet-Approval` with the ID of the approval. After an unclear result code reads the headers of the
+  newest 10 sent emails since the attempt and looks for this mark. Found: `SENT`. Not found or not readable: `UNKNOWN`, and the user is asked to
+  look in the Sent folder.
+- **After a restart**: a card that is still `SENDING` 60 seconds after the approval is checked when the conversation is loaded. Found: `SENT`. The
+  list was read and has no mark: `FAILED`, not sent. Google does not answer: `UNKNOWN`.
+- **Not while it still runs**: an attempt, with its time limits, ends within 50 seconds, and none starts later than 60 seconds after the approval. The check
+  leaves out a card that this process is still sending, so "not sent" is never said about a request on its way.
+- **To confirm**: Gmail keeps the header. The `Message-ID` is no alternative, because Gmail can replace it. Fallback: thread and time.
+
+## R7. The message
+- **Decision**: built in our code: `From` is left to Gmail, `To`, `Subject`, `In-Reply-To`, `References`, our mark, and a plain text body in UTF-8,
+  base64. Line breaks in any header value are refused. The thread ID keeps it in the conversation.
+- **Recipient**: the connector reads `From` and `Message-ID` of the answered email again just before sending, and refuses when the address is not the
+  approved one or the email is gone. An address must be plain ASCII with one `@`.
+- **Alternatives**: a mail library, a new dependency for about 40 lines.
+
+## R8. Who can reach the sending tool
+- **Decision**: a new caller `APPROVAL` in `ToolPolicy` has three tools: `gmail_send_reply` and `gmail_send_new` (`ASK`) and `gmail_find_sent` (`ALLOW`). The caller `APP` is
+  limited to the three reads. So no agent, lookup, worker or workflow sees or reaches them, and a model that names one is refused and recorded.
+- **Approved call**: `ToolExecutor.callApproved` is the only way to run an `ASK` tool. It needs a card in state `SENDING` with a matching fingerprint.
+
+## R9. The permission
+- **Decision**: `gmail.send` joins the permissions of the sign-in. Someone who does not grant it can use everything else. The workflow checks it
+  first and says what to do, before a card exists.
+- **Consequence**: the user connects once more. A stored key keeps its old permissions, so Google is asked with consent while one is missing.
+
+## R10. State of the run and the card
+- **Decision**: the run ends as `WAITING_APPROVAL`. The decision ends it again with its result and a short reply, so that a later question such as "Did you
+  send it?" is answered from the conversation. An expired card is recognized by its time whenever it is read; no timer is needed.
+
+## R11. A new email: a second small workflow
+- **Decision**: a registered workflow, `new-email`, with its own prompt. It shares the card, the approval, the sender, the mark and all states with the reply.
+- **Rationale**: a reply reads an email and may use its facts; a new email must never see one. Two workflows with separate input make this easy to test:
+  the class that writes a new email has no access to emails, events or the known items of the conversation.
+- **Alternatives**: one workflow with a switch. Shorter, but a mistake in one condition would put mailbox text into a free email.
+
+## R12. Who selects the address
+- **Decision**: code, never the model. It reads the full addresses in the messages that the user typed in this conversation (at most the 50 newest):
+  1. The messages for this email (the newest one and those that it answers) hold exactly one address: use it. Two or more: ask which one.
+  2. None, and the user changes a waiting card of a new email: keep its address.
+  3. None, but a person is named: use an earlier typed address when exactly one fits. It fits when its part before the `@` contains the name, or when the
+     message that holds it names the person; upper case and accents do not count.
+  4. Otherwise ask for the address.
+- **The model gives only the name**, and code accepts it only when the user wrote it. So neither a model nor an email can bring in an address.
+- **Checked again** when Approve is pressed: the address must still stand in a message of the user in this conversation.
+- **Form**: one `@`, plain ASCII, a domain with a dot, 3 to 254 characters.
+- **Alternatives**: let the model pick from a list of typed addresses. Better with nicknames, but then model output would choose the recipient,
+  which the constitution forbids.
+
+## R13. Editing the subject
+- **Decision**: Approve sends the shown text, and for a new email also the shown subject. A subject sent for a reply is refused, so it stays the one of the
+  answered email.

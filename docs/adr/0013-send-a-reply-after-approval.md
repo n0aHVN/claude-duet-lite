@@ -1,6 +1,6 @@
 # 0013. Send a reply after approval, instead of creating a draft
 
-Status: Accepted (2026-12-29)
+Status: Accepted (2026-12-29). Extended by [ADR 0014](0014-send-a-new-email-to-a-typed-address.md): new emails to an address that the user typed.
 
 ## Context
 Until now the app never sent email. CDL-24 planned a Gmail draft that the user sends from Gmail. The owner decided to build CDL-55 instead: the app sends the reply itself after approval, because opening Gmail to press Send is an extra step.

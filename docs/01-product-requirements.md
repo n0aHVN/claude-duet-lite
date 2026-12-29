@@ -26,7 +26,8 @@ Planning a day means checking Gmail and Calendar by hand, and assistants that su
 | Email triage | Workflow or Single Agent | P0 |
 | Source inspection | Direct tool | P0 |
 | Inbox and calendar review | Multi-agent | P0 |
-| Send a reply after approval | Single Agent + gate | P0 |
+| Send a reply after approval | Workflow + gate | P0 |
+| Send a new email to a typed address, after approval | Workflow + gate | P1 |
 | Ask about project documents (RAG) | Single Agent + search tool | Idea |
 | Remember important senders | Harness memory | P0 |
 | Resume a stopped run | Harness | P0 |
