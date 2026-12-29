@@ -75,7 +75,7 @@ reach its limit and see that the other finishes.
 ### User Story 3 - One review that shows where emails and calendar disagree (Priority: P1)
 
 The user asks "Review Project Alpha for the last month: go through its emails, separately go through its events, and compare both". The
-user gets one report: what the emails say, what the calendar says, where they agree, and where they do not.
+user gets one report: what the emails say, what the calendar says, where they disagree, and where they agree.
 
 **Why this priority**: This is the result that the user sees and the reason for the workers.
 
@@ -163,8 +163,9 @@ compare.
 - **FR-026**: When the request names no period, the review MUST read emails of the last 7 days and events of the next 7 days. A period
   that the user names MUST be used instead. The report MUST always say which days it covers.
 - **FR-028**: When the request names no topic, the review MUST cover the period of FR-026 and MUST NOT ask for a topic. So that a busy
-  day does not hide the others, it reads the 10 newest emails of each day, from the newest day back, and opens at most 10 emails in
-  all. There is no other total: 9 days are up to 90 emails. The limits of FR-007 still end the reading. The report MUST name the days
+  day does not hide the others, it reads the 10 newest emails of each date, from the newest date back, and opens at most 10 emails in
+  all. There is no other total. A period of 7 days until now touches 8 dates, the first and the last one in part: up to 80 emails; 9
+  days touch 10 dates: up to 100. The limits of FR-007 still end the reading. The report MUST name the days
   that had more emails and the days that were not reached.
 
 **The task of a worker (CDL-21, CDL-22)**
@@ -190,11 +191,12 @@ compare.
 **The report (CDL-23)**
 
 - **FR-013**: The report MUST be made only from checked findings, and each statement in it MUST have a source that the user can open.
-- **FR-014**: The report MUST have the parts: emails, calendar, where they disagree, and what is missing or uncertain.
+- **FR-014**: The report MUST have the parts: emails, calendar, where they disagree, where they agree, and what is missing or uncertain.
+  The parts about agreement and about missing things are left out when they are empty.
 - **FR-015**: When an email and an event disagree about time, place or state of the same meeting, the report MUST show both with their
   sources, when the email arrived and when the event was last changed. It MUST NOT choose one; the user decides.
 - **FR-016**: Each disagreement MUST be recorded with its kind, its two sources and that the choice was left to the user.
-- **FR-017**: The report MUST use the language of the request.
+- **FR-017**: The report MUST use the language of the request, Vietnamese or English. For any other language it is in English.
 - **FR-018**: Sources of a report MUST be saved as for any other reply, so that follow-up questions and opening a source work.
 - **FR-027**: Under the answer of a review the chat MUST show one line for each worker: number of emails or events read, number of
   accepted findings, seconds, and whether it finished or why it failed. Code MUST count these numbers. The lines MUST still be there
@@ -203,7 +205,8 @@ compare.
 **When something fails**
 
 - **FR-019**: When one worker fails, the review MUST end as `PARTIAL`, show the findings of the other one, and name the worker that failed
-  and the kind of reason. When both fail, it MUST end as `FAILED` without a report.
+  and the kind of reason. When both fail, it MUST end as `FAILED` without a report. A worker that reached a limit has not failed: its
+  findings are shown, and the review ends as `PARTIAL`, also when both reached a limit.
 - **FR-020**: A partial report MUST NOT state that emails and calendar agree or that nothing disagrees.
 - **FR-021**: An interrupted review MUST be continued only by the restart icon. Answers that were finished MUST NOT be asked for again.
 
@@ -242,6 +245,7 @@ compare.
 **Limits of a read**
 
 - With a topic: at most 20 emails, of which at most 10 are opened. Without a topic: FR-028. In both cases at most 50 events.
+- A worker returns at most 10 findings. When it had more, the report says so.
 
 **Other**
 
