@@ -23,6 +23,7 @@
 | `select()` | Chạy các luật theo thứ tự và trả `Route` |
 | `doubt()` | Tìm lý do phải hỏi lại, nếu có |
 | `question()` | Chọn câu hỏi: của model, hoặc câu có sẵn |
+| `asksForReview()` | Nhận ra yêu cầu so sánh mới dù câu trả lời trước đã nhắc tới cùng email hoặc sự kiện |
 | `areSaved()` | Kiểm tra mọi chi tiết được hỏi đã lưu sẵn chưa |
 | `whichOne()` | Câu hỏi nêu tên các mục cùng khớp |
 | `withoutContext()` | Route mới khi thông tin đã lưu không đủ trả lời |
@@ -51,6 +52,7 @@ Khi tin nhắn nói tới một email đã biết:
 | "Who sent it?" | `ANSWER_FROM_CONTEXT` | The saved details answer this |
 | "What does it say?" | `SINGLE_AGENT` | An email or event of this conversation has to be read again |
 | "Is there a newer one?" | `DIRECT_TOOL` | One read of one source is enough |
+| "Review Alpha: my emails, separately my calendar, and compare", đã có báo cáo trước | `MULTI_AGENT` | 2 independent subtasks, with workers and budget available |
 | "When was that email sent?", có hai email | `CLARIFY` | Several emails or events of this conversation fit |
 
 ## 4. Dependencies (Phụ thuộc)
@@ -72,13 +74,13 @@ Khi tin nhắn nói tới một email đã biết:
   2. `NOT_SUPPORTED` → `DENY`
   3. Có nghi ngờ → `CLARIFY`
   4. Trỏ chung chung mà nhiều mục khớp → `CLARIFY`
-  5. Nói tới mục đã biết, không hỏi về hiện tại → `ANSWER_FROM_CONTEXT` nếu mọi chi tiết đã lưu, không thì `SINGLE_AGENT`
+  5. Nói tới mục đã biết, không hỏi về hiện tại, và không phải yêu cầu so sánh mới (`asksForReview()`) → `ANSWER_FROM_CONTEXT` nếu mọi chi tiết đã lưu, không thì `SINGLE_AGENT`
   6. Có workflow đã đăng ký → `WORKFLOW`
   7. Từ 2 subtask độc lập thuộc hai nguồn khác nhau, đủ worker và ngân sách → `MULTI_AGENT`
   8. Một lần đọc một nguồn → `DIRECT_TOOL`
   9. Còn lại → `SINGLE_AGENT`
 - Design patterns: rule engine đơn giản; hàm `select` không có tác dụng phụ nên dễ test.
-- Things to be careful about: luật 5 đứng trước luật 7, nên yêu cầu so sánh lần hai trong cùng cuộc trò chuyện có thể vào `SINGLE_AGENT` thay vì `MULTI_AGENT` (điểm yếu đã biết, sửa sau; xem mục CDL-23 trong [kế hoạch test](../../08-test-and-evaluation-plan.md)). Thứ tự luật là một phần của an toàn. Phép so sánh viết `!(confidence >= 0.7)` để `NaN` cũng bị coi là nghi ngờ. `Resources` do code điền, không lấy từ yêu cầu hay model: có worker cho Gmail và Calendar, và ngân sách do `RunBudgets.hasRoomForReview()` tính.
+- Things to be careful about: thứ tự luật là một phần của an toàn. Phép so sánh viết `!(confidence >= 0.7)` để `NaN` cũng bị coi là nghi ngờ. `Resources` do code điền, không lấy từ yêu cầu hay model: có worker cho Gmail và Calendar, và ngân sách do `RunBudgets.hasRoomForReview()` tính.
 
 ## 7. My Understanding
 

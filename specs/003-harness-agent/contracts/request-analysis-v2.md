@@ -39,6 +39,7 @@ the last reply, because the model tends to pick one.
 | 2 | Unclear, several requests, low confidence | `CLARIFY` |
 | 3 | `source_clear` is false and the intent is `LOOKUP`; a wider task reads both sources anyway | `CLARIFY`, "The request names no source" |
 | 3a | `vague_reference`, several items fit, not `present_state` | `CLARIFY`, "Several emails or events of this conversation fit" |
+| 3b | not `vague_reference`, the model recommends `MULTI_AGENT` and there are independent parts of two sources (added with CDL-23) | rows 4 and 5 are skipped |
 | 4 | `refers_to` not empty, not `present_state`, every detail is saved for every item | `ANSWER_FROM_CONTEXT` |
 | 5 | `refers_to` not empty, not `present_state` | `SINGLE_AGENT`, which gets these items |
 | 6 | the rules of spec 002: workflow, several agents, one read, agent | as before |

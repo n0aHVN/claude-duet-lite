@@ -132,7 +132,7 @@ The analyzer returns an assessment, never a plan:
 }
 ```
 
-Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → answer from the conversation if the saved details suffice → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14); every pattern has a runtime since CDL-23. Multi-agent needs one independent part for Gmail and one for the calendar, 90,000 free tokens and 125 s; otherwise the single agent does the work. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
+Policy order: deny if never allowed → ask if unclear, mixed or below 0.7 confidence → answer from the conversation if the saved details suffice, unless the message asks for a new review → registered workflow → multi-agent if eligible → direct tool for a single read → single agent. Built in `PolicyEngine` (CDL-14); every pattern has a runtime since CDL-23. Multi-agent needs one independent part for Gmail and one for the calendar, 90,000 free tokens and 125 s; otherwise the single agent does the work. CDL-20 measures the 0.7 limit. Field rules: [request analysis](../specs/002-prompts-routing/contracts/request-analysis.md).
 
 Six more fields say how the message belongs to the conversation (CDL-52, [contract](../specs/003-harness-agent/contracts/request-analysis-v2.md), [examples since v3](../specs/003-harness-agent/contracts/request-analysis-v3.md), workflow `urgent-emails` since [v4](../specs/004-daily-brief-skills/contracts/daily-brief.md)):
 

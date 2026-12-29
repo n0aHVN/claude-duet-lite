@@ -69,7 +69,7 @@ public class PolicyEngine {
 					"Several emails or events of this conversation fit", whichOne(analysis, named));
 		}
 		// How things are now can only be read again.
-		if (!named.isEmpty() && !analysis.presentState()) {
+		if (!named.isEmpty() && !analysis.presentState() && !asksForReview(analysis)) {
 			return areSaved(analysis.details(), named)
 					? route(analysis, RoutePattern.ANSWER_FROM_CONTEXT, "The saved details answer this")
 					: route(analysis, RoutePattern.SINGLE_AGENT, "An email or event of this conversation has to be read again");
@@ -110,6 +110,16 @@ public class PolicyEngine {
 	public Route withoutContext(Route route) {
 		return new Route(route.recommended(), RoutePattern.SINGLE_AGENT, null, route.confidence(),
 				"The saved details did not answer this", null);
+	}
+
+	/**
+	 * A request for a review stays one when an earlier reply named the same email or event. "That email" does not, because
+	 * the workers do not know the conversation.
+	 */
+	private static boolean asksForReview(RequestAnalysis analysis) {
+		return analysis.recommendedPattern() == RoutePattern.MULTI_AGENT && !analysis.vagueReference()
+				&& analysis.subtasks().stream().filter(Subtask::independent).map(Subtask::capability).distinct()
+					.count() >= MIN_INDEPENDENT_SUBTASKS;
 	}
 
 	private static boolean areSaved(List<Detail> details, List<KnownItem> named) {

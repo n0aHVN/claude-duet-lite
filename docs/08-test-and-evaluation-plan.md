@@ -410,8 +410,9 @@ for each version of the Skill. One question is about a meeting that does not exi
     Two steps without anything new now end the reading.
   - The report about one topic also listed other meetings of the week. The prompt `worker-findings` v2 leaves them out: clean in 6 of 6 tries with the
     real model. An email that only contains the word, such as a version name, still appeared in 5 of 6 tries; accepted.
-- **Known weakness, postponed by the owner (2026-12-29)**: a second request for a review in the same conversation can go to the single agent. When the
-  model says that the message refers to an item of the earlier reply, `PolicyEngine` treats it as a follow-up question before it looks at independent
-  parts, although the model recommended `MULTI_AGENT`. The answer was right, but without the report and the helper lines. Way around: start a new
-  conversation. Possible fix: check for independent parts of different sources before the follow-up rule, and add a routing case with an earlier
-  review.
+- **Hand test, state on 2026-12-29**: passed with real Gmail and Calendar: a moved time, a changed room (in Vietnamese), a cancelled meeting, no
+  difference, a question about one email of the report, and a second review in one conversation. Open: a review without a topic, reloading the page
+  and continuing after an interruption. Known small fault: with a topic, the Calendar Worker sometimes still lists other events of the same days.
+- **Second review in one conversation (2026-12-29)**: the hand test showed that it went to the single agent, because `PolicyEngine` treated it as a
+  follow-up question. Fixed: when the model recommends `MULTI_AGENT`, there are independent parts for both sources and the message does not point at
+  "that email", the follow-up rule is skipped. Unit tests cover this. The new case `route-review-again` has not been measured with the model yet.

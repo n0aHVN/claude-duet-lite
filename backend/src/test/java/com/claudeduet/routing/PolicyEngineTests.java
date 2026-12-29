@@ -374,6 +374,35 @@ class PolicyEngineTests {
 		assertThat(select(when, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.ANSWER_FROM_CONTEXT);
 	}
 
+	/** A second review in one conversation names an email or event that the first one found. */
+	@Test
+	void aReviewStaysOneAfterAReplyAboutTheSameEmailOrEvent() {
+		Description again = review();
+		again.relation = Relation.FOLLOW_UP;
+		again.refersTo = List.of("S1", "S2");
+		again.details = List.of(Detail.CONTENT);
+		List<KnownItem> named = List.of(EMAIL, EVENT);
+
+		assertThat(select(again, named, ALL_WORKERS).selected()).isEqualTo(RoutePattern.MULTI_AGENT);
+		assertThat(select(again, named, new Resources(ALL_WORKERS.workers(), false)).selected())
+			.isEqualTo(RoutePattern.SINGLE_AGENT);
+
+		again.recommended = RoutePattern.SINGLE_AGENT;
+		assertThat(select(again, named, ALL_WORKERS).reason())
+			.isEqualTo("An email or event of this conversation has to be read again");
+	}
+
+	/** The workers do not know the conversation, so they cannot know which email is meant. */
+	@Test
+	void comparingThatEmailWithTheCalendarIsNoReview() {
+		Description compare = review();
+		compare.refersTo = List.of("S1");
+		compare.details = List.of(Detail.CONTENT);
+		compare.vagueReference = true;
+
+		assertThat(select(compare, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.SINGLE_AGENT);
+	}
+
 	@Test
 	void neverAnswersAboutThePresentFromTheConversation() {
 		Description newer = followUp(Detail.TIME);

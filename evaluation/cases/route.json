@@ -874,5 +874,34 @@
     "expected": {
       "pattern": "SINGLE_AGENT"
     }
+  },
+  {
+    "id": "route-review-again",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "a second review in one conversation; the first reply named the same email",
+    "input": {
+      "request": "Review Orion: go through my emails, separately go through my calendar, and compare both",
+      "conversation": [
+        {
+          "request": "Review Vega: go through my emails, separately go through my calendar, and compare both",
+          "reply": "Emails\n- The Orion demo is on Thursday at 15:00. [1]\n\nEmails and calendar disagree\n- No disagreement was found in what was read",
+          "items": [
+            {
+              "id": "m1",
+              "sender": "Thu <thu@example.com>",
+              "subject": "Orion demo reminder",
+              "sent_at": "2026-12-24T01:10:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "MULTI_AGENT"
+    }
   }
 ]
