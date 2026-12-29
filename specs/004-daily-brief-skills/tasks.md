@@ -157,7 +157,7 @@ of the task that creates the class. Tests come first in each phase. All test dat
 - [X] T039 [US7] Write `evaluation/skill-triggers/two-skills/cases.json` with at least 20 requests, and extend `J/evaluation/SkillTriggers.java` with its tests: precision and recall for each Skill and a table of confusions
 - [X] T040 [US7] Run the choice once with a real model; if a Skill is below 7 of 10, change the descriptions once and run again; keep both descriptions and reports in `evaluation/skill-triggers/two-skills/`
 - [X] T041 [US7] Answer five made-up meeting questions with and without the Skill in `T/live/LiveAgentTests.java` and write the difference to `docs/08-test-and-evaluation-plan.md`
-- [ ] T042 [US7] Run all tests, update the class notes, tick what is met of CDL-33 in `docs/backlog.md`; the release through a pull request needs the user's yes, because it publishes the branch
+- [X] T042 [US7] Run all tests, update the class notes, tick what is met of CDL-33 in `docs/backlog.md`; the release through a pull request needs the user's yes, because it publishes the branch
 
 # CDL-18 Opening a source
 

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="generator" content="archify 3.4.0">
   <meta name="archify-reader-contract" content="declared-wide-v1">
-  <title>One message after &quot;What is my latest email?&quot; Diagram</title>
+  <title>Classes for tools and models Diagram</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -7550,312 +7550,339 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
            data-preset-badge-blueprint="BLUEPRINT / REV 01"
            data-preset-badge-editorial="EDITORIAL / FIELD NOTE">
         <div class="pulse-dot"></div>
-        <h1>One message after &quot;What is my latest email?&quot;</h1>
+        <h1>Classes for tools and models</h1>
       </div>
     </div>
 
 
 
-
+    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/n0aHVN/claude-duet-lite","revision":"3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1","shortRevision":"3a2975f","label":"n0aHVN/claude-duet-lite","href":"https://github.com/n0aHVN/claude-duet-lite/tree/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1"},"referenceCount":10,"nodes":{"agent":[{"path":"backend/src/main/java/com/claudeduet/harness/AgentLoop.java","line":77,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/harness/AgentLoop.java#L77"}],"exec":[{"path":"backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java","line":28,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java#L28"}],"tpolicy":[{"path":"backend/src/main/java/com/claudeduet/mcp/ToolPolicy.java","line":13,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/mcp/ToolPolicy.java#L13"}],"client":[{"path":"backend/src/main/java/com/claudeduet/mcp/McpToolClient.java","line":33,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/mcp/McpToolClient.java#L33"}],"server":[{"path":"backend/src/main/java/com/claudeduet/mcp/McpServerConfig.java","line":36,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/mcp/McpServerConfig.java#L36"}],"gmail":[{"path":"backend/src/main/java/com/claudeduet/connectors/gmail/GmailConnector.java","line":38,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/connectors/gmail/GmailConnector.java#L38"}],"calendar":[{"path":"backend/src/main/java/com/claudeduet/connectors/calendar/CalendarConnector.java","line":35,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/connectors/calendar/CalendarConnector.java#L35"}],"checked":[{"path":"backend/src/main/java/com/claudeduet/llm/CheckedCall.java","line":19,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/llm/CheckedCall.java#L19"}],"model":[{"path":"backend/src/main/java/com/claudeduet/llm/ModelClient.java","line":10,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/llm/ModelClient.java#L10"}],"openrouter":[{"path":"backend/src/main/java/com/claudeduet/llm/OpenRouterClient.java","line":31,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/llm/OpenRouterClient.java#L31"}]},"claims":[{"path":"/types/2","text":"ToolPolicy — A tool that is not on the list is forbidden. ASK needs the approval of the user.","sources":[{"path":"backend/src/main/java/com/claudeduet/mcp/ToolPolicy.java","line":13,"href":"https://github.com/n0aHVN/claude-duet-lite/blob/3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1/backend/src/main/java/com/claudeduet/mcp/ToolPolicy.java#L13"}]}]}</script>
     <script id="archify-i18n-data" type="application/json">{"locale":"en","messages":{"viewer.kind.frontend":"Frontend","viewer.kind.backend":"Backend","viewer.kind.database":"Database","viewer.kind.cloud":"Cloud","viewer.kind.security":"Security","viewer.kind.messagebus":"Message bus","viewer.kind.external":"External","viewer.kind.neutral":"Neutral","viewer.kind.node":"Node","viewer.kind.start":"Start","viewer.kind.active":"Active","viewer.kind.waiting":"Waiting","viewer.kind.decision":"Decision","viewer.kind.success":"Success","viewer.kind.failure":"Failure","viewer.toolbar.actions":"Diagram actions","viewer.diagnosis.button":"Code Analysis","viewer.diagnosis.title":"Architecture Diagnosis","viewer.diagnosis.local":"Built into Archify, runs locally","viewer.diagnosis.starMapTitle":"Radial star map","viewer.diagnosis.starMap":"Explore dependencies across files and functions in a radial star map.","viewer.diagnosis.modelTitle":"Rotatable 3D model","viewer.diagnosis.model":"Rotate a 3D model to see how modules connect.","viewer.diagnosis.countsTitle":"Issues per component","viewer.diagnosis.counts":"See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.","viewer.diagnosis.findingsTitle":"Source and AI fixes","viewer.diagnosis.findings":"Open the source behind each finding and hand it to an AI as a fix task.","viewer.diagnosis.ask":"Ask your AI assistant:","viewer.diagnosis.prompt":"Use Archify to create an architecture diagram for this project and start Architecture Diagnosis.","viewer.diagnosis.copy":"Copy prompt","viewer.theme.toggle.title":"Toggle theme (T)","viewer.theme.toggle":"Toggle color theme","viewer.theme.dark":"Dark","viewer.theme.light":"Light","viewer.preset.choose.title":"Choose visual style (S cycles)","viewer.preset.choose":"Choose visual style","viewer.preset.style":"Style","viewer.preset.menu":"Visual style","viewer.preset.identity":"Visual identity","viewer.preset.cycles":"to cycle","viewer.preset.classic":"Classic","viewer.preset.classic.short":"Classic","viewer.preset.classic.hint":"Stable technical default","viewer.preset.flow":"Signal Flow","viewer.preset.flow.short":"Flow","viewer.preset.flow.hint":"Motion-forward presentation","viewer.preset.blueprint":"Blueprint","viewer.preset.blueprint.hint":"Engineering review","viewer.preset.editorial":"Editorial","viewer.preset.editorial.hint":"Publication and launch notes","viewer.preset.group.technical":"Engineering \u0026 editorial","viewer.preset.group.handdrawn":"Hand-drawn \u0026 illustrated","viewer.preset.sketch":"Sketch","viewer.preset.sketch.hint":"Whiteboard \u0026 chalkboard","viewer.preset.pastel":"Pastel","viewer.preset.pastel.hint":"Soft modern sketch","viewer.preset.playbook":"Playbook","viewer.preset.playbook.hint":"Crisp illustrated cards","viewer.preset.notebook":"Notebook","viewer.preset.notebook.hint":"Graph paper \u0026 ink wash","viewer.preset.badge.signalFlow":"SIGNAL FLOW","viewer.preset.badge.blueprint":"BLUEPRINT / REV 01","viewer.preset.badge.editorial":"EDITORIAL / FIELD NOTE","viewer.preset.badge.editorialPlate":"ARCHIFY / PLATE 04","viewer.preset.current":"Visual style: {style}. Choose visual style","viewer.motion.live":"Live","viewer.motion.still":"Still","viewer.motion.pause":"Pause motion","viewer.motion.resume":"Resume motion","viewer.motion.reduced":"Motion paused by reduced-motion preference","viewer.motion.hidden":"Motion paused while this page is hidden","viewer.motion.yielding":"Pause motion; currently yielding to {owner}","viewer.motion.yielding.title":"Live preview enabled · yielding to {owner}","viewer.owner.route":"Route Probe","viewer.owner.lens":"Semantic Lens","viewer.owner.relationship":"Relationship Preview","viewer.owner.intent":"Intent Trace","viewer.owner.focus":"semantic focus","viewer.owner.legend":"legend preview","viewer.owner.reader":"reader interaction","viewer.present.enter":"Enter presentation stage","viewer.present.enter.title":"Presentation stage (F)","viewer.present.exit":"Exit presentation stage","viewer.present.exit.title":"Exit presentation stage (F or Escape)","viewer.present.present":"Present","viewer.present.exit.label":"Exit","viewer.export.button":"Export","viewer.export.button.title":"Export diagram (E)","viewer.export.diagram":"Export diagram","viewer.export.menu":"Export","viewer.export.subtitle":"Portable, clean outputs","viewer.export.share":"Share","viewer.export.shareCard":"Share Card","viewer.export.routeShareCard":"Route Share Card","viewer.export.reachShareCard":"Reach Share Card","viewer.export.copyDiagram":"Copy diagram","viewer.export.clipboardPng":"PNG to clipboard","viewer.export.raster":"Raster images","viewer.export.image":"Image","viewer.export.lossless":"Lossless image","viewer.export.compact":"Compact image","viewer.export.modern":"Modern image","viewer.export.vectorMotion":"Vector and motion","viewer.export.vectorMotion.heading":"Vector \u0026 motion","viewer.export.editable":"Editable vector","viewer.export.svg.auto":"SVG · Auto","viewer.export.svg.auto.hint":"Matches host theme","viewer.export.svg.light":"SVG · Light","viewer.export.svg.light.hint":"Always light","viewer.export.svg.dark":"SVG · Dark","viewer.export.svg.dark.hint":"Always dark","viewer.export.excalidraw":"Excalidraw (.excalidraw)","viewer.export.excalidraw.hint":"Editable shapes and text","viewer.export.motion6s":"6s motion","viewer.export.unsupported":"Not supported by this browser","viewer.export.clipboardUnsupported":"Clipboard image write not supported by this browser","viewer.export.clipboardUnsupported.short":"Clipboard image write not supported in this browser.","viewer.export.motionUnavailable":"Motion capture unavailable in this browser","viewer.export.webmUnavailable":"WebM unavailable in this browser","viewer.export.failed":"Export failed: {message}","viewer.export.unknownVariant":"Unknown Share Card variant: {variant}","viewer.export.routeRequired":"Trace a route before exporting a Route Share Card","viewer.export.reachRequired":"Trace authored reach before exporting a Reach Share Card","viewer.export.unknown":"unknown","viewer.export.routeFailed":"Route Share Card export failed: {message}","viewer.export.reachFailed":"Reach Share Card export failed: {message}","viewer.export.copyFailed":"Copy failed: {message}","viewer.export.copiedPng":"Copied PNG to clipboard","viewer.export.downloadedRoute":"Downloaded Route Share Card","viewer.export.downloadedReach":"Downloaded Reach Share Card","viewer.export.downloadedWebm":"Downloaded WebM","viewer.export.recording":"Recording 6 seconds of motion…","viewer.export.card.routeSummary.one":"Path: {source} → {target} · {count} step","viewer.export.card.routeSummary.other":"Path: {source} → {target} · {count} steps","viewer.export.card.reachSummary":"Authored {direction} from {origin} · {nodes} · {links} · max {hops}","viewer.export.card.node.one":"{count} node","viewer.export.card.node.other":"{count} nodes","viewer.export.card.link.one":"{count} link","viewer.export.card.link.other":"{count} links","viewer.export.card.hop.one":"{count} hop","viewer.export.card.hop.other":"{count} hops","viewer.export.card.routeBadge":"ARCHIFY · ROUTE · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction} REACH","viewer.export.direction.upstream":"Upstream","viewer.export.direction.downstream":"Downstream","viewer.export.error.canvasUnavailable":"Canvas unavailable for {label}","viewer.export.error.contextUnavailable":"2D canvas context unavailable for {label}","viewer.export.error.toBlobUnavailable":"canvas.toBlob unavailable for {label}","viewer.export.error.toBlobNull":"canvas.toBlob returned no data for {label}","viewer.export.error.variantsCombined":"Share Card variants cannot be combined","viewer.export.error.viewerState":"Share Card export could not remove temporary viewer state","viewer.export.error.routeState":"Route Card export could not preserve the resolved route safely","viewer.export.error.reachState":"Reach Card export could not preserve authored reach safely","viewer.export.error.webmRequirements":"WebM motion export requires a trace animation and browser MediaRecorder support","viewer.export.error.mediaRecorder":"MediaRecorder failed","viewer.export.error.emptyWebm":"MediaRecorder produced an empty WebM","viewer.export.error.webmBackground":"SVG background could not be loaded for WebM export","viewer.guide.title":"Explore this system","viewer.focus.selectedNodes":"{count} selected nodes","viewer.guide.eyebrow":"Diagram guide","viewer.guide.close":"Close diagram guide","viewer.guide.inspecting":"Inspecting compiled semantics","viewer.guide.actions":"Diagram exploration actions","viewer.guide.find":"Find any node","viewer.guide.find.hint":"Search labels, responsibilities, kinds, and stable IDs.","viewer.guide.route":"Trace a route","viewer.guide.route.aria":"Trace a directed route","viewer.guide.route.hint":"Ask how two semantic nodes connect in authored direction.","viewer.guide.map":"See the whole system","viewer.guide.map.hint":"Open Semantic Radar with a live viewport and stable nodes.","viewer.guide.lens":"Compare semantic kinds","viewer.guide.lens.hint":"Count roles, reveal their traffic, and compare direct authored links.","viewer.guide.present":"Enter Presentation Stage","viewer.guide.present.hint":"Give the live diagram the viewport without changing export.","viewer.guide.shortcuts":"Additional keyboard shortcuts","viewer.guide.shortcut.export":"Export","viewer.guide.shortcut.theme":"Theme","viewer.guide.shortcut.style":"Style","viewer.guide.shortcut.reset":"Reset","viewer.guide.shortcut.zoomIn":"Zoom in","viewer.guide.shortcut.zoomOut":"Zoom out","viewer.guide.shortcut.close":"Close","viewer.guide.credit":"Find Archify useful? A star on GitHub helps","viewer.guide.star":"Star","viewer.feedback.label":"Feedback and support","viewer.feedback.tagline":"Turn anything you want to understand, plan, or share into an interactive visual.","viewer.feedback.trigger":"Feedback","viewer.feedback.issue":"Open an issue","viewer.feedback.issueHint":"Bug report or suggestion","viewer.feedback.email":"Send email","viewer.feedback.copyEmail":"Copy email address","viewer.feedback.starPrompt":"If Archify helped you","viewer.feedback.star":"Star","viewer.feedback.starLabel":"Star Archify on GitHub","viewer.feedback.starTitle":"Support Archify on GitHub","viewer.feedback.starBody":"Every star helps us keep building and sharing it openly.","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} semantic node","viewer.guide.fact.node.other":"{count} semantic nodes","viewer.guide.fact.relationship.one":"{count} relationship","viewer.guide.fact.relationship.other":"{count} relationships","viewer.guide.open":"Open diagram guide","viewer.finder.title":"Find a node","viewer.finder.close":"Close node finder","viewer.finder.placeholder":"Search labels or IDs","viewer.finder.search":"Search diagram nodes","viewer.finder.results":"Diagram nodes","viewer.finder.empty":"No matching nodes","viewer.finder.result.focus":"Focus {label}","viewer.finder.result.routeStart":"Choose {label} as route start","viewer.finder.result.routeTarget":"Choose {label} as route destination, {links}","viewer.finder.status.empty":"No matching nodes","viewer.finder.status.count.one":"{count} matching node","viewer.finder.status.count.other":"{count} matching nodes","viewer.finder.noun.nodes":"nodes","viewer.finder.link.one":"{count} link","viewer.finder.link.other":"{count} links","viewer.finder.result.focus.one":"Focus {label}, {count} related connection","viewer.finder.result.focus.other":"Focus {label}, {count} related connections","viewer.finder.status.filtered":"{visible} of {available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"Semantic passport","viewer.passport.metadata":"Node metadata","viewer.passport.evidence":"Verified source evidence","viewer.passport.verified":"Verified source","viewer.passport.verificationScope":"Verified against local Git at the pinned revision. Remote access has not been checked.","viewer.passport.payload":"Payload","viewer.passport.payload.role.request":"Request","viewer.passport.payload.role.response":"Response","viewer.passport.payload.role.flow":"Flow","viewer.passport.payload.diff":"{added} added · {removed} removed · {modified} changed · {unchanged} unchanged","viewer.passport.payload.unchanged":"{count} unchanged fields","viewer.passport.payload.sample":"Sample payload (read-only)","viewer.passport.payload.after":"Payload after this change (read-only)","viewer.passport.payload.before":"Payload before this change (read-only)","viewer.passport.payload.field.added":"Added {path}: {after}","viewer.passport.payload.field.removed":"Removed {path}: {before}","viewer.passport.payload.field.modified":"Changed {path}: {before} → {after}","viewer.passport.payload.field.unchanged":"{path}: {after}","viewer.passport.reach":"Authored reach","viewer.passport.reach.trace":"Trace authored reachability","viewer.passport.upstream":"Upstream","viewer.passport.downstream":"Downstream","viewer.passport.upstream.trace":"Trace upstream authored reachability","viewer.passport.downstream.trace":"Trace downstream authored reachability","viewer.passport.close":"Close semantic passport","viewer.passport.move":"Move semantic passport. Drag, use arrow keys, or press Home to reset.","viewer.passport.copy":"Copy link","viewer.passport.copy.focus":"Copy link to focused node","viewer.passport.relations":"Relations","viewer.passport.relations.show":"Show connected relationships","viewer.passport.relations.hide":"Hide connected relationships","viewer.passport.relations.list":"Connected relationships","viewer.passport.copyRelation":"Copy relation","viewer.passport.copyNode":"Copy node","viewer.passport.copyPinned":"Copy link to pinned relationship","viewer.passport.copySource":"Copy link to source node","viewer.passport.copy.focused.success":"Focused node link copied","viewer.passport.copy.pinned.success":"Pinned relationship link copied","viewer.passport.copy.focused.failed":"Could not copy focused node link","viewer.passport.copy.pinned.failed":"Could not copy pinned relationship link","viewer.passport.relationship.none":"No connected relationships","viewer.passport.relationship.count.one":"{count} relation","viewer.passport.relationship.count.other":"{count} relations","viewer.passport.relationship.show.one":"Show {count} connected relationship","viewer.passport.relationship.show.other":"Show {count} connected relationships","viewer.passport.relationship.summary":"{out} outgoing · {in} incoming{loops}","viewer.passport.relationship.loops":" · {count} loop","viewer.passport.relationship.explorer":"Direct relationship explorer","viewer.passport.relationship.help":"Use arrow keys to explore relationships. Press Enter or Space to pin details; Escape clears.","viewer.passport.relationship.loopsBack":"loops back","viewer.passport.relationship.connectsTo":"connects to","viewer.passport.relationship.connectsFrom":"connects from","viewer.passport.relationship.pinned":"Pinned relationship · {from} → {to} · {label}","viewer.passport.relationship.inspect":"Inspect relationship {index} of {total}: {from} to {to}, {label}. Press Enter for details.","viewer.passport.relationship.group.out":"Outgoing","viewer.passport.relationship.group.in":"Incoming","viewer.passport.relationship.group.loop":"Self loops","viewer.passport.relationship.row":"{group}: {relationship}, {neighbor}","viewer.passport.relationship.direction.out":"OUT →","viewer.passport.relationship.direction.in":"← IN","viewer.passport.relationship.direction.loop":"LOOP","viewer.passport.sourceCount.one":"{count} verified source reference","viewer.passport.sourceCount.other":"{count} verified source references","viewer.passport.repository.open":"Open verified repository revision {revision}","viewer.passport.source.open":"Open verified source {path} at revision {revision}","viewer.passport.source.openLink":"Open ↗","viewer.passport.reach.upstream.one":"Trace {count} upstream authored node","viewer.passport.reach.upstream.other":"Trace {count} upstream authored nodes","viewer.passport.reach.downstream.one":"Trace {count} downstream authored node","viewer.passport.reach.downstream.other":"Trace {count} downstream authored nodes","viewer.passport.reach.noUpstream":"No upstream authored nodes","viewer.passport.reach.noDownstream":"No downstream authored nodes","viewer.passport.reach.status":"{direction} · {nodes} nodes · {links} links · max {hops} hops","viewer.route.eyebrow":"Path","viewer.route.start":"Click where the path starts","viewer.route.start.find":"Find start","viewer.route.start.find.aria":"Find a route start","viewer.route.copy":"Copy link","viewer.route.copy.aria":"Copy link to traced route","viewer.route.clear":"Clear","viewer.route.clear.aria":"Clear route probe","viewer.route.traced":"Path","viewer.route.pickTwo":"Click two nodes on the diagram","viewer.route.pickOne":"Click a node on the diagram","viewer.route.controls":"Route journey controls","viewer.route.previous":"Previous route position","viewer.route.play":"Play route journey","viewer.route.pause":"Pause route journey","viewer.route.replay":"Replay route journey","viewer.route.next":"Next route position","viewer.route.journey":"Journey","viewer.route.pause.label":"Pause","viewer.route.replay.label":"Replay","viewer.route.overview":"Overview","viewer.route.overview.aria":"Show complete route overview","viewer.route.instructions":"Click a start, then an end. Paths follow the arrows.","viewer.route.destination":"Where does the path from {label} end?","viewer.route.destination.find":"Find target","viewer.route.destination.find.aria":"Find a reachable route destination","viewer.route.differentDestination":"Choose a different destination","viewer.route.distinct":"Pick two different nodes.","viewer.route.unreachable":"Cannot reach {label} from here","viewer.route.unreachable.detail":"{target} cannot be reached from {source} along the arrows. Pick a highlighted node.","viewer.route.start.instructions":"Next, pick the end. Only nodes you can reach will light up.","viewer.route.copy.success":"Traced route link copied","viewer.route.copy.failed":"Could not copy traced route link","viewer.route.position":"Route position {index} of {total}: {label}","viewer.route.step":"Step {index} of {total} · {phase} · {label}","viewer.route.motionRequired":"Automatic journey requires Live motion","viewer.route.trigger.clear":"Clear traced route","viewer.route.overview.status":"{nodes} · {hops} · shortest path","viewer.route.overview.node.one":"{count} node","viewer.route.overview.node.other":"{count} nodes","viewer.route.overview.hop.one":"{count} step","viewer.route.overview.hop.other":"{count} steps","viewer.route.phase.playing":"Playing","viewer.route.phase.complete":"Complete","viewer.route.phase.inspecting":"Inspecting","viewer.route.destination.count.one":"{count} reachable node is highlighted. Click it.","viewer.route.destination.count.other":"{count} reachable nodes are highlighted. Click one.","viewer.route.noOutgoing":"No arrows lead out of this node. Clear it and pick another start.","viewer.route.result.title":"{source} to {target}","viewer.route.finder.source.title":"Choose route start","viewer.route.finder.source.placeholder":"Search route sources","viewer.route.finder.source.empty":"No matching route sources","viewer.route.finder.source.results":"Nodes that can start a route","viewer.route.finder.source.noun":"route sources","viewer.route.finder.source.badge":"start","viewer.route.finder.target.title":"Destination from {label}","viewer.route.finder.target.placeholder":"Search reachable destinations","viewer.route.finder.target.empty":"No matching reachable destinations","viewer.route.finder.target.results":"Reachable route destinations","viewer.route.finder.target.noun":"reachable destinations","viewer.route.hop.one":"{count} hop","viewer.route.hop.other":"{count} hops","viewer.lens.eyebrow":"Semantic lens","viewer.lens.title":"Compare system roles","viewer.lens.close":"Close semantic lens","viewer.lens.instruction":"Choose up to two semantic kinds. One reveals its real traffic; two compare only direct authored relationships.","viewer.lens.kinds":"Semantic kinds","viewer.lens.choose":"Choose a kind to inspect its nodes and touching relationships.","viewer.lens.copy":"Copy link to semantic lens","viewer.lens.clear":"Clear semantic lens","viewer.lens.open":"Open semantic lens","viewer.lens.openActive":"Open active semantic lens","viewer.lens.legend":"Semantic legend","viewer.lens.legend.inspect.one":"Inspect {label}, {count} node","viewer.lens.legend.inspect.other":"Inspect {label}, {count} nodes","viewer.lens.kind.count.one":"{label}, {count} node","viewer.lens.kind.count.other":"{label}, {count} nodes","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationship","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationships","viewer.lens.single":"{nodes} · {relationships} · connected peers remain visible","viewer.lens.node.one":"{count} {label} node","viewer.lens.node.other":"{count} {label} nodes","viewer.lens.relationship.one":"{count} touching relationship","viewer.lens.relationship.other":"{count} touching relationships","viewer.radar.title":"Semantic radar","viewer.radar.building":"Building overview","viewer.radar.openFull":"Open full semantic radar","viewer.radar.open":"Open radar","viewer.radar.close":"Close semantic radar","viewer.radar.surface":"Diagram overview. Click a node to focus it, or use arrow keys to pan.","viewer.radar.click":"Click node","viewer.radar.drag":"Drag to pan","viewer.radar.space":"Semantic radar needs more MAP space.","viewer.radar.nodes":"Semantic diagram radar nodes","viewer.radar.focus":"Focus {label} from Semantic Radar","viewer.radar.status":"{count} nodes · {viewport}","viewer.radar.fullMap":"{count} nodes · full map","viewer.radar.compacted":"Radar compacted to avoid covering the Semantic Passport or MAP controls.","viewer.radar.cancelWaiting":"Cancel semantic radar waiting for more MAP space","viewer.radar.needsSpace":"Semantic radar needs more visible MAP space","viewer.radar.viewport.full":"full map","viewer.radar.viewport.width":"{percent}% width","viewer.radar.viewport.scale":"{percent}% viewport","viewer.nav.controls":"Diagram view controls","viewer.nav.route":"Trace a directed route","viewer.nav.route.title":"Trace route (R)","viewer.nav.route.short":"ROUTE","viewer.nav.radar":"Open semantic radar","viewer.nav.radar.title":"Semantic radar (M)","viewer.nav.radar.short":"MAP","viewer.nav.lens":"Open semantic lens","viewer.nav.lens.title":"Semantic lens (L)","viewer.nav.lens.short":"LENS","viewer.edit.button":"Edit","viewer.edit.hint":"Drag a node, hold Shift to snap, or double-click a label to edit it.","viewer.edit.undo":"Undo","viewer.edit.redo":"Redo","viewer.edit.reset":"Reset","viewer.edit.patch":"Download Patch","viewer.edit.done":"Done","viewer.edit.label":"Edit label","viewer.edit.hide":"Hide label","viewer.edit.show":"Show label","viewer.edit.locked":"Labels editable · Layout locked","viewer.edit.copy":"Copy patch","viewer.edit.import":"Apply patch","viewer.edit.files":"Patch files","viewer.edit.shortcuts":"Keyboard shortcuts","viewer.edit.text":"Edit text","viewer.edit.tone":"Node color","viewer.edit.resetNode":"Reset node","viewer.edit.resetEdge":"Reset edge","viewer.edit.style":"Line style","viewer.edit.dashed":"Dashed","viewer.edit.solid":"Solid","viewer.edit.align":"Align selection","viewer.edit.left":"Align left","viewer.edit.centerX":"Align horizontal centers","viewer.edit.centerY":"Align vertical centers","viewer.edit.distributeX":"Distribute horizontally","viewer.edit.distributeY":"Distribute vertically","viewer.edit.restore":"Restore draft","viewer.edit.discard":"Discard","viewer.edit.move":"Move and snap","viewer.edit.drag":"Drag","viewer.edit.grid":"Snap to 8 px grid","viewer.edit.free":"Move freely","viewer.edit.multi":"Toggle selection","viewer.edit.click":"Click","viewer.edit.marquee":"Select on blank canvas","viewer.edit.nudge":"Nudge 1 or 8 px","viewer.edit.pan":"Pan when zoomed","viewer.edit.space":"Space","viewer.edit.doubleClick":"Double-click","viewer.edit.field":"Next / previous field","viewer.edit.applied":"Patch applied","viewer.edit.invalid":"This patch is invalid or belongs to another diagram.","viewer.nav.find":"Find a node","viewer.nav.find.title":"Find a node (/)","viewer.outline.title":"Node index","viewer.rail.show":"Notes \u0026 index","viewer.rail.controls":"Side panel","viewer.rail.collapse":"Collapse side panel","viewer.rail.bottom":"Move panel below the diagram","viewer.rail.right":"Move panel beside the diagram","viewer.nav.guide":"Open diagram guide","viewer.nav.guide.title":"Diagram guide (?)","viewer.nav.zoomOut":"Zoom out","viewer.nav.zoomOut.title":"Zoom out (-)","viewer.nav.reset":"Reset diagram view","viewer.nav.reset.title":"Reset view (0)","viewer.nav.read":"READ","viewer.nav.zoomIn":"Zoom in","viewer.nav.zoomIn.title":"Zoom in (+)","viewer.nav.camera":"{hint}. Reset diagram view","viewer.nav.camera.title":"{semantic}{hint} · reset view (0)","viewer.nav.camera.semantic":"Semantic camera active · ","viewer.nav.level.map":"MAP","viewer.nav.level.read":"READ","viewer.nav.level.full":"FULL","viewer.nav.level.auto":"AUTO","viewer.nav.detail.map":"Zoom in to reveal relationship labels and node context","viewer.nav.detail.read":"Zoom in again to reveal tags and annotations","viewer.nav.detail.full":"Full diagram detail","viewer.intent.summary":"{label}. {out} outgoing, {in} incoming{loops}. {total} connections. Press Enter for details.","viewer.intent.loops":", {count} self loop","viewer.common.copied":"Copied","viewer.common.copyFailed":"Copy failed","viewer.common.copyLink":"Copy link","viewer.common.clear":"Clear","viewer.common.close":"Close","viewer.passport.explain":"Explain","viewer.passport.explain.show":"Show the explanation for this node","viewer.passport.explanation":"Explanation","viewer.passport.explanation.back":"{label} explanation. Activate to return to the passport","viewer.passport.explanation.backLink":"Back to passport","viewer.passport.drilldowns":"Child diagrams","viewer.passport.drilldowns.list":"Open a child diagram","viewer.passport.drilldowns.hint":"Ctrl+click or double-click opens the first entry","viewer.passport.drilldowns.open":"Open {label}","viewer.passport.back":"Back to parent","viewer.passport.back.aria":"Return to the parent diagram","viewer.nav.back":"Back","viewer.nav.back.title":"Return to the parent diagram"}}</script>
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
-      <svg data-layout-choice="%7B%22strategy%22%3A%22stepped-ranks-48%22%2C%22candidates%22%3A%5B%7B%22strategy%22%3A%22ranked-lanes%22%2C%22reversals%22%3A0%2C%22startLag%22%3A0%2C%22laneErrors%22%3A0%2C%22handoffs%22%3A0%2C%22labels%22%3A12%2C%22strips%22%3A0%2C%22maxLines%22%3A1%2C%22minRatio%22%3A2.142857142857143%2C%22narrowCards%22%3A0%2C%22score%22%3A53.46%2C%22crossings%22%3A0%2C%22bends%22%3A20%2C%22length%22%3A4875%2C%22stretch%22%3A1.11%7D%2C%7B%22strategy%22%3A%22aligned-handoffs%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22stepped-ranks-48%22%2C%22reversals%22%3A0%2C%22startLag%22%3A0%2C%22laneErrors%22%3A0%2C%22handoffs%22%3A0%2C%22labels%22%3A12%2C%22strips%22%3A0%2C%22maxLines%22%3A1%2C%22minRatio%22%3A2.142857142857143%2C%22narrowCards%22%3A0%2C%22score%22%3A52.47%2C%22crossings%22%3A0%2C%22bends%22%3A20%2C%22length%22%3A4875%2C%22stretch%22%3A1.11%7D%2C%7B%22strategy%22%3A%22stepped-ranks-24%22%2C%22reversals%22%3A0%2C%22startLag%22%3A0%2C%22laneErrors%22%3A0%2C%22handoffs%22%3A0%2C%22labels%22%3A12%2C%22strips%22%3A0%2C%22maxLines%22%3A1%2C%22minRatio%22%3A2.142857142857143%2C%22narrowCards%22%3A0%2C%22score%22%3A52.47%2C%22crossings%22%3A0%2C%22bends%22%3A20%2C%22length%22%3A4875%2C%22stretch%22%3A1.11%7D%2C%7B%22strategy%22%3A%22lanes-3%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22lanes-4%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22lane-bands%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22lane-columns%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22lane-serpentine%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22lane-balanced%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22lane-directions%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22lane-staggered%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22lane-compact%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%2C%7B%22strategy%22%3A%22single-column-rescue%22%2C%22reversals%22%3A3%2C%22startLag%22%3A0%2C%22laneErrors%22%3A0%2C%22handoffs%22%3A3%2C%22labels%22%3A12%2C%22strips%22%3A0%2C%22maxLines%22%3A1%2C%22minRatio%22%3A2.7142857142857144%2C%22narrowCards%22%3A0%2C%22score%22%3A170.42%2C%22crossings%22%3A0%2C%22bends%22%3A24%2C%22length%22%3A9188%2C%22stretch%22%3A1.69%2C%22rejected%22%3A%22composition%2Freading-order%22%7D%2C%7B%22strategy%22%3A%22stepped-rail%22%2C%22reversals%22%3A0%2C%22startLag%22%3A0%2C%22laneErrors%22%3A0%2C%22handoffs%22%3A0%2C%22labels%22%3A12%2C%22strips%22%3A0%2C%22maxLines%22%3A1%2C%22minRatio%22%3A2.7142857142857144%2C%22narrowCards%22%3A0%2C%22score%22%3A174.11%2C%22crossings%22%3A0%2C%22bends%22%3A24%2C%22length%22%3A13481%2C%22stretch%22%3A2.2%7D%2C%7B%22strategy%22%3A%22split-lanes%22%2C%22rejected%22%3A%22composition%2Fproper-crossing%22%7D%5D%7D" viewBox="0 0 1094 778" data-reader-fit="intrinsic-height" data-reader-min-text="8.5" data-reader-primary-text="12" data-layout-contract="readable-v2" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="">
-        <title id="archify-diagram-title">One message after &quot;What is my latest email?&quot;</title>
-        <desc id="archify-diagram-description">A workflow diagram generated by Archify.
-load · Conversation — Last 5 exchanges and the emails and events they were based on.
-describe · Analyzer — New question, answer or follow-up; which known item; what it needs.
-decide · Policy engine — Compares the description with the saved details.
-context · From conversation — Sender, subject and time are saved. No call to Google.
-lookup · Direct lookup — A new search in Gmail.
-agent · Single agent — Opens the same email again by its ID. Its text is never saved.
-ask · Ask the user — Several emails fit.</desc>
+      <svg viewBox="0 0 1135 846" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-class-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5">
+        <title id="archify-diagram-title">Classes for tools and models</title>
+        <desc id="archify-diagram-description">A class and interface diagram generated by Archify.
+tpolicy · ToolPolicy — A tool that is not on the list is forbidden. ASK needs the approval of the user.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="9 3.5, 4.06 0.17, 3.55 0.06, 3.11 0.35, 3.01 0.86, 3.3 1.29, 6.57 3.5, 3.3 5.71, 3.01 6.14, 3.11 6.65, 3.55 6.94, 4.06 6.83" class="m-default" />
+            <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
           </marker>
           <marker id="arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="9 3.5, 4.06 0.17, 3.55 0.06, 3.11 0.35, 3.01 0.86, 3.3 1.29, 6.57 3.5, 3.3 5.71, 3.01 6.14, 3.11 6.65, 3.55 6.94, 4.06 6.83" class="m-emphasis" />
+            <polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
           </marker>
           <marker id="arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="9 3.5, 4.06 0.17, 3.55 0.06, 3.11 0.35, 3.01 0.86, 3.3 1.29, 6.57 3.5, 3.3 5.71, 3.01 6.14, 3.11 6.65, 3.55 6.94, 4.06 6.83" class="m-security" />
+            <polygon points="0 0, 10 3.5, 0 7" class="m-security" />
           </marker>
           <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="9 3.5, 4.06 0.17, 3.55 0.06, 3.11 0.35, 3.01 0.86, 3.3 1.29, 6.57 3.5, 3.3 5.71, 3.01 6.14, 3.11 6.65, 3.55 6.94, 4.06 6.83" class="m-dashed" />
-          </marker>
-          <marker id="edge-port-default" data-connector-port="" markerUnits="userSpaceOnUse" viewBox="0 0 6 6" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto">
-            <circle cx="3" cy="3" r="2.4" class="m-default" />
-          </marker>
-          <marker id="edge-port-emphasis" data-connector-port="" markerUnits="userSpaceOnUse" viewBox="0 0 6 6" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto">
-            <circle cx="3" cy="3" r="2.4" class="m-emphasis" />
-          </marker>
-          <marker id="edge-port-security" data-connector-port="" markerUnits="userSpaceOnUse" viewBox="0 0 6 6" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto">
-            <circle cx="3" cy="3" r="2.4" class="m-security" />
-          </marker>
-          <marker id="edge-port-dashed" data-connector-port="" markerUnits="userSpaceOnUse" viewBox="0 0 6 6" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto">
-            <circle cx="3" cy="3" r="2.4" class="m-dashed" />
+            <polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
           </marker>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
             <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
           </pattern>
+          <!-- UML relationship markers -->
+          <marker id="cl-open" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse" class="cl-marker" stroke-width="1.5" stroke-linejoin="round">
+            <path d="M 1 1 L 11 6 L 1 11" fill="none"/>
+          </marker>
+          <marker id="cl-triangle" markerWidth="16" markerHeight="16" refX="15" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="cl-marker" stroke-width="1.5" stroke-linejoin="round">
+            <path d="M 1 1.5 L 15 8 L 1 14.5 Z" class="cl-marker-hollow"/>
+          </marker>
         </defs>
         <style>
-          svg[data-node-ui] [data-node-id] > rect:not(.c-mask) { stroke-width: 1.25px; }
-          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-frontend { fill: color-mix(in srgb, var(--frontend-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--frontend-stroke) 72%, var(--mask)); }
-          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-backend { fill: color-mix(in srgb, var(--backend-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--backend-stroke) 72%, var(--mask)); }
-          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-database { fill: color-mix(in srgb, var(--database-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--database-stroke) 72%, var(--mask)); }
-          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-cloud { fill: color-mix(in srgb, var(--cloud-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--cloud-stroke) 72%, var(--mask)); }
-          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-security { fill: color-mix(in srgb, var(--security-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--security-stroke) 72%, var(--mask)); }
-          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-messagebus { fill: color-mix(in srgb, var(--messagebus-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--messagebus-stroke) 72%, var(--mask)); }
-          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-external { fill: color-mix(in srgb, var(--external-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--external-stroke) 72%, var(--mask)); }
-          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-region { fill: color-mix(in srgb, var(--cloud-stroke) 3%, transparent); stroke: color-mix(in srgb, var(--cloud-stroke) 42%, var(--lane-stroke)); stroke-dasharray: none; }
-          svg[data-node-ui] .c-security-group { stroke: color-mix(in srgb, var(--security-stroke) 58%, var(--lane-stroke)); }
-          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-security-group { stroke-dasharray: 4 3; }
-          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-lane { stroke: var(--lane-stroke); stroke-dasharray: none; }
-          svg[data-node-ui] [data-graph-role="structural-frame-label-mask"] { rx: 5px; fill: color-mix(in srgb, var(--cloud-stroke) 10%, var(--mask)); stroke: color-mix(in srgb, var(--cloud-stroke) 38%, var(--mask)); stroke-width: .8px; }
-          svg[data-node-ui] [data-composition-frame-kind="security-group"] > [data-graph-role="structural-frame-label-mask"] { fill: color-mix(in srgb, var(--security-stroke) 9%, var(--mask)); stroke: color-mix(in srgb, var(--security-stroke) 36%, var(--mask)); }
-          svg[data-node-ui] .phase-rule { opacity: .5; stroke-dasharray: none; }
-          svg[data-node-ui] .phase-chip { stroke: var(--lane-stroke); stroke-width: .75px; }
-          svg[data-node-ui] g[data-edge-from] > rect.c-mask:not(.c-pill) { rx: 7px; stroke: var(--lane-stroke); stroke-width: .75px; }
-          svg[data-node-ui][data-preset="blueprint"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] > rect.c-mask:not(.c-pill), .phase-chip) { rx: 2px; }
-          svg[data-node-ui][data-preset="editorial"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] > rect.c-mask:not(.c-pill), .phase-chip) { rx: 3px; }
+          svg[data-class-ui] .cl-zebra { fill: color-mix(in srgb, var(--cl-hue) 6%, transparent); }
+          svg[data-class-ui] .cl-param { fill: color-mix(in srgb, var(--text) 72%, var(--text-muted)); }
+          svg[data-class-ui] .cl-hue-backend { --cl-hue: var(--backend-stroke); }
+          svg[data-class-ui] .cl-hue-frontend { --cl-hue: var(--frontend-stroke); }
+          svg[data-class-ui] .cl-hue-messagebus { --cl-hue: var(--messagebus-stroke); }
+          svg[data-class-ui] .cl-hue-database { --cl-hue: var(--database-stroke); }
+          svg[data-class-ui] .cl-type { fill: var(--mask); stroke: color-mix(in srgb, var(--cl-hue) 46%, var(--lane-stroke)); }
+          svg[data-class-ui] [data-class-kind="abstract"] .cl-type { stroke-dasharray: 5 3; stroke: color-mix(in srgb, var(--cl-hue) 64%, var(--lane-stroke)); }
+          svg[data-class-ui] .cl-header { stroke: none; }
+          svg[data-class-ui] .cl-cap { stroke: var(--cl-hue); pointer-events: none; }
+          svg[data-class-ui] .cl-badge-chip { fill: var(--cl-hue); }
+          svg[data-class-ui] .cl-badge-letter { fill: var(--mask); }
+          svg[data-class-ui] .cl-stereotype { fill: var(--text-muted); letter-spacing: .04em; }
+          svg[data-class-ui] .cl-rule { stroke: color-mix(in srgb, var(--cl-hue) 22%, var(--lane-stroke)); }
+          svg[data-class-ui] .cl-vis { font-weight: 700; }
+          svg[data-class-ui] .cl-vis-chip { fill: color-mix(in srgb, var(--text) 6%, transparent); }
+          svg[data-class-ui] .cl-type-ref { fill: var(--text-muted); }
+          svg[data-class-ui] .cl-punct { fill: var(--text-muted); opacity: .8; }
+          svg[data-class-ui] .cl-label-box { stroke: var(--lane-stroke); stroke-width: .8; }
+          svg[data-class-ui] .cl-member { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Microsoft YaHei', monospace; }
+          svg[data-class-ui] .cl-dashed { stroke-dasharray: 6 4; }
+          svg[data-class-ui] .cl-marker { stroke: var(--arrow); }
+          svg[data-class-ui] .cl-marker-hollow { fill: var(--mask); }
+          svg[data-class-ui] .cl-marker-filled { fill: var(--arrow); }
+          svg[data-class-ui] .cl-legend-hit { fill: transparent; transition: fill .15s; }
+          svg[data-class-ui] .cl-legend-hit:focus { outline: none; }
+          svg[data-class-ui] .cl-legend-hit:focus-visible { stroke: var(--arrow); stroke-width: 1.5; }
+          svg[data-class-ui] [data-legend-semantic-kind]:is(:hover, :focus-within) .cl-legend-hit { fill: var(--lane-fill); }
+          svg[data-class-ui] [data-class-relationship] { transition: opacity .15s; }
+          svg[data-class-ui]:has([data-legend-semantic-kind="dependency"]:is(:hover, :focus-within)) [data-class-relationship]:not([data-class-relationship="dependency"]) { opacity: .15; }
+          svg[data-class-ui]:has([data-legend-semantic-kind="association"]:is(:hover, :focus-within)) [data-class-relationship]:not([data-class-relationship="association"]) { opacity: .15; }
+          svg[data-class-ui]:has([data-legend-semantic-kind="inheritance"]:is(:hover, :focus-within)) [data-class-relationship]:not([data-class-relationship="inheritance"]) { opacity: .15; }
+          svg[data-class-ui]:has([data-legend-semantic-kind="realization"]:is(:hover, :focus-within)) [data-class-relationship]:not([data-class-relationship="realization"]) { opacity: .15; }
+          svg[data-class-ui]:has([data-legend-semantic-kind="composition"]:is(:hover, :focus-within)) [data-class-relationship]:not([data-class-relationship="composition"]) { opacity: .15; }
+          svg[data-class-ui]:has([data-legend-semantic-kind="aggregation"]:is(:hover, :focus-within)) [data-class-relationship]:not([data-class-relationship="aggregation"]) { opacity: .15; }
+          svg[data-class-ui] [data-node-id][data-class-kind][data-emphasis] > .cl-type { stroke-width: 2.4; }
+          @media (prefers-reduced-motion: reduce) { svg[data-class-ui] * { transition: none !important; } }
         </style>
 
         <!-- Background Grid -->
         <rect width="100%" height="100%" fill="url(#grid)" />
 
-        <!-- Swimlanes -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="16" y="24" width="1046" height="112" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="30" y="46" class="t-heading" font-size="10" font-weight="600">01 / Chat page</text>
+        <!-- Relationships (before types for correct z-order) -->
+        <path data-edge-from="agent" data-edge-to="exec" data-edge-label="read" data-edge-key="0" data-edge-id="agent-exec" data-class-relationship="association" data-composition-points="460,518;332,518" d="M 460 518 L 332 518" class="a-default cl-relationship" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="agent" data-edge-to="checked" data-edge-label="final answer" data-edge-key="1" data-edge-id="agent-checked" data-class-relationship="association" data-composition-points="610,570;610,684" d="M 610 570 L 610 684" class="a-default cl-relationship" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="agent" data-edge-to="model" data-edge-label="next step" data-edge-key="2" data-edge-id="agent-model" data-class-relationship="association" data-composition-points="760,505;898,505" d="M 760 505 L 898 505" class="a-default cl-relationship" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="exec" data-edge-to="tpolicy" data-edge-label="permitted?" data-edge-key="3" data-edge-id="exec-tpolicy" data-class-relationship="association" data-composition-points="182,600;182,694" d="M 182 600 L 182 694" class="a-default cl-relationship" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="exec" data-edge-to="client" data-edge-key="4" data-edge-id="exec-client" data-class-relationship="association" data-composition-points="182,436;182,352" d="M 182 436 L 182 352" class="a-default cl-relationship" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="client" data-edge-to="server" data-edge-label="HTTP on 127.0.0.1" data-edge-key="5" data-edge-id="client-server" data-class-relationship="dependency" data-composition-points="182,228;182,144" d="M 182 228 L 182 144" class="a-default cl-relationship cl-dashed" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="server" data-edge-to="gmail" data-edge-key="6" data-edge-id="server-gmail" data-class-relationship="dependency" data-composition-points="332,105;396,105;396,290;460,290" d="M 332 105 L 388 105 Q 396 105 396 113 L 396 282 Q 396 290 404 290 L 460 290" class="a-default cl-relationship cl-dashed" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="server" data-edge-to="calendar" data-edge-key="7" data-edge-id="server-calendar" data-class-relationship="dependency" data-composition-points="332,79;460,79" d="M 332 79 L 460 79" class="a-default cl-relationship cl-dashed" data-animate="edge" style="--step:7" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="checked" data-edge-to="model" data-edge-key="8" data-edge-id="checked-model" data-class-relationship="association" data-composition-points="760,736;829,736;829,531;898,531" d="M 760 736 L 821 736 Q 829 736 829 728 L 829 539 Q 829 531 837 531 L 898 531" class="a-default cl-relationship" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#cl-open)"/>
+        <path data-edge-from="openrouter" data-edge-to="model" data-edge-key="9" data-edge-id="openrouter-model" data-class-relationship="realization" data-composition-points="999.5,694;999.5,555" d="M 999.5 694 L 999.5 555" class="a-default cl-relationship cl-dashed" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#cl-triangle)"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="16" y="166" width="1046" height="112" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="30" y="188" class="t-heading" font-size="10" font-weight="600">02 / Model</text>
-
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="16" y="308" width="1046" height="112" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="30" y="330" class="t-heading" font-size="10" font-weight="600">03 / Code</text>
-
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="16" y="450" width="1046" height="112" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="30" y="472" class="t-heading" font-size="10" font-weight="600">04 / Path of this message</text>
-
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-4" x="16" y="592" width="1046" height="118" rx="10" class="c-lane" stroke-width="1"/>
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-4-exception" x="22" y="598" width="1034" height="106" rx="8" class="c-security-group" stroke-width="1"/>
-        <text x="30" y="614" class="t-security" font-size="10" font-weight="600">EX / Unclear</text>
-
-        <!-- Phase headers -->
-
-
-        <!-- Workflow groups -->
-
-
-        <!-- Edge paths -->
-        <path data-edge-from="message" data-edge-to="load" data-edge-label="send" data-edge-key="0" data-edge-id="e1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="98,120;98,378;150,378" d="M 98 120 L 98 366 Q 98 378 110 378 L 150 378" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="agent" data-edge-to="check" data-edge-label="answer" data-edge-key="1" data-edge-id="e10" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="962,494;962,378;862,378" d="M 962 494 L 962 390 Q 962 378 950 378 L 862 378" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="check" data-edge-to="reply" data-edge-label="show" data-edge-key="2" data-edge-id="e11" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="778,352;778,87;894,87" d="M 778 352 L 778 99 Q 778 87 790 87 L 894 87" class="a-emphasis" data-animate="edge" style="--step:5" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="ask" data-edge-to="reply" data-edge-label="question" data-edge-key="3" data-edge-id="e12" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="662,662;1078,662;1078,94;1030,94" d="M 662 662 L 1066 662 Q 1078 662 1078 650 L 1078 106 Q 1078 94 1066 94 L 1030 94" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.4" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="load" data-edge-to="describe" data-edge-label="with context" data-edge-key="4" data-edge-id="e2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="218,352;218,293;338,293;338,262" d="M 218 352 L 218 305 Q 218 293 230 293 L 327 293 Q 338 293 338 282 L 338 262" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="describe" data-edge-to="decide" data-edge-label="description" data-edge-key="5" data-edge-id="e3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="374,262;374,293;458,293;458,352" d="M 374 262 L 374 281 Q 374 293 386 293 L 446 293 Q 458 293 458 305 L 458 352" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="decide" data-edge-to="context" data-edge-label="details are saved" data-edge-key="6" data-edge-id="e4" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="458,404;458,435;578,435;578,494" d="M 458 404 L 458 423 Q 458 435 470 435 L 566 435 Q 578 435 578 447 L 578 494" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="decide" data-edge-to="lookup" data-edge-label="present state" data-edge-key="7" data-edge-id="e5" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="422,404;422,578;778,578;778,546" d="M 422 404 L 422 566 Q 422 578 434 578 L 766 578 Q 778 578 778 566 L 778 546" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="decide" data-edge-to="agent" data-edge-label="needs the text" data-edge-key="8" data-edge-id="e6" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="390,378;374,378;374,610;1046,610;1046,520;1030,520" d="M 390 378 L 381.68 378 Q 374 378 374 385.68 L 374 602 Q 374 610 382 610 L 1038 610 Q 1046 610 1046 602 L 1046 524 Q 1046 520 1042 520 L 1030 520" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="decide" data-edge-to="ask" data-edge-label="not clear" data-edge-key="9" data-edge-id="e7" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="390,362;358,362;358,662;494,662" d="M 390 362 L 370 362 Q 358 362 358 374 L 358 650 Q 358 662 370 662 L 494 662" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
-        <path data-edge-from="context" data-edge-to="check" data-edge-label="answer" data-edge-key="10" data-edge-id="e8" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="614,494;614,378;694,378" d="M 614 494 L 614 390 Q 614 378 626 378 L 694 378" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="lookup" data-edge-to="check" data-edge-label="answer" data-edge-key="11" data-edge-id="e9" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="778,494;778,404" d="M 778 494 L 778 404" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
-
-        <!-- Nodes -->
-        <g id="node-message" data-node-id="message" data-node-label="Next message" tabindex="0" role="button" aria-label="Focus Next message, typed by the user, Chat page" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="typed by the user" data-node-context="Chat page" data-node-card="">
-          <title>Next message · typed by the user · Chat page</title>
-          <rect x="30" y="68" width="136" height="52" rx="8" class="c-mask"/>
-          <rect x="30" y="68" width="136" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:0" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(37.666666666666664 88.66666666666667) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <rect x="2" y="3" width="12" height="10" rx="2"/>
-            <path d="M2 6.5h12"/>
-            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
-            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+        <!-- Types -->
+        <g id="node-agent" data-node-id="agent" data-node-label="AgentLoop" tabindex="0" role="button" aria-label="Focus AgentLoop, Asks the model for the next read, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="Asks the model for the next read" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>AgentLoop · Asks the model for the next read · Class</title>
+          <rect x="460" y="466" width="300" height="104" rx="8" class="c-mask"/>
+          <rect x="460" y="466" width="300" height="104" rx="8" class="c-backend cl-type" data-animate="node" style="--step:1" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 468 466 H 752 A 8 8 0 0 1 760 474 V 500 H 460 V 474 A 8 8 0 0 1 468 466 Z"/>
+          <path class="cl-cap" d="M 472 467.4 H 748" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="472" y="475" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="480" y="486.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="55" y="89.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="106">Next message</text>
-          <text data-detail="context" x="55" y="106" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="106">typed by the user</text>
-        </g>
-
-        <g id="node-reply" data-node-id="reply" data-node-label="Reply" tabindex="0" role="button" aria-label="Focus Reply, with source and time, Chat page" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="with source and time" data-node-context="Chat page" data-node-card="">
-          <title>Reply · with source and time · Chat page</title>
-          <rect x="894" y="68" width="136" height="52" rx="8" class="c-mask"/>
-          <rect x="894" y="68" width="136" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:6" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(901.6666666666666 88.66666666666667) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <rect x="2" y="3" width="12" height="10" rx="2"/>
-            <path d="M2 6.5h12"/>
-            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
-            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          
+          <text data-node-label="" x="610" y="488" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">AgentLoop</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="460" y1="500" x2="760" y2="500" class="cl-rule" stroke-width="1"/>
+            <rect x="472" y="509.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="479" y="520" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="492" y="520" class="t-primary cl-member" font-size="11">run<tspan class="t-muted cl-punct">(</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="505.2" y="540" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-type-ref">runId, request, context, ...</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="492" y="560" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-punct">)</tspan><tspan class="t-muted cl-punct">:</tspan> <tspan class="t-muted cl-type-ref">Outcome</tspan></text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="919" y="89.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="106">Reply</text>
-          <text data-detail="context" x="919" y="106" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="106">with source and time</text>
         </g>
 
-        <g id="node-describe" data-node-id="describe" data-node-detail="New question, answer or follow-up; which known item; what it needs." data-node-label="Analyzer" tabindex="0" role="button" aria-label="Focus Analyzer, describes, decides nothing, Model" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="describes, decides nothing" data-node-context="Model" data-node-card="">
-          <title>Analyzer · describes, decides nothing · Model</title>
-          <rect x="254" y="210" width="168" height="52" rx="8" class="c-mask"/>
-          <rect x="254" y="210" width="168" height="52" rx="8" class="c-messagebus" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="ai" class="semantic-sigil s-messagebus" transform="translate(261.6666666666667 230.66666666666666) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <path d="M6.5 3.5C7.1 7.1 8.4 8.4 12 9c-3.6.6-4.9 1.9-5.5 5.5C5.9 10.9 4.6 9.6 1 9c3.6-.6 4.9-1.9 5.5-5.5ZM12.5 1.5v4m-2-2h4"/>
+        <g id="node-exec" data-node-id="exec" data-node-label="ToolExecutor" tabindex="0" role="button" aria-label="Focus ToolExecutor, Every tool call goes through here, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="Every tool call goes through here" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>ToolExecutor · Every tool call goes through here · Class</title>
+          <rect x="32" y="436" width="300" height="164" rx="8" class="c-mask"/>
+          <rect x="32" y="436" width="300" height="164" rx="8" class="c-backend cl-type" data-animate="node" style="--step:0" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 40 436 H 324 A 8 8 0 0 1 332 444 V 470 H 32 V 444 A 8 8 0 0 1 40 436 Z"/>
+          <path class="cl-cap" d="M 44 437.4 H 320" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="44" y="445" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="52" y="456.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="279" y="231.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="138">Analyzer</text>
-          <text data-detail="context" x="279" y="248" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="138">describes, decides nothing</text>
-        </g>
-
-        <g id="node-load" data-node-id="load" data-node-detail="Last 5 exchanges and the emails and events they were based on." data-node-label="Conversation" tabindex="0" role="button" aria-label="Focus Conversation, save, load context, Code" aria-pressed="false" data-node-kind="database" data-node-sublabel="save, load context" data-node-context="Code" data-node-card="">
-          <title>Conversation · save, load context · Code</title>
-          <rect x="150" y="352" width="136" height="52" rx="8" class="c-mask"/>
-          <rect x="150" y="352" width="136" height="52" rx="8" class="c-database" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(157.66666666666666 372.6666666666667) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <ellipse cx="8" cy="4" rx="5" ry="2"/>
-            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          
+          <text data-node-label="" x="182" y="458" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">ToolExecutor</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="32" y1="470" x2="332" y2="470" class="cl-rule" stroke-width="1"/>
+            <rect x="44" y="479.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="51" y="490" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="64" y="490" class="t-primary cl-member" font-size="11">call<tspan class="t-muted cl-punct">(</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="77.19999999999999" y="510" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-type-ref">runId, tool, arguments</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="64" y="530" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-punct">)</tspan><tspan class="t-muted cl-punct">:</tspan> <tspan class="t-muted cl-type-ref">ToolResult</tspan></text>
+            <rect x="36" y="536" width="292" height="58" rx="4" class="cl-zebra"/><rect x="44" y="539.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="51" y="550" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="64" y="550" class="t-primary cl-member" font-size="11">openSource<tspan class="t-muted cl-punct">(</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="77.19999999999999" y="570" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-type-ref">runId, messageId</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="64" y="590" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-punct">)</tspan><tspan class="t-muted cl-punct">:</tspan> <tspan class="t-muted cl-type-ref">ToolResult</tspan></text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="175" y="373.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="106">Conversation</text>
-          <text data-detail="context" x="175" y="390" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="106">save, load context</text>
         </g>
 
-        <g id="node-decide" data-node-id="decide" data-node-detail="Compares the description with the saved details." data-node-label="Policy engine" tabindex="0" role="button" aria-label="Focus Policy engine, checks and selects, Code" aria-pressed="false" data-node-kind="security" data-node-sublabel="checks and selects" data-node-context="Code" data-node-card="">
-          <title>Policy engine · checks and selects · Code</title>
-          <rect x="390" y="352" width="136" height="52" rx="8" class="c-mask"/>
-          <rect x="390" y="352" width="136" height="52" rx="8" class="c-security" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(397.6666666666667 372.6666666666667) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
+        <g id="node-tpolicy" data-node-id="tpolicy" data-node-detail="A tool that is not on the list is forbidden. ASK needs the approval of the user." data-node-label="ToolPolicy" tabindex="0" role="button" aria-label="Focus ToolPolicy, List of permitted tools, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="List of permitted tools" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>ToolPolicy · List of permitted tools · Class</title>
+          <rect x="74" y="694" width="216" height="84" rx="8" class="c-mask"/>
+          <rect x="74" y="694" width="216" height="84" rx="8" class="c-backend cl-type" data-animate="node" style="--step:3" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 82 694 H 282 A 8 8 0 0 1 290 702 V 728 H 74 V 702 A 8 8 0 0 1 82 694 Z"/>
+          <path class="cl-cap" d="M 86 695.4 H 278" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="86" y="703" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="94" y="714.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="415" y="373.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="106">Policy engine</text>
-          <text data-detail="context" x="415" y="390" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="106">checks and selects</text>
-        </g>
-
-        <g id="node-check" data-node-id="check" data-node-label="Check sources" tabindex="0" role="button" aria-label="Focus Check sources, then save the reply, Code" aria-pressed="false" data-node-kind="security" data-node-sublabel="then save the reply" data-node-context="Code" data-node-card="">
-          <title>Check sources · then save the reply · Code</title>
-          <rect x="694" y="352" width="168" height="52" rx="8" class="c-mask"/>
-          <rect x="694" y="352" width="168" height="52" rx="8" class="c-security" data-animate="node" style="--step:5" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(701.6666666666666 372.6666666666667) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
+          
+          <text data-node-label="" x="182" y="716" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">ToolPolicy</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="74" y1="728" x2="290" y2="728" class="cl-rule" stroke-width="1"/>
+            <rect x="86" y="737.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="93" y="748" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="106" y="748" class="t-primary cl-member" font-size="11">find<tspan class="t-muted cl-punct">(</tspan><tspan class="cl-param">tool</tspan><tspan class="t-muted cl-punct">)</tspan></text><text data-detail="context" x="278" y="748" class="t-muted cl-member cl-type-ref" font-size="11" text-anchor="end">Optional&lt;Rule&gt;</text>
+            <rect x="78" y="754" width="208" height="18" rx="4" class="cl-zebra"/><rect x="86" y="757.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="93" y="768" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="106" y="768" class="t-primary cl-member" font-size="11">allowed<tspan class="t-muted cl-punct">(</tspan><tspan class="t-muted cl-punct">)</tspan></text><text data-detail="context" x="278" y="768" class="t-muted cl-member cl-type-ref" font-size="11" text-anchor="end">List&lt;String&gt;</text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="719" y="373.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="138">Check sources</text>
-          <text data-detail="context" x="719" y="390" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="138">then save the reply</text>
         </g>
 
-        <g id="node-context" data-node-id="context" data-node-detail="Sender, subject and time are saved. No call to Google." data-node-label="From conversation" tabindex="0" role="button" aria-label="Focus From conversation, &quot;Who sent it?&quot;, Path of this message" aria-pressed="false" data-node-kind="backend" data-node-sublabel="&quot;Who sent it?&quot;" data-node-context="Path of this message" data-node-card="">
-          <title>From conversation · &quot;Who sent it?&quot; · Path of this message</title>
-          <rect x="494" y="494" width="168" height="52" rx="8" class="c-mask"/>
-          <rect x="494" y="494" width="168" height="52" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(501.6666666666667 514.6666666666666) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+        <g id="node-client" data-node-id="client" data-node-label="McpToolClient" tabindex="0" role="button" aria-label="Focus McpToolClient, MCP client, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="MCP client" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>McpToolClient · MCP client · Class</title>
+          <rect x="32" y="228" width="300" height="124" rx="8" class="c-mask"/>
+          <rect x="32" y="228" width="300" height="124" rx="8" class="c-backend cl-type" data-animate="node" style="--step:4" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 40 228 H 324 A 8 8 0 0 1 332 236 V 262 H 32 V 236 A 8 8 0 0 1 40 228 Z"/>
+          <path class="cl-cap" d="M 44 229.4 H 320" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="44" y="237" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="52" y="248.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="519" y="515.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="138">From conversation</text>
-          <text data-detail="context" x="519" y="532" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="138">&quot;Who sent it?&quot;</text>
-        </g>
-
-        <g id="node-lookup" data-node-id="lookup" data-node-detail="A new search in Gmail." data-node-label="Direct lookup" tabindex="0" role="button" aria-label="Focus Direct lookup, &quot;Is there a newer one?&quot;, Path of this message" aria-pressed="false" data-node-kind="backend" data-node-sublabel="&quot;Is there a newer one?&quot;" data-node-context="Path of this message" data-node-card="">
-          <title>Direct lookup · &quot;Is there a newer one?&quot; · Path of this message</title>
-          <rect x="694" y="494" width="168" height="52" rx="8" class="c-mask"/>
-          <rect x="694" y="494" width="168" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(701.6666666666666 514.6666666666666) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          
+          <text data-node-label="" x="182" y="250" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">McpToolClient</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="32" y1="262" x2="332" y2="262" class="cl-rule" stroke-width="1"/>
+            <rect x="44" y="271.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="51" y="282" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="64" y="282" class="t-primary cl-member" font-size="11">tools<tspan class="t-muted cl-punct">(</tspan><tspan class="t-muted cl-punct">)</tspan></text><text data-detail="context" x="320" y="282" class="t-muted cl-member cl-type-ref" font-size="11" text-anchor="end">List&lt;Tool&gt;</text>
+            <rect x="36" y="288" width="292" height="58" rx="4" class="cl-zebra"/><rect x="44" y="291.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-package"/><text x="51" y="302" class="t-muted cl-vis cl-vis-package" font-size="11" text-anchor="middle">~</text><text data-detail="context" data-class-member="methods" x="64" y="302" class="t-primary cl-member" font-size="11">call<tspan class="t-muted cl-punct">(</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="77.19999999999999" y="322" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-type-ref">userId, tool, arguments</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="64" y="342" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-punct">)</tspan><tspan class="t-muted cl-punct">:</tspan> <tspan class="t-muted cl-type-ref">ToolResult</tspan></text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="719" y="515.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="138">Direct lookup</text>
-          <text data-detail="context" x="719" y="532" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="138">&quot;Is there a newer one?&quot;</text>
         </g>
 
-        <g id="node-agent" data-node-id="agent" data-node-detail="Opens the same email again by its ID. Its text is never saved." data-node-label="Single agent" tabindex="0" role="button" aria-label="Focus Single agent, &quot;What does it say?&quot;, Path of this message" aria-pressed="false" data-node-kind="backend" data-node-sublabel="&quot;What does it say?&quot;" data-node-context="Path of this message" data-node-card="">
-          <title>Single agent · &quot;What does it say?&quot; · Path of this message</title>
-          <rect x="894" y="494" width="136" height="52" rx="8" class="c-mask"/>
-          <rect x="894" y="494" width="136" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(901.6666666666666 514.6666666666666) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+        <g id="node-server" data-node-id="server" data-node-label="McpServerConfig" tabindex="0" role="button" aria-label="Focus McpServerConfig, MCP server in the same app, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="MCP server in the same app" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>McpServerConfig · MCP server in the same app · Class</title>
+          <rect x="32" y="40" width="300" height="104" rx="8" class="c-mask"/>
+          <rect x="32" y="40" width="300" height="104" rx="8" class="c-backend cl-type" data-animate="node" style="--step:5" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 40 40 H 324 A 8 8 0 0 1 332 48 V 74 H 32 V 48 A 8 8 0 0 1 40 40 Z"/>
+          <path class="cl-cap" d="M 44 41.4 H 320" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="44" y="49" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="52" y="60.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="919" y="515.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="106">Single agent</text>
-          <text data-detail="context" x="919" y="532" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="106">&quot;What does it say?&quot;</text>
-        </g>
-
-        <g id="node-ask" data-node-id="ask" data-node-detail="Several emails fit." data-node-label="Ask the user" tabindex="0" role="button" aria-label="Focus Ask the user, &quot;Which one?&quot;, Unclear" aria-pressed="false" data-node-kind="security" data-node-sublabel="&quot;Which one?&quot;" data-node-context="Unclear" data-node-card="">
-          <title>Ask the user · &quot;Which one?&quot; · Unclear</title>
-          <rect x="494" y="636" width="168" height="52" rx="8" class="c-mask"/>
-          <rect x="494" y="636" width="168" height="52" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(501.6666666666667 656.6666666666666) scale(0.6666666666666666)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
+          
+          <text data-node-label="" x="182" y="62" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">McpServerConfig</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="32" y1="74" x2="332" y2="74" class="cl-rule" stroke-width="1"/>
+            <rect x="44" y="83.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-package"/><text x="51" y="94" class="t-muted cl-vis cl-vis-package" font-size="11" text-anchor="middle">~</text><text data-detail="context" data-class-member="methods" x="64" y="94" class="t-primary cl-member" font-size="11">mcpServer<tspan class="t-muted cl-punct">(</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="77.19999999999999" y="114" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-type-ref">transport, definitions, ...</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="64" y="134" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-punct">)</tspan><tspan class="t-muted cl-punct">:</tspan> <tspan class="t-muted cl-type-ref">McpStatelessSyncServer</tspan></text>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="519" y="657.5" class="t-primary" font-size="12" font-weight="600" text-anchor="start" data-card-width="138">Ask the user</text>
-          <text data-detail="context" x="519" y="674" class="t-muted" font-size="8.5" text-anchor="start" data-card-width="138">&quot;Which one?&quot;</text>
         </g>
 
-        <!-- Edge labels -->
-        <g data-detail="context" data-edge-from="message" data-edge-to="load" data-edge-label="send" data-edge-key="0" data-edge-id="e1">
-          <rect x="106" y="286" width="30" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
-          <text x="121" y="296" class="t-edge-emphasis" font-size="8" text-anchor="middle">send</text>
+        <g id="node-gmail" data-node-id="gmail" data-node-label="GmailConnector" tabindex="0" role="button" aria-label="Focus GmailConnector, Reads and keeps emails, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="Reads and keeps emails" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>GmailConnector · Reads and keeps emails · Class</title>
+          <rect x="460" y="228" width="300" height="124" rx="8" class="c-mask"/>
+          <rect x="460" y="228" width="300" height="124" rx="8" class="c-backend cl-type" data-animate="node" style="--step:6" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 468 228 H 752 A 8 8 0 0 1 760 236 V 262 H 460 V 236 A 8 8 0 0 1 468 228 Z"/>
+          <path class="cl-cap" d="M 472 229.4 H 748" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="472" y="237" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="480" y="248.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
+          </g>
+          
+          <text data-node-label="" x="610" y="250" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">GmailConnector</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="460" y1="262" x2="760" y2="262" class="cl-rule" stroke-width="1"/>
+            <rect x="472" y="271.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="479" y="282" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="492" y="282" class="t-primary cl-member" font-size="11">search<tspan class="t-muted cl-punct">(</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="505.2" y="302" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-type-ref">userId, query, maxResults</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="492" y="322" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-punct">)</tspan><tspan class="t-muted cl-punct">:</tspan> <tspan class="t-muted cl-type-ref">ReadResult</tspan></text>
+            <rect x="464" y="328" width="292" height="18" rx="4" class="cl-zebra"/><rect x="472" y="331.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="479" y="342" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="492" y="342" class="t-primary cl-member" font-size="11">get<tspan class="t-muted cl-punct">(</tspan><tspan class="cl-param">userId</tspan><tspan class="t-muted cl-punct">,</tspan> <tspan class="cl-param">messageId</tspan><tspan class="t-muted cl-punct">)</tspan></text><text data-detail="context" x="748" y="342" class="t-muted cl-member cl-type-ref" font-size="11" text-anchor="end">ReadResult</text>
+          </g>
         </g>
-        <g data-detail="context" data-edge-from="agent" data-edge-to="check" data-edge-label="answer" data-edge-key="1" data-edge-id="e10">
-          <rect x="892.6" y="358" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="912" y="368" class="t-muted" font-size="8" text-anchor="middle">answer</text>
+
+        <g id="node-calendar" data-node-id="calendar" data-node-label="CalendarConnector" tabindex="0" role="button" aria-label="Focus CalendarConnector, Reads events, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="Reads events" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>CalendarConnector · Reads events · Class</title>
+          <rect x="460" y="40" width="300" height="104" rx="8" class="c-mask"/>
+          <rect x="460" y="40" width="300" height="104" rx="8" class="c-backend cl-type" data-animate="node" style="--step:7" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 468 40 H 752 A 8 8 0 0 1 760 48 V 74 H 460 V 48 A 8 8 0 0 1 468 40 Z"/>
+          <path class="cl-cap" d="M 472 41.4 H 748" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="472" y="49" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="480" y="60.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
+          </g>
+          
+          <text data-node-label="" x="610" y="62" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">CalendarConnector</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="460" y1="74" x2="760" y2="74" class="cl-rule" stroke-width="1"/>
+            <rect x="472" y="83.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="479" y="94" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="492" y="94" class="t-primary cl-member" font-size="11">list<tspan class="t-muted cl-punct">(</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="505.2" y="114" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-type-ref">userId, range, maxResults</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="492" y="134" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-punct">)</tspan><tspan class="t-muted cl-punct">:</tspan> <tspan class="t-muted cl-type-ref">ReadResult</tspan></text>
+          </g>
         </g>
-        <g data-detail="context" data-edge-from="check" data-edge-to="reply" data-edge-label="show" data-edge-key="2" data-edge-id="e11">
-          <rect x="821" y="67" width="30" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
-          <text x="836" y="77" class="t-edge-emphasis" font-size="8" text-anchor="middle">show</text>
+
+        <g id="node-checked" data-node-id="checked" data-node-label="CheckedCall" tabindex="0" role="button" aria-label="Focus CheckedCall, Checks the answer, one correction, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="Checks the answer, one correction" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>CheckedCall · Checks the answer, one correction · Class</title>
+          <rect x="460" y="684" width="300" height="104" rx="8" class="c-mask"/>
+          <rect x="460" y="684" width="300" height="104" rx="8" class="c-backend cl-type" data-animate="node" style="--step:1" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 468 684 H 752 A 8 8 0 0 1 760 692 V 718 H 460 V 692 A 8 8 0 0 1 468 684 Z"/>
+          <path class="cl-cap" d="M 472 685.4 H 748" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="472" y="693" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="480" y="704.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
+          </g>
+          
+          <text data-node-label="" x="610" y="706" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">CheckedCall</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="460" y1="718" x2="760" y2="718" class="cl-rule" stroke-width="1"/>
+            <rect x="472" y="727.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="479" y="738" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="492" y="738" class="t-primary cl-member" font-size="11">run<tspan class="t-muted cl-punct">(</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="505.2" y="758" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-type-ref">values, rules, listener</tspan></text>
+            <text data-detail="context" data-class-member="methods" data-class-continuation="" x="492" y="778" class="t-primary cl-member" font-size="11"><tspan class="t-muted cl-punct">)</tspan><tspan class="t-muted cl-punct">:</tspan> <tspan class="t-muted cl-type-ref">Outcome&lt;T&gt;</tspan></text>
+          </g>
         </g>
-        <g data-detail="context" data-edge-from="ask" data-edge-to="reply" data-edge-label="question" data-edge-key="3" data-edge-id="e12">
-          <rect x="845.8" y="642" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="870" y="652" class="t-muted" font-size="8" text-anchor="middle">question</text>
+
+        <g id="node-model" data-node-id="model" data-node-label="ModelClient" tabindex="0" role="button" aria-label="Focus ModelClient, Contract for any model, Interface" aria-pressed="false" data-node-kind="interface" data-node-sublabel="Contract for any model" data-node-context="Interface" data-class-kind="interface" class="cl-hue-frontend">
+          <title>ModelClient · Contract for any model · Interface</title>
+          <rect x="898" y="481" width="203" height="74" rx="8" class="c-mask"/>
+          <rect x="898" y="481" width="203" height="74" rx="8" class="c-frontend cl-type" data-animate="node" style="--step:2" stroke-width="1.2"/>
+          <path class="cl-header c-frontend" stroke="none" d="M 906 481 H 1093 A 8 8 0 0 1 1101 489 V 525 H 898 V 489 A 8 8 0 0 1 906 481 Z"/>
+          <path class="cl-cap" d="M 910 482.4 H 1089" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="910" y="495" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="918" y="506.5" class="t-frontend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">I</text>
+          </g>
+          <text x="999.5" y="497" class="t-muted cl-stereotype" font-size="9.5" text-anchor="middle">«interface»</text>
+          <text data-node-label="" x="999.5" y="515" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">ModelClient</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="898" y1="525" x2="1101" y2="525" class="cl-rule" stroke-width="1"/>
+            <rect x="910" y="534.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="917" y="545" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="930" y="545" class="t-primary cl-member" font-size="11" style="font-style: italic">complete<tspan class="t-muted cl-punct">(</tspan><tspan class="cl-param">request</tspan><tspan class="t-muted cl-punct">)</tspan></text><text data-detail="context" x="1089" y="545" class="t-muted cl-member cl-type-ref" font-size="11" text-anchor="end" style="font-style: italic">Reply</text>
+          </g>
         </g>
-        <g data-detail="context" data-edge-from="load" data-edge-to="describe" data-edge-label="with context" data-edge-key="4" data-edge-id="e2">
-          <rect x="244.2" y="286" width="67.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
-          <text x="278" y="296" class="t-edge-emphasis" font-size="8" text-anchor="middle">with context</text>
+
+        <g id="node-openrouter" data-node-id="openrouter" data-node-label="OpenRouterClient" tabindex="0" role="button" aria-label="Focus OpenRouterClient, Calls OpenRouter, Class" aria-pressed="false" data-node-kind="class" data-node-sublabel="Calls OpenRouter" data-node-context="Class" data-class-kind="class" class="cl-hue-backend">
+          <title>OpenRouterClient · Calls OpenRouter · Class</title>
+          <rect x="888" y="694" width="223" height="84" rx="8" class="c-mask"/>
+          <rect x="888" y="694" width="223" height="84" rx="8" class="c-backend cl-type" data-animate="node" style="--step:10" stroke-width="1.2"/>
+          <path class="cl-header c-backend" stroke="none" d="M 896 694 H 1103 A 8 8 0 0 1 1111 702 V 728 H 888 V 702 A 8 8 0 0 1 896 694 Z"/>
+          <path class="cl-cap" d="M 900 695.4 H 1099" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" class="cl-badge">
+            <rect x="900" y="703" width="16" height="16" rx="4.8" class="cl-badge-chip"/>
+            <text x="908" y="714.5" class="t-backend cl-badge-letter" font-size="10" font-weight="800" text-anchor="middle">C</text>
+          </g>
+          
+          <text data-node-label="" x="999.5" y="716" class="t-primary" font-size="13.5" font-weight="700" text-anchor="middle">OpenRouterClient</text>
+          <g data-detail="context" data-class-compartment="methods">
+            <line x1="888" y1="728" x2="1111" y2="728" class="cl-rule" stroke-width="1"/>
+            <rect x="900" y="737.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="907" y="748" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="920" y="748" class="t-primary cl-member" font-size="11">complete<tspan class="t-muted cl-punct">(</tspan><tspan class="cl-param">request</tspan><tspan class="t-muted cl-punct">)</tspan></text><text data-detail="context" x="1099" y="748" class="t-muted cl-member cl-type-ref" font-size="11" text-anchor="end">Reply</text>
+            <rect x="892" y="754" width="215" height="18" rx="4" class="cl-zebra"/><rect x="900" y="757.5" width="14" height="14" rx="4" class="cl-vis-chip cl-vis-public"/><text x="907" y="768" class="t-muted cl-vis cl-vis-public" font-size="11" text-anchor="middle">+</text><text data-detail="context" data-class-member="methods" x="920" y="768" class="t-primary cl-member" font-size="11">modelId<tspan class="t-muted cl-punct">(</tspan><tspan class="cl-param">schemaName</tspan><tspan class="t-muted cl-punct">)</tspan></text><text data-detail="context" x="1099" y="768" class="t-muted cl-member cl-type-ref" font-size="11" text-anchor="end">String</text>
+          </g>
         </g>
-        <g data-detail="context" data-edge-from="describe" data-edge-to="decide" data-edge-label="description" data-edge-key="5" data-edge-id="e3">
-          <rect x="384.6" y="286" width="62.8" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
-          <text x="416" y="296" class="t-edge-emphasis" font-size="8" text-anchor="middle">description</text>
+
+        <!-- Relationship labels -->
+        <g data-detail="context" data-edge-from="agent" data-edge-to="exec" data-edge-label="read" data-edge-key="0" data-edge-id="agent-exec" data-class-relationship="association">
+          <rect x="379.22" y="502" width="33.56" height="14" rx="7" class="c-mask cl-label-box"/>
+          <text x="396" y="512" class="t-muted" font-size="9.5" text-anchor="middle">read</text>
         </g>
-        <g data-detail="context" data-edge-from="decide" data-edge-to="context" data-edge-label="details are saved" data-edge-key="6" data-edge-id="e4">
-          <rect x="472.2" y="428" width="91.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
-          <text x="518" y="438" class="t-edge-emphasis" font-size="8" text-anchor="middle">details are saved</text>
+        <g data-detail="context" data-edge-from="agent" data-edge-to="checked" data-edge-label="final answer" data-edge-key="1" data-edge-id="agent-checked" data-class-relationship="association">
+          <rect x="616" y="621" width="80.67999999999999" height="14" rx="7" class="c-mask cl-label-box"/>
+          <text x="656.34" y="631" class="t-muted" font-size="9.5" text-anchor="middle">final answer</text>
         </g>
-        <g data-detail="context" data-edge-from="decide" data-edge-to="lookup" data-edge-label="present state" data-edge-key="7" data-edge-id="e5">
-          <rect x="563.8" y="570" width="72.4" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="600" y="580" class="t-muted" font-size="8" text-anchor="middle">present state</text>
+        <g data-detail="context" data-edge-from="agent" data-edge-to="model" data-edge-label="next step" data-edge-key="2" data-edge-id="agent-model" data-class-relationship="association">
+          <rect x="797.495" y="489" width="63.01" height="14" rx="7" class="c-mask cl-label-box"/>
+          <text x="829" y="499" class="t-muted" font-size="9.5" text-anchor="middle">next step</text>
         </g>
-        <g data-detail="context" data-edge-from="decide" data-edge-to="agent" data-edge-label="needs the text" data-edge-key="8" data-edge-id="e6">
-          <rect x="960.8" y="570" width="77.2" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="999.4" y="580" class="t-muted" font-size="8" text-anchor="middle">needs the text</text>
+        <g data-detail="context" data-edge-from="exec" data-edge-to="tpolicy" data-edge-label="permitted?" data-edge-key="3" data-edge-id="exec-tpolicy" data-class-relationship="association">
+          <rect x="188" y="641" width="68.9" height="14" rx="7" class="c-mask cl-label-box"/>
+          <text x="222.45" y="651" class="t-muted" font-size="9.5" text-anchor="middle">permitted?</text>
         </g>
-        <g data-detail="context" data-edge-from="decide" data-edge-to="ask" data-edge-label="not clear" data-edge-key="9" data-edge-id="e7">
-          <rect x="399.4" y="642" width="53.199999999999996" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
-          <text x="426" y="652" class="t-edge-security" font-size="8" text-anchor="middle">not clear</text>
-        </g>
-        <g data-detail="context" data-edge-from="context" data-edge-to="check" data-edge-label="answer" data-edge-key="10" data-edge-id="e8">
-          <rect x="634.6" y="358" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
-          <text x="654" y="368" class="t-edge-emphasis" font-size="8" text-anchor="middle">answer</text>
-        </g>
-        <g data-detail="context" data-edge-from="lookup" data-edge-to="check" data-edge-label="answer" data-edge-key="11" data-edge-id="e9">
-          <rect x="786" y="428" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="805.4" y="438" class="t-muted" font-size="8" text-anchor="middle">answer</text>
+        <g data-detail="context" data-edge-from="client" data-edge-to="server" data-edge-label="HTTP on 127.0.0.1" data-edge-key="5" data-edge-id="client-server" data-class-relationship="dependency">
+          <rect x="188" y="180" width="110.13" height="14" rx="7" class="c-mask cl-label-box"/>
+          <text x="243.065" y="190" class="t-muted" font-size="9.5" text-anchor="middle">HTTP on 127.0.0.1</text>
         </g>
 
         <!-- Legend -->
-        <g data-legend="" data-legend-bridge="">
-          <text x="20" y="734" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="Chat page" data-legend-x="20" data-legend-baseline="754" data-legend-width="85">
-            <rect x="20" y="746" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
-            <text x="42" y="754" class="t-muted" font-size="7.5" font-weight="500">Chat page</text>
+        <g data-legend="">
+          <text x="24" y="810" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="dependency" data-legend-x="24" data-legend-baseline="830" data-legend-width="117">
+            <rect class="cl-legend-hit" tabindex="0" role="img" aria-label="Depends on" x="18" y="815" width="129" height="22" rx="11"/><path d="M 26 826 L 56 826" class="a-default cl-relationship cl-dashed" stroke-width="1.5" marker-end="url(#cl-open)"/>
+            <text x="66" y="830" class="t-muted" font-size="12" font-weight="500">Depends on</text>
           </g>
-          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Path" data-legend-x="112" data-legend-baseline="754" data-legend-width="62">
-            <rect x="112" y="746" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
-            <text x="134" y="754" class="t-muted" font-size="7.5" font-weight="500">Path</text>
+          <g data-legend-semantic-kind="association" data-legend-x="163" data-legend-baseline="830" data-legend-width="124">
+            <rect class="cl-legend-hit" tabindex="0" role="img" aria-label="Association" x="157" y="815" width="136" height="22" rx="11"/><path d="M 165 826 L 195 826" class="a-default cl-relationship" stroke-width="1.5" marker-end="url(#cl-open)"/>
+            <text x="205" y="830" class="t-muted" font-size="12" font-weight="500">Association</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Code decides" data-legend-x="181" data-legend-baseline="754" data-legend-width="99">
-            <rect x="181" y="746" width="14" height="9" rx="2" class="c-security" stroke-width="1"/>
-            <text x="203" y="754" class="t-muted" font-size="7.5" font-weight="500">Code decides</text>
-          </g>
-          <g data-legend-semantic-kind="messagebus" data-legend-kind="messagebus" data-legend-label="Model" data-legend-x="287" data-legend-baseline="754" data-legend-width="67">
-            <rect x="287" y="746" width="14" height="9" rx="2" class="c-messagebus" stroke-width="1"/>
-            <text x="309" y="754" class="t-muted" font-size="7.5" font-weight="500">Model</text>
-          </g>
-          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="Code saves and loads" data-legend-x="361" data-legend-baseline="754" data-legend-width="136">
-            <rect x="361" y="746" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
-            <text x="383" y="754" class="t-muted" font-size="7.5" font-weight="500">Code saves and loads</text>
+          <g data-legend-semantic-kind="realization" data-legend-x="309" data-legend-baseline="830" data-legend-width="117">
+            <rect class="cl-legend-hit" tabindex="0" role="img" aria-label="Implements" x="303" y="815" width="129" height="22" rx="11"/><path d="M 311 826 L 341 826" class="a-default cl-relationship cl-dashed" stroke-width="1.5" marker-end="url(#cl-triangle)"/>
+            <text x="351" y="830" class="t-muted" font-size="12" font-weight="500">Implements</text>
           </g>
         </g>
       </svg>
@@ -8074,21 +8101,22 @@ ask · Ask the user — Several emails fit.</desc>
     <div class="cards">
       <div class="card">
         <div class="card-header">
-          <div class="card-dot cyan"></div>
-          <h3>A new question</h3>
+          <div class="card-dot emerald"></div>
+          <h3>How to read</h3>
         </div>
         <ul>
-          <li>&quot;Which meetings do I have today?&quot; is handled without the earlier exchanges.</li>
+          <li>AgentLoop stands for all paths: DirectLookup and BriefWorkflow use the same tool and model classes.</li>
+          <li>The model only asks for a tool. ToolExecutor decides in code whether it runs.</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <div class="card-dot rose"></div>
-          <h3>Without a model</h3>
+          <div class="card-dot amber"></div>
+          <h3>Left out</h3>
         </div>
         <ul>
-          <li>The restart icon continues an interrupted question directly.</li>
+          <li>GoogleCalls (token, waiting, retry), KeptEmails (encrypted copies) and BudgetedCall (limits) sit behind these classes.</li>
         </ul>
       </div>
     </div>
@@ -8151,59 +8179,6 @@ ask · Ask the user — Several emails fit.</desc>
   </div>
   <div id="direct-edit-status" class="edit-panel no-print" hidden role="status"></div>
 
-  <footer class="page-feedback no-print" aria-label="Feedback and support">
-    <a class="page-feedback-brand" href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener noreferrer">
-      <span class="page-feedback-mark" aria-hidden="true"></span>
-      <span class="page-feedback-words">
-        <span class="page-feedback-name">Archify</span>
-        <span class="page-feedback-tagline">Turn anything you want to understand, plan, or share into an interactive visual.</span>
-      </span>
-    </a>
-    <span class="page-feedback-star-wrap">
-      <a class="page-feedback-star" href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener noreferrer" aria-label="Star Archify on GitHub" aria-describedby="page-feedback-star-tip">
-        <span class="page-feedback-gh" aria-hidden="true"></span>
-        <span class="page-feedback-star-prompt">If Archify helped you</span>
-        <span class="page-feedback-star-pill">
-          <span class="diagram-guide-star" aria-hidden="true"></span>
-          <span>Star</span>
-          <span class="page-feedback-star-arrow" aria-hidden="true">&#8599;</span>
-        </span>
-      </a>
-      <span class="page-feedback-star-tip" id="page-feedback-star-tip" role="tooltip">
-        <strong>Support Archify on GitHub</strong>
-        <span>Every star helps us keep building and sharing it openly.</span>
-      </span>
-    </span>
-    <details class="page-feedback-menu" id="page-feedback-menu">
-      <summary class="page-feedback-btn">
-        <span class="page-feedback-icon" data-icon="chat" aria-hidden="true"></span>
-        <span>Feedback</span>
-      </summary>
-      <div class="page-feedback-popover" role="menu" aria-label="Feedback">
-        <a class="page-feedback-item" role="menuitem" href="https://github.com/tt-a1i/archify/issues/new/choose" target="_blank" rel="noopener noreferrer">
-          <span class="page-feedback-item-icon" data-icon="issue" aria-hidden="true"></span>
-          <span class="page-feedback-item-copy">
-            <strong>Open an issue</strong>
-            <span>Bug report or suggestion</span>
-          </span>
-        </a>
-        <a class="page-feedback-item" role="menuitem" href="mailto:2801884530@qq.com?subject=Archify%20feedback">
-          <span class="page-feedback-item-icon" data-icon="mail" aria-hidden="true"></span>
-          <span class="page-feedback-item-copy">
-            <strong>Send email</strong>
-            <span>2801884530@qq.com</span>
-          </span>
-        </a>
-        <div class="page-feedback-divider" role="separator"></div>
-        <button class="page-feedback-item page-feedback-copy" type="button" role="menuitem" data-copy-email="2801884530@qq.com">
-          <span class="page-feedback-item-icon" data-icon="copy" aria-hidden="true"></span>
-          <span class="page-feedback-item-copy">
-            <strong data-copy-label>Copy email address</strong>
-          </span>
-        </button>
-      </div>
-    </details>
-  </footer>
 
 
   <script>

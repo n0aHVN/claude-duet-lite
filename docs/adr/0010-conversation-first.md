@@ -6,7 +6,7 @@ Status: Accepted (2026-12-26). Conversation and answer from the conversation are
 Every message is handled as a new request, except an answer to a question from the app. After "What is my latest email?" the app cannot answer "Who sent it?", because nothing records which email the reply was about. The model that describes the request is the first real step, and it sees only that request.
 
 ## Decision
-Code receives every message and loads the conversation before any model is called. The path belongs to one message, not to the whole conversation. Diagrams: [target architecture](../diagrams/duetmini-target-architecture.html), [flow of one message](../diagrams/duetmini-message-flow.html).
+Code receives every message and loads the conversation before any model is called. The path belongs to one message, not to the whole conversation. Diagrams: [target architecture](../diagrams/duetmini-target-architecture.html), [flow of one message](../diagrams/duetmini-sequence-message.html).
 
 | Step | Who | What |
 |---|---|---|

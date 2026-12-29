@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "diagram_type": "class",
+  "meta": {
+    "title": "Classes that handle a message",
+    "locale": "en",
+    "output": "duetmini-classes-message.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/n0aHVN/claude-duet-lite",
+      "revision": "3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "types": [
+    {
+      "id": "ctrl",
+      "label": "RunController",
+      "kind": "class",
+      "sublabel": "POST /api/runs",
+      "methods": [
+        {
+          "name": "start",
+          "parameters": "user, body",
+          "returns": "RunResponse",
+          "visibility": "package"
+        },
+        {
+          "name": "resume",
+          "parameters": "user, id",
+          "returns": "ResponseEntity",
+          "visibility": "package"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/api/RunController.java",
+          "line": 38
+        }
+      ]
+    },
+    {
+      "id": "conv",
+      "label": "ConversationService",
+      "kind": "class",
+      "sublabel": "Saves the message, loads context",
+      "methods": [
+        {
+          "name": "send",
+          "parameters": "userId, request, conversationId",
+          "returns": "Result",
+          "visibility": "public"
+        },
+        {
+          "name": "latest",
+          "parameters": "userId",
+          "returns": "Optional<Latest>",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/conversation/ConversationService.java",
+          "line": 32
+        }
+      ]
+    },
+    {
+      "id": "resume",
+      "label": "ResumeService",
+      "kind": "class",
+      "sublabel": "Continues after an interruption",
+      "methods": [
+        {
+          "name": "resume",
+          "parameters": "userId, runId",
+          "returns": "Optional<Result>",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/conversation/ResumeService.java",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "label": "RunService",
+      "kind": "class",
+      "sublabel": "Leads one run to its end",
+      "methods": [
+        {
+          "name": "start",
+          "parameters": "run, context",
+          "returns": "Result",
+          "visibility": "public"
+        },
+        {
+          "name": "ended",
+          "parameters": "run",
+          "returns": "Result",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "id": "analyzer",
+      "label": "RequestAnalyzer",
+      "kind": "class",
+      "sublabel": "A model describes the request",
+      "methods": [
+        {
+          "name": "analyze",
+          "parameters": "request, context, listener",
+          "returns": "Outcome<RequestAnalysis>",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RequestAnalyzer.java",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "PolicyEngine",
+      "kind": "class",
+      "sublabel": "Code picks the path",
+      "methods": [
+        {
+          "name": "select",
+          "parameters": "analysis, named, resources",
+          "returns": "Route",
+          "visibility": "public"
+        },
+        {
+          "name": "withoutContext",
+          "parameters": "route",
+          "returns": "Route",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/PolicyEngine.java",
+          "line": 24
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "label": "ContextAnswer",
+      "kind": "class",
+      "sublabel": "From saved details, no read",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "runId, items, request, ...",
+          "returns": "Optional<Outcome>",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/grounding/ContextAnswer.java",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "id": "lookup",
+      "label": "DirectLookup",
+      "kind": "class",
+      "sublabel": "One read of one source",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "runId, source, request, ...",
+          "returns": "Outcome",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/DirectLookup.java",
+          "line": 55
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "label": "AgentLoop",
+      "kind": "class",
+      "sublabel": "Several reads, model picks",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "runId, request, context, ...",
+          "returns": "Outcome",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/AgentLoop.java",
+          "line": 77
+        }
+      ]
+    },
+    {
+      "id": "brief",
+      "label": "BriefWorkflow",
+      "kind": "class",
+      "sublabel": "Five fixed stages",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "run, task, budget",
+          "returns": "Outcome",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/workflows/BriefWorkflow.java",
+          "line": 69
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "ctrl-conv",
+      "from": "ctrl",
+      "to": "conv",
+      "kind": "association"
+    },
+    {
+      "id": "ctrl-resume",
+      "from": "ctrl",
+      "to": "resume",
+      "kind": "association"
+    },
+    {
+      "id": "conv-run",
+      "from": "conv",
+      "to": "run",
+      "kind": "association"
+    },
+    {
+      "id": "resume-run",
+      "from": "resume",
+      "to": "run",
+      "kind": "association"
+    },
+    {
+      "id": "run-analyzer",
+      "from": "run",
+      "to": "analyzer",
+      "kind": "association",
+      "label": "1 describe"
+    },
+    {
+      "id": "run-policy",
+      "from": "run",
+      "to": "policy",
+      "kind": "association",
+      "label": "2 decide"
+    },
+    {
+      "id": "run-context",
+      "from": "run",
+      "to": "context",
+      "kind": "association",
+      "label": "known details"
+    },
+    {
+      "id": "run-lookup",
+      "from": "run",
+      "to": "lookup",
+      "kind": "association",
+      "label": "one read"
+    },
+    {
+      "id": "run-agent",
+      "from": "run",
+      "to": "agent",
+      "kind": "association",
+      "label": "several reads"
+    },
+    {
+      "id": "run-brief",
+      "from": "run",
+      "to": "brief",
+      "kind": "association",
+      "label": "known task"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "How to read",
+      "items": [
+        "An arrow means: this class holds the other one and calls it. Click a class to open its source.",
+        "RunService runs exactly one path. If ContextAnswer finds no answer, AgentLoop takes over."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Shortened",
+      "items": [
+        "... stands for the last parameters: earlier messages and RunBudget, the limit of time, tokens and cost.",
+        "Repositories and trace classes are left out."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "One message and its follow-up",
+    "locale": "en",
+    "output": "duetmini-sequence-message.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/n0aHVN/claude-duet-lite",
+      "revision": "3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1"
+    }
+  },
+  "participants": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Chat page",
+      "sublabel": "Next.js"
+    },
+    {
+      "id": "conv",
+      "type": "backend",
+      "label": "Conversation",
+      "sublabel": "ConversationService",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/conversation/ConversationService.java",
+          "line": 32
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "type": "security",
+      "label": "RunService",
+      "sublabel": "Code decides",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model",
+      "sublabel": "OpenRouter"
+    },
+    {
+      "id": "lookup",
+      "type": "backend",
+      "label": "DirectLookup",
+      "sublabel": "One read",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/DirectLookup.java",
+          "line": 55
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "security",
+      "label": "ToolExecutor",
+      "sublabel": "Checks, then MCP",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Gmail",
+      "sublabel": "Google API"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Saved state"
+    }
+  ],
+  "segments": [
+    {
+      "from": 168,
+      "to": 808,
+      "label": "1. What is my latest email?"
+    },
+    {
+      "from": 826,
+      "to": 1158,
+      "label": "2. Who sent it?"
+    }
+  ],
+  "messages": [
+    {
+      "id": "ask",
+      "from": "web",
+      "to": "conv",
+      "y": 198,
+      "label": "POST /api/runs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "save",
+      "from": "conv",
+      "to": "db",
+      "y": 228,
+      "label": "Load context, save run",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/conversation/ConversationService.java",
+          "line": 74
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "from": "conv",
+      "to": "run",
+      "y": 258,
+      "label": "start(run, context)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "desc",
+      "from": "run",
+      "to": "model",
+      "y": 288,
+      "label": "Describe the request",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 161
+        }
+      ]
+    },
+    {
+      "id": "descr",
+      "from": "model",
+      "to": "run",
+      "y": 318,
+      "label": "New, one read of Gmail",
+      "variant": "return",
+      "note": "PolicyEngine picks DIRECT_TOOL"
+    },
+    {
+      "id": "go",
+      "from": "run",
+      "to": "lookup",
+      "y": 386,
+      "label": "run(request)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 179
+        }
+      ]
+    },
+    {
+      "id": "vals",
+      "from": "lookup",
+      "to": "model",
+      "y": 416,
+      "label": "Which search values?"
+    },
+    {
+      "id": "valsr",
+      "from": "model",
+      "to": "lookup",
+      "y": 446,
+      "label": "Newest received email",
+      "variant": "return"
+    },
+    {
+      "id": "call",
+      "from": "lookup",
+      "to": "tools",
+      "y": 476,
+      "label": "gmail_search_messages",
+      "variant": "security",
+      "note": "Permitted? Valid? Google allowed?",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/DirectLookup.java",
+          "line": 125
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "from": "tools",
+      "to": "google",
+      "y": 544,
+      "label": "Search",
+      "variant": "emphasis"
+    },
+    {
+      "id": "readr",
+      "from": "google",
+      "to": "tools",
+      "y": 574,
+      "label": "Emails",
+      "variant": "return"
+    },
+    {
+      "id": "callr",
+      "from": "tools",
+      "to": "lookup",
+      "y": 604,
+      "label": "Entries with labels",
+      "variant": "return"
+    },
+    {
+      "id": "ans",
+      "from": "lookup",
+      "to": "model",
+      "y": 634,
+      "label": "Answer from entries"
+    },
+    {
+      "id": "ansr",
+      "from": "model",
+      "to": "lookup",
+      "y": 664,
+      "label": "Text and sources",
+      "variant": "return",
+      "note": "Unknown source: refused"
+    },
+    {
+      "id": "out",
+      "from": "lookup",
+      "to": "run",
+      "y": 732,
+      "label": "Outcome",
+      "variant": "return"
+    },
+    {
+      "id": "end",
+      "from": "run",
+      "to": "db",
+      "y": 762,
+      "label": "Save reply and sources",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 231
+        }
+      ]
+    },
+    {
+      "id": "reply",
+      "from": "run",
+      "to": "web",
+      "y": 792,
+      "label": "Reply with its source",
+      "variant": "return"
+    },
+    {
+      "id": "ask2",
+      "from": "web",
+      "to": "conv",
+      "y": 856,
+      "label": "Same conversationId",
+      "variant": "emphasis"
+    },
+    {
+      "id": "load2",
+      "from": "conv",
+      "to": "db",
+      "y": 886,
+      "label": "Last exchanges, sources",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/conversation/ConversationService.java",
+          "line": 77
+        }
+      ]
+    },
+    {
+      "id": "start2",
+      "from": "conv",
+      "to": "run",
+      "y": 916,
+      "label": "start(run, context)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "desc2",
+      "from": "run",
+      "to": "model",
+      "y": 946,
+      "label": "Describe the request"
+    },
+    {
+      "id": "descr2",
+      "from": "model",
+      "to": "run",
+      "y": 976,
+      "label": "Follow-up about S1",
+      "variant": "return",
+      "note": "Picks ANSWER_FROM_CONTEXT"
+    },
+    {
+      "id": "ans2",
+      "from": "run",
+      "to": "model",
+      "y": 1044,
+      "label": "Answer from saved sender",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 170
+        }
+      ]
+    },
+    {
+      "id": "ansr2",
+      "from": "model",
+      "to": "run",
+      "y": 1074,
+      "label": "Text and sources",
+      "variant": "return"
+    },
+    {
+      "id": "end2",
+      "from": "run",
+      "to": "db",
+      "y": 1104,
+      "label": "Save reply and sources"
+    },
+    {
+      "id": "reply2",
+      "from": "run",
+      "to": "web",
+      "y": 1134,
+      "label": "Reply, no call to Gmail",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "run",
+      "from": 258,
+      "to": 792
+    },
+    {
+      "participant": "lookup",
+      "from": 386,
+      "to": 732
+    },
+    {
+      "participant": "tools",
+      "from": 476,
+      "to": 604
+    },
+    {
+      "participant": "run",
+      "from": 916,
+      "to": 1134
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Who decides",
+      "items": [
+        "The model only describes the request and writes the text. The path, the permission and the sources are checked by code."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Other paths",
+      "items": [
+        "Several reads: see the agent diagram. Daily brief: see daily-brief-workflow.md. Unclear requests end with a question, before any read."
+      ]
+    }
+  ]
+}

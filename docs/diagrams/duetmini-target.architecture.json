@@ -84,10 +84,10 @@
       "id": "workflow",
       "type": "backend",
       "label": "Brief workflow",
-      "sublabel": "PLANNED CDL-16",
+      "sublabel": "BUILT CDL-16",
       "row": 4,
       "col": 3,
-      "detail": "Workflow + Skill. Deterministic pipeline that uses the morning-brief Skill. The Skill and email analyzer exist and are used only by the evaluation today.",
+      "detail": "Five fixed stages: read, facts, rank, write, check. Uses the morning-brief Skill. Also answers which emails are urgent (CDL-19).",
       "size": [
         156,
         80
@@ -135,10 +135,10 @@
       "id": "harness",
       "type": "security",
       "label": "Harness",
-      "sublabel": "PARTLY BUILT",
+      "sublabel": "BUILT CDL-17, 31",
       "row": 1,
       "col": 4,
-      "detail": "Permissions and budgets. Wraps every runtime. Built: ToolExecutor with ALLOW, ASK, DENY, validation and audit, limits for steps, time, tokens and cost. Planned: checkpoints (CDL-31).",
+      "detail": "Permissions, budgets, saved steps. Wraps every runtime: ALLOW, ASK or DENY for each tool call, limits for steps, time, tokens and cost, and continuing after an interruption.",
       "size": [
         156,
         80
@@ -148,14 +148,14 @@
       "id": "gate",
       "type": "security",
       "label": "Evidence gate",
-      "sublabel": "PLANNED CDL-18",
+      "sublabel": "BUILT CDL-17, 18",
       "row": 2,
       "col": 4,
       "size": [
         156,
         80
       ],
-      "detail": "Citations, completion."
+      "detail": "Checks sources and quotes, then decides how the run ends. An answer without a source is never COMPLETED."
     },
     {
       "id": "approval",
@@ -177,7 +177,7 @@
       "sublabel": "PARTLY BUILT",
       "row": 1,
       "col": 5,
-      "detail": "Read and write tools. Built: Gmail and Calendar read tools. Planned: document search, memory, Gmail draft, calendar event. No send, delete, change or invite.",
+      "detail": "Built: Gmail and Calendar read tools. Planned: memory, Gmail draft, calendar event. No send, delete, change or invite.",
       "size": [
         156,
         80
@@ -227,7 +227,7 @@
       "sublabel": "Conversations, runs",
       "row": 2,
       "col": 0,
-      "detail": "Built: users, sessions, encrypted tokens, conversations, runs, route decisions, spans, and evidence with IDs, sender, subject and time. Planned: checkpoints, approvals, memory.",
+      "detail": "Built: users, sessions, encrypted tokens, conversations, runs, route decisions, spans, evidence, encrypted copies of emails that were read, and saved steps. Planned: approvals, memory.",
       "size": [
         156,
         80
@@ -278,7 +278,7 @@
       "type": "backend",
       "label": "From conversation",
       "sublabel": "BUILT CDL-52",
-      "detail": "No call to Google. Answers from saved details: sender, subject and time of an email; title, start and end of an event. The text of an email is never saved.",
+      "detail": "No call to Google. Answers from saved details: sender, subject and time of an email; title, start and end of an event.",
       "size": [
         156,
         80
@@ -379,7 +379,7 @@
       "from": "policy",
       "to": "workflow",
       "label": "Known task",
-      "variant": "dashed"
+      "variant": "emphasis"
     },
     {
       "id": "p4",
@@ -418,7 +418,7 @@
       "id": "h2",
       "from": "workflow",
       "to": "harness",
-      "variant": "dashed"
+      "variant": "emphasis"
     },
     {
       "id": "h3",
@@ -469,7 +469,7 @@
       "from": "harness",
       "to": "gate",
       "label": "Results",
-      "variant": "dashed"
+      "variant": "emphasis"
     },
     {
       "id": "ask",
@@ -493,7 +493,7 @@
       "title": "Built and planned",
       "items": [
         "Dashed arrows and PLANNED boxes are not built yet; CDL numbers are tickets.",
-        "The harness still misses ALLOW and ASK, and going on after an interruption."
+        "Next: two workers (CDL-21 to 23), then approval (CDL-24)."
       ]
     },
     {

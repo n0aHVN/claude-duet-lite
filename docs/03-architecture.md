@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Planned, except sign-in and storage (CDL-8). Decisions: [adr/](adr/).
+Status: Built up to CDL-33. Workers, approval, memory and the email watch are planned. Decisions: [adr/](adr/).
 
 ## Context
 ```mermaid
@@ -29,8 +29,20 @@ flowchart TD
   V --> O[Result with citations]
   V -->|draft or event requested| H[User approval] --> D[Create Gmail draft or calendar event]
 ```
-Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool and single agent.
-Interactive diagrams: [target architecture](diagrams/duetmini-target-architecture.html), [flow of one message](diagrams/duetmini-message-flow.html).
+Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool, daily brief workflow and single agent.
+
+## Diagrams
+Open the HTML files in a browser. In the module, class and sequence diagrams, a click on a box leads to its source code on GitHub.
+
+| Question | Diagram |
+|---|---|
+| Which parts are there, and what is still planned? | [System architecture](diagrams/duetmini-target-architecture.html) |
+| Which package uses which? | [Modules](diagrams/duetmini-modules.html) |
+| Which classes handle a message? | [Classes: message](diagrams/duetmini-classes-message.html) |
+| Which classes call tools and models? | [Classes: tools and models](diagrams/duetmini-classes-tools.html) |
+| What happens after a question and its follow-up? | [Sequence: message](diagrams/duetmini-sequence-message.html) |
+| How does the agent work, and what happens after an interruption? | [Sequence: agent](diagrams/duetmini-sequence-agent.html) |
+| Which stages has the daily brief? | [Daily brief workflow](diagrams/daily-brief-workflow.md) |
 
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
 Every model call also passes the off switch (CDL-35). Each finished step is saved in `run_step`. When the user continues an interrupted run, code executes it again from the top: saved model answers are used again, reads are repeated. The agent plans its reads first, and its history is shortened at 75% of its space (CDL-31).

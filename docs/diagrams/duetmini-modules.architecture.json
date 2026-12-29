@@ -1,0 +1,380 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Claude Duet Lite - Backend modules",
+    "locale": "en",
+    "output": "duetmini-modules.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/n0aHVN/claude-duet-lite",
+      "revision": "3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Entry"
+        },
+        "backend": {
+          "label": "Does the work"
+        },
+        "security": {
+          "label": "Decides or protects"
+        },
+        "database": {
+          "label": "Stores"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 6,
+    "cellW": 160,
+    "cellH": 80,
+    "gapX": 70,
+    "gapY": 60
+  },
+  "components": [
+    {
+      "id": "api",
+      "type": "frontend",
+      "label": "api",
+      "sublabel": "REST endpoints",
+      "row": 1,
+      "col": 0,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "RunController, ConversationController, SourceController, ConnectionController.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/api/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "conversation",
+      "type": "backend",
+      "label": "conversation",
+      "sublabel": "Saves, loads, resumes",
+      "row": 1,
+      "col": 1,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "ConversationService saves a message and loads its context. ResumeService continues an interrupted question.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/conversation/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "routing",
+      "type": "security",
+      "label": "routing",
+      "sublabel": "Picks the path",
+      "row": 1,
+      "col": 2,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "RunService leads one run. RequestAnalyzer describes the request with a model, PolicyEngine decides in code.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "workflows",
+      "type": "backend",
+      "label": "workflows",
+      "sublabel": "Daily brief, 5 stages",
+      "row": 0,
+      "col": 3,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "BriefWorkflow, EmailRanker, BriefWriter.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/workflows/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "harness",
+      "type": "backend",
+      "label": "harness",
+      "sublabel": "Lookup and agent loop",
+      "row": 1,
+      "col": 3,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "DirectLookup, AgentLoop, Planner, History, StepLog.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "grounding",
+      "type": "security",
+      "label": "grounding",
+      "sublabel": "Checks the sources",
+      "row": 2,
+      "col": 3,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "ContextAnswer, EntryAnswerer, CompletionCheck, Passages.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/grounding/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "backend",
+      "label": "llm",
+      "sublabel": "Calls and checks models",
+      "row": 2,
+      "col": 4,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "ModelClient, OpenRouterClient, CheckedCall, BudgetedCall, OutputValidator.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/llm/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "type": "backend",
+      "label": "skills",
+      "sublabel": "Written procedures",
+      "row": 0,
+      "col": 4,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "SkillLibrary, SkillSelector, SkillService.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/skills/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "security",
+      "label": "mcp",
+      "sublabel": "Tools and permissions",
+      "row": 1,
+      "col": 4,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "ToolExecutor, ToolPolicy, McpToolClient, McpServerConfig.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "connectors",
+      "type": "backend",
+      "label": "connectors",
+      "sublabel": "Reads Gmail, Calendar",
+      "row": 1,
+      "col": 5,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "GmailConnector, CalendarConnector, KeptEmails, GoogleCalls.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/connectors/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "type": "security",
+      "label": "security",
+      "sublabel": "Sign-in, Google tokens",
+      "row": 0,
+      "col": 5,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "SecurityConfig, GoogleConnectionService, TokenCipher.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/security/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "persistence",
+      "type": "database",
+      "label": "persistence",
+      "sublabel": "Tables and queries",
+      "row": 3,
+      "col": 2,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "One entity and repository for each table. Used by almost every module.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/persistence/package-info.java"
+        }
+      ]
+    },
+    {
+      "id": "observability",
+      "type": "backend",
+      "label": "observability",
+      "sublabel": "Traces of a run",
+      "row": 3,
+      "col": 3,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "AuditTrail and ModelCallRecorder save spans without private text.",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/observability/package-info.java"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c0",
+      "from": "api",
+      "to": "conversation",
+      "label": "Message",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c1",
+      "from": "conversation",
+      "to": "routing",
+      "label": "Run",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c2",
+      "from": "routing",
+      "to": "workflows",
+      "label": "Known task"
+    },
+    {
+      "id": "c3",
+      "from": "routing",
+      "to": "harness",
+      "label": "Reads",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c4",
+      "from": "routing",
+      "to": "grounding",
+      "label": "Known"
+    },
+    {
+      "id": "c5",
+      "from": "harness",
+      "to": "mcp",
+      "label": "Tools",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c6",
+      "from": "workflows",
+      "to": "skills",
+      "label": "Procedure"
+    },
+    {
+      "id": "c7",
+      "from": "grounding",
+      "to": "llm",
+      "label": "Ask"
+    },
+    {
+      "id": "c8",
+      "from": "mcp",
+      "to": "connectors",
+      "label": "Read",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c9",
+      "from": "connectors",
+      "to": "security",
+      "label": "Token",
+      "variant": "security"
+    },
+    {
+      "id": "c10",
+      "from": "routing",
+      "to": "persistence",
+      "label": "Save"
+    },
+    {
+      "id": "c11",
+      "from": "observability",
+      "to": "persistence",
+      "label": "Spans"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "How to read",
+      "items": [
+        "An arrow means: this package uses classes of the other one. Click a box for its main classes."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Arrows left out",
+      "items": [
+        "Also used by several packages: persistence, llm and observability.",
+        "Not drawn: common (clock, waiting times) and evaluation (measurements, not part of a request).",
+        "agent and orchestrator are empty until CDL-21 to CDL-23."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Packages that use each other",
+      "items": [
+        "conversation and routing, conversation and harness, harness and grounding. A change in one can need a change in the other."
+      ]
+    }
+  ]
+}

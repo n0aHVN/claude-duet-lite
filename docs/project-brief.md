@@ -134,7 +134,7 @@ As a user, I want a suitable execution strategy so that simple tasks avoid unnec
 As a user, I want email and calendar analyzed independently and then reconciled so that conflicts are visible.
 
 - Acceptance: workers have isolated contexts, bounded tools and evidence-bearing outputs.
-- Acceptance: disagreements are shown and settled by evidence; one failed worker gives a partial result that names it.
+- Acceptance: disagreements are shown with both sources and left to the user; one failed worker gives a partial result that names it.
 
 **US-08: Create a calendar event from an email** (CDL-29)  
 As a user, I want a meeting announced in an email prepared as an event so that I only have to approve it.
@@ -538,11 +538,11 @@ claude-duet-lite/
 | **7** | 30/12 | Harness and Single Agent | CDL-15 | Investigation trace; tests for every loop exit |
 | **8** | 31/12 | Daily Brief and guardrails | CDL-16, 17 | Brief from both sources; blocked call audited |
 | **9** | 01/01 | Grounding, triage, second Skill | CDL-18, 19, 33 | Invalid citations rejected; trigger precision and recall |
-| **10** | 02/01 | Checkpoints and resume | CDL-31 | Steps saved; typed plan |
-| **11** | 03/01 | Resume finished; approved drafts; event from email started | CDL-31, 24, 29 | A restart creates no second draft; denial and expiry tests |
-| **12** | 04/01 | Event from email; memory | CDL-29, 37 | Email to approved event; senders can be viewed, edited and deleted |
-| **13** | 05/01 | Two workers | CDL-21, 22 | Workers run concurrently with separate limits |
-| **14** | 06/01 | Orchestrator; brief scoring | CDL-23, 32 | Reconciled review; one bounded revision |
+| **10** | 02/01 | Checkpoints and resume (finished early, on 27/12) | CDL-31 | Steps saved; typed plan |
+| **11** | 03/01 | Two workers | CDL-21, 22 | Workers run concurrently with separate limits |
+| **12** | 04/01 | Orchestrator; approved drafts started | CDL-23, 24 | Reconciled review |
+| **13** | 05/01 | Approved drafts; event from email | CDL-24, 29 | A restart creates no second draft; denial and expiry tests; email to approved event |
+| **14** | 06/01 | Memory; brief scoring | CDL-37, 32 | Senders can be viewed, edited and deleted; one bounded revision |
 | **15** | 07/01 | Email watch started; hand grading started | CDL-47, 38 | New email ranked once; first briefs graded |
 | **16** | 08/01 | Email watch finished; off switch, rollback, cost | CDL-47, 35, 36 | Urgent and hourly messages in the chat; rollback log; parallel-session log |
 | **17** | 09/01 | UI and local deployment | CDL-26, 27, 25 | Usable brief, approval and history screens; Compose startup |

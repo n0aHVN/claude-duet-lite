@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "diagram_type": "class",
+  "meta": {
+    "title": "Classes for tools and models",
+    "locale": "en",
+    "output": "duetmini-classes-tools.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/n0aHVN/claude-duet-lite",
+      "revision": "3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "types": [
+    {
+      "id": "agent",
+      "label": "AgentLoop",
+      "kind": "class",
+      "sublabel": "Asks the model for the next read",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "runId, request, context, ...",
+          "returns": "Outcome",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/AgentLoop.java",
+          "line": 77
+        }
+      ]
+    },
+    {
+      "id": "exec",
+      "label": "ToolExecutor",
+      "kind": "class",
+      "sublabel": "Every tool call goes through here",
+      "methods": [
+        {
+          "name": "call",
+          "parameters": "runId, tool, arguments",
+          "returns": "ToolResult",
+          "visibility": "public"
+        },
+        {
+          "name": "openSource",
+          "parameters": "runId, messageId",
+          "returns": "ToolResult",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "id": "tpolicy",
+      "label": "ToolPolicy",
+      "kind": "class",
+      "sublabel": "List of permitted tools",
+      "methods": [
+        {
+          "name": "find",
+          "parameters": "tool",
+          "returns": "Optional<Rule>",
+          "visibility": "public"
+        },
+        {
+          "name": "allowed",
+          "parameters": "",
+          "returns": "List<String>",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/ToolPolicy.java",
+          "line": 13
+        }
+      ],
+      "detail": "A tool that is not on the list is forbidden. ASK needs the approval of the user."
+    },
+    {
+      "id": "client",
+      "label": "McpToolClient",
+      "kind": "class",
+      "sublabel": "MCP client",
+      "methods": [
+        {
+          "name": "tools",
+          "parameters": "",
+          "returns": "List<Tool>",
+          "visibility": "public"
+        },
+        {
+          "name": "call",
+          "parameters": "userId, tool, arguments",
+          "returns": "ToolResult",
+          "visibility": "package"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/McpToolClient.java",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "label": "McpServerConfig",
+      "kind": "class",
+      "sublabel": "MCP server in the same app",
+      "methods": [
+        {
+          "name": "mcpServer",
+          "parameters": "transport, definitions, ...",
+          "returns": "McpStatelessSyncServer",
+          "visibility": "package"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/McpServerConfig.java",
+          "line": 36
+        }
+      ]
+    },
+    {
+      "id": "gmail",
+      "label": "GmailConnector",
+      "kind": "class",
+      "sublabel": "Reads and keeps emails",
+      "methods": [
+        {
+          "name": "search",
+          "parameters": "userId, query, maxResults",
+          "returns": "ReadResult",
+          "visibility": "public"
+        },
+        {
+          "name": "get",
+          "parameters": "userId, messageId",
+          "returns": "ReadResult",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/connectors/gmail/GmailConnector.java",
+          "line": 38
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "label": "CalendarConnector",
+      "kind": "class",
+      "sublabel": "Reads events",
+      "methods": [
+        {
+          "name": "list",
+          "parameters": "userId, range, maxResults",
+          "returns": "ReadResult",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/connectors/calendar/CalendarConnector.java",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "id": "checked",
+      "label": "CheckedCall",
+      "kind": "class",
+      "sublabel": "Checks the answer, one correction",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "values, rules, listener",
+          "returns": "Outcome<T>",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/llm/CheckedCall.java",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "label": "ModelClient",
+      "kind": "interface",
+      "sublabel": "Contract for any model",
+      "methods": [
+        {
+          "name": "complete",
+          "parameters": "request",
+          "returns": "Reply",
+          "visibility": "public",
+          "abstract": true
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/llm/ModelClient.java",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "label": "OpenRouterClient",
+      "kind": "class",
+      "sublabel": "Calls OpenRouter",
+      "methods": [
+        {
+          "name": "complete",
+          "parameters": "request",
+          "returns": "Reply",
+          "visibility": "public"
+        },
+        {
+          "name": "modelId",
+          "parameters": "schemaName",
+          "returns": "String",
+          "visibility": "public"
+        }
+      ],
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/llm/OpenRouterClient.java",
+          "line": 31
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "agent-exec",
+      "from": "agent",
+      "to": "exec",
+      "kind": "association",
+      "label": "read"
+    },
+    {
+      "id": "agent-checked",
+      "from": "agent",
+      "to": "checked",
+      "kind": "association",
+      "label": "final answer"
+    },
+    {
+      "id": "agent-model",
+      "from": "agent",
+      "to": "model",
+      "kind": "association",
+      "label": "next step"
+    },
+    {
+      "id": "exec-tpolicy",
+      "from": "exec",
+      "to": "tpolicy",
+      "kind": "association",
+      "label": "permitted?"
+    },
+    {
+      "id": "exec-client",
+      "from": "exec",
+      "to": "client",
+      "kind": "association"
+    },
+    {
+      "id": "client-server",
+      "from": "client",
+      "to": "server",
+      "kind": "dependency",
+      "label": "HTTP on 127.0.0.1"
+    },
+    {
+      "id": "server-gmail",
+      "from": "server",
+      "to": "gmail",
+      "kind": "dependency"
+    },
+    {
+      "id": "server-calendar",
+      "from": "server",
+      "to": "calendar",
+      "kind": "dependency"
+    },
+    {
+      "id": "checked-model",
+      "from": "checked",
+      "to": "model",
+      "kind": "association"
+    },
+    {
+      "id": "openrouter-model",
+      "from": "openrouter",
+      "to": "model",
+      "kind": "realization"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "How to read",
+      "items": [
+        "AgentLoop stands for all paths: DirectLookup and BriefWorkflow use the same tool and model classes.",
+        "The model only asks for a tool. ToolExecutor decides in code whether it runs."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Left out",
+      "items": [
+        "GoogleCalls (token, waiting, retry), KeptEmails (encrypted copies) and BudgetedCall (limits) sit behind these classes."
+      ]
+    }
+  ]
+}

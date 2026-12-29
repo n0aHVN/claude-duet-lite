@@ -9,8 +9,8 @@ Jira holds ticket status, dates and assignees. [backlog.md](backlog.md) holds ti
 | 2 | Prompts, routing and policy engine | CDL-12, 14 | 25/12–27/12 |
 | 3 | Conversation, harness, single agent, guardrails, resume | CDL-52, 15, 17, 31 | 28/12–03/01 |
 | 4 | Daily brief, skills, kept email, grounding, scoring | CDL-13, 53, 16, 18, 19, 32, 33 | 26/12–06/01 |
-| 5 | Approval and email to event | CDL-24, 29 | 03/01–04/01 |
-| 6 | Memory and multi-agent | CDL-21–23, 37 | 04/01–06/01 |
+| 5 | Approval and email to event | CDL-24, 29 | 04/01–05/01 |
+| 6 | Memory and multi-agent | CDL-21–23, 37 | 03/01–06/01 |
 | 7 | Project documents (RAG), then upload | CDL-30, 39 | Idea, no date |
 | 8 | Evaluation: dataset, failure injection, measurements | CDL-20, 25, 34, 43 | 27/12, 28/12, 09/01–10/01 |
 | 9 | Operations, run screens, local deployment | CDL-26, 27, 35, 46 | 08/01–10/01 |

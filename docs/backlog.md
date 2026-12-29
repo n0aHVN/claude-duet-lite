@@ -11,15 +11,16 @@ The standard for this project is the [L3a roadmap](roadmap/L3a-roadmap.md). [AI 
 
 **Capacity:** about 86 h from 24/12/2026 to 12/01/2027, or 4.3 h a day including weekends and 1/1. Hours are rough estimates.
 Since CDL-52 (26/12) and CDL-53 (27/12) were added the plan holds 92 h. The tickets planned for 28/12 to 30/12 were finished early, which makes room for them.
+On 27/12 the multi-agent tickets (CDL-21, 22, 23) moved before the approval tickets (CDL-24, 29).
 13/01 and 14/01 stay free for fixes and rehearsal. The demo is on 15/01.
 
 ## Sprints
 
 | Sprint | Focus | Dates | Open work (h) |
 |---|---|---|---:|
-| S1 | Prompt and Skill | 23/12–27/12 | 15 |
-| S2 | Tools, agent and daily brief | 28/12–01/01 | 34.5 |
-| S3 | Approval, memory and multi-agent | 02/01–06/01 | 19 |
+| S1 | Prompt and Skill | 23/12–27/12 | 0 |
+| S2 | Tools, agent and daily brief | 28/12–01/01 | 0 |
+| S3 | Approval, memory and multi-agent | 02/01–06/01 | 15 |
 | S4 | Email watch, operations and hardening | 07/01–10/01 | 17.5 |
 | S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
 
@@ -77,12 +78,12 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-19 | Story | US-02 Email priority | CDL-4 | P0 | 1 | S2 | 01/01 |
 | CDL-33 | Task | Second skill and skill release | CDL-4 | P0 | 2 | S2 | 01/01 |
 | CDL-31 | Task | Checkpoints, resume and context budget | CDL-4 | P0 | 4 | S3 | 02/01–03/01 |
-| CDL-24 | Story | US-04 Draft a reply with approval | CDL-5 | P0 | 2 | S3 | 03/01 |
-| CDL-29 | Story | US-08 Create a calendar event from an email | CDL-5 | P1 | 3 | S3 | 03/01–04/01 |
-| CDL-37 | Story | US-10 Remember important senders | CDL-4 | P0 | 2 | S3 | 04/01 |
-| CDL-21 | Task | Email Worker | CDL-4 | P0 | 2 | S3 | 05/01 |
-| CDL-22 | Task | Calendar Worker | CDL-4 | P0 | 2 | S3 | 05/01 |
-| CDL-23 | Story | US-07 Multi-agent review | CDL-4 | P0 | 2 | S3 | 06/01 |
+| CDL-21 | Task | Email Worker | CDL-4 | P0 | 2 | S3 | 03/01 |
+| CDL-22 | Task | Calendar Worker | CDL-4 | P0 | 2 | S3 | 03/01 |
+| CDL-23 | Story | US-07 Multi-agent review | CDL-4 | P0 | 2 | S3 | 04/01 |
+| CDL-24 | Story | US-04 Draft a reply with approval | CDL-5 | P0 | 2 | S3 | 04/01–05/01 |
+| CDL-29 | Story | US-08 Create a calendar event from an email | CDL-5 | P1 | 3 | S3 | 05/01 |
+| CDL-37 | Story | US-10 Remember important senders | CDL-4 | P0 | 2 | S3 | 06/01 |
 | CDL-32 | Task | Brief scoring and one revision | CDL-6 | P0 | 2 | S3 | 06/01 |
 | CDL-47 | Story | US-13 Urgent email at once, the rest every hour | CDL-4 | P1 | 4 | S4 | 07/01–08/01 |
 | CDL-36 | Task | Parallel development sessions | CDL-6 | P0 | 1 | S4 | 08/01 |
@@ -216,7 +217,7 @@ Depends on: CDL-15, CDL-18.
 - [ ] Parent validates evidence in the output
 - [ ] Invented source IDs and instructions inside worker output are rejected (G4.6, G5.6)
 - [ ] Each delegation brief states goal, scope, input, tools, output, budget and stop rule (G5.2)
-- [ ] ADR 0009 records the topology, the token multiplier predicted before measuring, and MCP versus A2A (G5.5, G5.6)
+- [ ] ADR 0012 records the topology, the token multiplier predicted before measuring, and MCP versus A2A (G5.5, G5.6)
 - [ ] Tokens used with and without the worker are compared (G4.6)
 
 ### CDL-22 Calendar Worker
@@ -229,7 +230,7 @@ Depends on: CDL-21.
 Depends on: CDL-21, CDL-22. Orchestrator, shared budget, reconciliation.
 - [ ] Disagreements are surfaced
 - [ ] One failed worker gives a partial result
-- [ ] A conflict between email and calendar is settled by evidence, with the decision recorded (G5.3)
+- [ ] A conflict between email and calendar shows both statements with their sources and dates, leaves the choice to the user, and is recorded (G5.3)
 - [ ] The partial result names the worker that failed (G6.4)
 - [ ] A saved orchestrator trace shows how the work was divided, with short worker summaries and capped concurrency (G6.1, G6.5)
 
@@ -315,7 +316,7 @@ Depends on: CDL-16, CDL-18. The brief is checked by code, scored by a separate p
 Depends on: CDL-13, CDL-15. Adds `meeting-investigation` next to `morning-brief`.
 - [x] At least 20 labelled prompts, including near misses, give trigger precision and recall for both skills (G2.3)
 - [x] Results with and without the skill are compared (G2.3)
-- [ ] Each skill has an owner, version, scope, permissions and changelog; the release goes through a pull request with evaluation results (G2.6)
+- [x] Each skill has an owner, version, scope, permissions and changelog; the release goes through a pull request with evaluation results (G2.6): pull request #1, merged on 27/12/2026, holds the results in its files
 - [x] A confusion matrix and the descriptions before and after tuning are saved (G2.3); no tuning was needed, so there is one set
 
 ### CDL-34 Extra evaluation: few-shot, effort, tools, repeats
@@ -360,10 +361,10 @@ Depends on: CDL-32. The project owner grades by hand; scores must never be gener
 
 ### CDL-40 Project proposal, G1 slides and pitch
 Depends on: none. Hand-ins of the training program.
-- [ ] One-page proposal on the shared Drive and both links in AIM by 24/12
-- [ ] README has the problem statement by 24/12
-- [ ] G1 slides in three parts (concept, tip and trick, repository or use case), at most 5 slides each, covering P01 to P03, before class on 25/12
-- [ ] 3-minute pitch and one 12-minute G1 part ready for 25/12
+- [x] One-page proposal on the shared Drive and both links in AIM by 24/12
+- [x] README has the problem statement by 24/12
+- [x] G1 slides in three parts (concept, tip and trick, repository or use case), at most 5 slides each, covering P01 to P03, before class on 25/12
+- [x] 3-minute pitch and one 12-minute G1 part ready for 25/12
 
 ### CDL-41 A model for each kind of work
 Depends on: CDL-12, CDL-20. Routing can use a stronger model than the rest; reading email can get its own later.

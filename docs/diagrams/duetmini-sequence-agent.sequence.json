@@ -1,0 +1,397 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "The agent, with an interruption",
+    "locale": "en",
+    "output": "duetmini-sequence-agent.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/n0aHVN/claude-duet-lite",
+      "revision": "3a2975f86f471c688bcd98ab91f00cd0a7d8a1e1"
+    }
+  },
+  "participants": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Chat page",
+      "sublabel": "Next.js"
+    },
+    {
+      "id": "run",
+      "type": "security",
+      "label": "RunService",
+      "sublabel": "Starts, ends a run",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "AgentLoop",
+      "sublabel": "Limits in code",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/AgentLoop.java",
+          "line": 77
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model",
+      "sublabel": "OpenRouter"
+    },
+    {
+      "id": "tools",
+      "type": "security",
+      "label": "ToolExecutor",
+      "sublabel": "Checks each call",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "MCP server",
+      "sublabel": "Client and server",
+      "sources": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/McpServerConfig.java",
+          "line": 36
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google",
+      "sublabel": "Gmail, Calendar"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Runs, steps, spans"
+    }
+  ],
+  "segments": [
+    {
+      "from": 168,
+      "to": 334,
+      "label": "1. Prepare"
+    },
+    {
+      "from": 352,
+      "to": 706,
+      "label": "2. Repeat until enough was read"
+    },
+    {
+      "from": 724,
+      "to": 868,
+      "label": "3. Stopped, then the restart icon"
+    },
+    {
+      "from": 886,
+      "to": 1098,
+      "label": "4. Finish"
+    }
+  ],
+  "messages": [
+    {
+      "id": "go",
+      "from": "run",
+      "to": "agent",
+      "y": 198,
+      "label": "run(request, context)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 187
+        }
+      ]
+    },
+    {
+      "id": "list",
+      "from": "agent",
+      "to": "mcp",
+      "y": 228,
+      "label": "Which tools are there?",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/AgentTools.java",
+          "line": 51
+        }
+      ]
+    },
+    {
+      "id": "listr",
+      "from": "mcp",
+      "to": "agent",
+      "y": 258,
+      "label": "Tools on the policy list",
+      "variant": "return"
+    },
+    {
+      "id": "plan",
+      "from": "agent",
+      "to": "model",
+      "y": 288,
+      "label": "Choose a Skill, then plan",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/AgentLoop.java",
+          "line": 291
+        }
+      ]
+    },
+    {
+      "id": "planr",
+      "from": "model",
+      "to": "agent",
+      "y": 318,
+      "label": "Procedure and plan",
+      "variant": "return"
+    },
+    {
+      "id": "next",
+      "from": "agent",
+      "to": "model",
+      "y": 382,
+      "label": "What next?",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/AgentLoop.java",
+          "line": 326
+        }
+      ]
+    },
+    {
+      "id": "nextr",
+      "from": "model",
+      "to": "agent",
+      "y": 412,
+      "label": "Asks for a read",
+      "variant": "return"
+    },
+    {
+      "id": "step",
+      "from": "agent",
+      "to": "db",
+      "y": 442,
+      "label": "Save the model answer",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/StepLog.java",
+          "line": 82
+        }
+      ]
+    },
+    {
+      "id": "call",
+      "from": "agent",
+      "to": "tools",
+      "y": 472,
+      "label": "call(tool, arguments)",
+      "variant": "security",
+      "note": "Not on the list: refused. ASK: stops for approval",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/AgentLoop.java",
+          "line": 475
+        }
+      ]
+    },
+    {
+      "id": "mcpc",
+      "from": "tools",
+      "to": "mcp",
+      "y": 540,
+      "label": "call(user, tool)",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java",
+          "line": 94
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "from": "mcp",
+      "to": "google",
+      "y": 570,
+      "label": "Read",
+      "variant": "emphasis"
+    },
+    {
+      "id": "readr",
+      "from": "google",
+      "to": "mcp",
+      "y": 600,
+      "label": "Emails or events",
+      "variant": "return"
+    },
+    {
+      "id": "mcpr",
+      "from": "mcp",
+      "to": "tools",
+      "y": 630,
+      "label": "Records",
+      "variant": "return"
+    },
+    {
+      "id": "audit",
+      "from": "tools",
+      "to": "db",
+      "y": 660,
+      "label": "Trace without content",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/mcp/ToolExecutor.java",
+          "line": 114
+        }
+      ]
+    },
+    {
+      "id": "callr",
+      "from": "tools",
+      "to": "agent",
+      "y": 690,
+      "label": "Result",
+      "variant": "return"
+    },
+    {
+      "id": "res",
+      "from": "web",
+      "to": "run",
+      "y": 754,
+      "label": "POST /api/runs/{id}/resume",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/api/RunController.java",
+          "line": 75
+        }
+      ]
+    },
+    {
+      "id": "steps",
+      "from": "run",
+      "to": "db",
+      "y": 784,
+      "label": "Load saved steps"
+    },
+    {
+      "id": "again",
+      "from": "run",
+      "to": "agent",
+      "y": 814,
+      "label": "Run again from the top",
+      "variant": "emphasis",
+      "note": "Saved answers are used again, reads are repeated"
+    },
+    {
+      "id": "fin",
+      "from": "agent",
+      "to": "model",
+      "y": 916,
+      "label": "Final answer with quotes",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/harness/AgentLoop.java",
+          "line": 599
+        }
+      ]
+    },
+    {
+      "id": "finr",
+      "from": "model",
+      "to": "agent",
+      "y": 946,
+      "label": "Text, sources, quotes",
+      "variant": "return",
+      "note": "Code looks for each quote in the emails"
+    },
+    {
+      "id": "out",
+      "from": "agent",
+      "to": "run",
+      "y": 1014,
+      "label": "Outcome",
+      "variant": "return"
+    },
+    {
+      "id": "end",
+      "from": "run",
+      "to": "db",
+      "y": 1044,
+      "label": "Save reply, delete steps",
+      "citations": [
+        {
+          "path": "backend/src/main/java/com/claudeduet/routing/RunService.java",
+          "line": 238
+        }
+      ]
+    },
+    {
+      "id": "reply",
+      "from": "run",
+      "to": "web",
+      "y": 1074,
+      "label": "Reply with sources",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "agent",
+      "from": 198,
+      "to": 690
+    },
+    {
+      "participant": "tools",
+      "from": 472,
+      "to": 690
+    },
+    {
+      "participant": "agent",
+      "from": 814,
+      "to": 1014
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "When the loop ends",
+      "items": [
+        "The model has enough, or code stops it: 20 steps, 50,000 tokens, 0.02 USD, 140 seconds, or the same read again and again."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "What is saved for a restart",
+      "items": [
+        "Model answers and the IDs of what was read. If a repeated read finds something else, the later answers are dropped."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Simplified",
+      "items": [
+        "One round and one read are drawn. The model can ask for up to 5 reads in one step; at most 2 run at once."
+      ]
+    }
+  ]
+}
