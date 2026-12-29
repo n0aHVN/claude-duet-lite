@@ -11,7 +11,7 @@ Planning a day means reading Gmail and Google Calendar by hand. Important messag
 
 | Input | AI does | Output |
 |---|---|---|
-| Recent emails, upcoming events | Recommends how to handle the request, ranks, summarizes, finds meetings and conflicts | A daily brief with sources, and drafts or events that wait for approval |
+| Recent emails, upcoming events | Recommends how to handle the request, ranks, summarizes, finds meetings and conflicts | A daily brief with sources, and replies or events that wait for approval |
 
 **Success measures:** at least 90% of model outputs match their schema, every factual claim has a source, and nothing is written to Google without approval. Results will be reported from the evaluation set.
 

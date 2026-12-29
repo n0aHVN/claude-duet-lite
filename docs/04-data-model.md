@@ -46,9 +46,8 @@ erDiagram
 | `email_triage` (CDL-47) | id, user_id, gmail_message_id, first_seen_at, status (`PENDING`, `DONE`, `FAILED`), attempts, reported_run_id, reported_at; unique on user_id + gmail_message_id. The priority is in `email` |
 | `day_review_item` (idea, CDL-48) | id, question_run_id, position, source_type (`CALENDAR`, `TASKS`, `USER`), provider_id, status (`UNANSWERED`, `DONE`, `IN_PROGRESS`, `BLOCKED`, `MOVED`), note, answered_at |
 | `user_memory`, new field (idea, CDL-50) | rule: none, `NO_URGENT` or `MUTE` |
-| `outgoing_email` (idea, CDL-55) | id, user_id, run_id, approval_id, reply_to_email_id (empty for a new email), subject, encrypted_body, send_at (empty: at once), status (`WAITING_APPROVAL`, `SCHEDULED`, `SENDING`, `SENT`, `FAILED`, `CANCELLED`), gmail_message_id (after sending), created_at |
-| `outgoing_email_recipient` (idea, CDL-55) | outgoing_email_id, kind (`TO`, `CC`, `BCC`), address |
-| `email_send_attempt` (idea, CDL-55) | outgoing_email_id, number, idempotency_key, started_at, outcome, error_code; unique on idempotency_key |
+| `outgoing_email` (CDL-55, first design; the plan of its spec decides) | id, user_id, run_id, approval_id, reply_to_email_id, subject, encrypted_body, status (`WAITING_APPROVAL`, `SENDING`, `SENT`, `FAILED`, `CANCELLED`), gmail_message_id (after sending), created_at |
+| `email_send_attempt` (CDL-55, first design) | outgoing_email_id, number, idempotency_key, started_at, outcome, error_code; unique on idempotency_key |
 | `document` (idea, CDL-30) | id, user_id (empty for sample documents), title, version_date, origin |
 | `document_chunk` (idea, CDL-30) | id, document_id, section, text, search_vector |
 | `feedback` (CDL-35) | run_id, rating, comment, created_at |

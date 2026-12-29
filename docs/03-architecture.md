@@ -27,7 +27,7 @@ flowchart TD
   W & S & M --> T[Tool executor and MCP]
   K & X & W & S & M --> V[Evidence validation and completion gate]
   V --> O[Result with citations]
-  V -->|draft or event requested| H[User approval] --> D[Create Gmail draft or calendar event]
+  V -->|reply or event requested| H[User approval] --> D[Send the reply or create the calendar event]
 ```
 Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool, daily brief workflow and single agent.
 

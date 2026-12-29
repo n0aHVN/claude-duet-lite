@@ -16,7 +16,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
 | `GET /api/runs/{id}/evidence/{position}` | One source of an answer with exactly the passages that support it ([contract](../specs/004-daily-brief-skills/contracts/open-source.md)) | Built |
-| `POST /api/approvals/{id}/approve` or `/deny` | Decide an action | Planned (CDL-24, CDL-29) |
+| `POST /api/approvals/{id}/approve` or `/deny` | Decide an action | Planned (CDL-55, CDL-29) |
 | `POST /api/runs/{id}/resume` | Continue an interrupted run ([contract](../specs/003-harness-agent/contracts/rest-api.md)); 404 `RUN_NOT_FOUND`, 409 `RUN_ACTIVE` | Built |
 | `POST /api/runs/{id}/feedback` | Rate a result | Planned (CDL-35) |
 | `GET /api/costs` | Cost per run and per day | Planned (CDL-35) |
@@ -31,7 +31,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `gmail_search_messages` | keywords, sender, mailbox (`received`, `sent` or `all`; default `received`), from, to, unread_only, max_results | ALLOW |
 | `gmail_get_message` | message_id | ALLOW |
 | `calendar_list_events` | from, to, max_results | ALLOW |
-| `gmail_create_draft` | to, subject, body | ASK |
+| `gmail_send_reply` (CDL-55) | email to answer, subject, text; code adds the recipient | ASK |
 | `calendar_create_event` (CDL-29) | title, start, end, time zone, location, description | ASK |
 | `docs_search` (idea, CDL-30) | query, max_results | ALLOW |
 | `memory_save_sender` (CDL-37) | sender, note | ASK |

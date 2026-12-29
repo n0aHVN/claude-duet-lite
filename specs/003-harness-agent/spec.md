@@ -325,8 +325,9 @@ It is answered without reading Gmail.
 
 - **FR-020**: Before every action, code MUST decide by a fixed list: allowed, needs approval, or forbidden. An action that is
   not on the list is forbidden.
-- **FR-021**: Reading email and calendar is allowed. Creating a draft or an event needs approval. Sending or deleting email,
-  changing or deleting events and inviting people MUST NOT exist as actions.
+- **FR-021**: Reading email and calendar is allowed. Creating an event, or sending a reply by the rules of
+  [spec 005](../005-approval-send-reply/spec.md), needs approval. Sending any other email, deleting email, changing or deleting events
+  and inviting people MUST NOT exist as actions.
 - **FR-022**: An action that needs approval MUST NOT run without it; the run ends as waiting for approval.
 - **FR-023**: Every decision MUST be recorded, refusals included. A refusal for missing permission MUST NOT be tried again
   automatically.

@@ -6,7 +6,8 @@ Status: Draft. Controls are planned unless marked as in place.
 | Threat | Control | Remaining risk |
 |---|---|---|
 | Prompt injection in email or event text | Treat as data; permissions enforced in code (in place); injection tests | A summary can still be misleading |
-| Unwanted side effect | `ASK` for drafts and new events; no send, update or delete tools | The user approves without reading |
+| Unwanted side effect | `ASK` for sending a reply and for new events; no update or delete tools | The user approves without reading |
+| Private data leaves by a sent reply (CDL-55) | Only to the sender of the chosen email, taken by code; one approval of the exact recipient, subject and text | The user approves without reading; a stranger who wrote first gets the reply |
 | Token or secret leak | Encrypted storage, redaction, `.env` ignored by git (in place) | Someone with full access to this computer |
 | Invented facts | Citation validation, abstention and a completion check in code (in place) | A real source quoted out of context |
 | Runaway cost | Turn, time, token, cost and repetition limits; daily cap; off switch (CDL-35) | Spending up to the cap |
@@ -34,7 +35,7 @@ Status: Draft. Controls are planned unless marked as in place.
 - `/mcp` accepts only a random secret that is made at each start; a browser session does not open it.
 - `ToolPolicy` holds the list of actions in code: `ALLOW`, `ASK`, and everything else is forbidden. `ToolExecutor` asks it first,
   then checks arguments, run and Google access, and records every call, also refused ones (CDL-17, in place).
-- An `ASK` action does not run. The run ends as `WAITING_APPROVAL`; approving it comes with CDL-24. No such action exists yet.
+- An `ASK` action does not run. The run ends as `WAITING_APPROVAL`; approving it comes with CDL-55. No such action exists yet.
 - `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
 - Each worker of a review has its own tools: the Email Worker the two of Gmail, the Calendar Worker the one of the calendar. A tool of the
@@ -43,7 +44,7 @@ Status: Draft. Controls are planned unless marked as in place.
 
 ## The lethal trifecta
 An agent becomes dangerous when it has three things at once: private data, untrusted content, and a way to send data out.
-Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut.
+Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut. CDL-55 will open it for one case only: a reply that the user approved.
 
 | Leg | In this app | Control |
 |---|---|---|
@@ -75,29 +76,29 @@ a limit.
   place of a passage is saved with the run; the words come from Gmail each time (CDL-18).
 - A reply can contain a web address as text. The user can copy it and open it.
 - An email can make the agent open other emails of the user. Their text then goes to the model provider too, and can appear in the answer to this user.
-- Drafts (CDL-24) and new events (CDL-29) open the third leg a little. Each one needs an approval of its exact content; no draft is sent and no event has guests.
+- Sending a reply (CDL-55) opens the third leg, and new events (CDL-29) a little. Each one needs an approval of its exact content. A reply goes only to the sender of the chosen email, and no event has guests. See [ADR 0013](adr/0013-send-a-reply-after-approval.md).
 
 ## Permission matrix
 | Action | Decision |
 |---|---|
 | Gmail, Calendar and project-document read | ALLOW |
-| Gmail draft create | ASK |
+| Send a reply to the sender of the chosen email (CDL-55) | ASK |
 | Calendar event create, no attendees | ASK |
 | Save a remembered sender | ASK |
-| Send or delete email; change or delete events; invite attendees | DENY or not registered |
+| Send any other email; delete email; change or delete events; invite attendees | DENY or not registered |
 
 ## Approval rules
-Bound to user, run, action fingerprint and expiry; any argument change invalidates it; revalidated on the server just before execution; no automatic retry. An idempotency key prevents a second draft or event after a restart.
+Bound to user, run, action fingerprint and expiry; any argument change invalidates it; revalidated on the server just before execution; no automatic retry. An idempotency key prevents a second email or event after a restart.
 
 ## OAuth scopes
 | Scope | Why |
 |---|---|
 | `gmail.readonly` | Search and read |
-| `gmail.compose` | Create drafts (CDL-24 only) |
+| `gmail.send` | Send a reply (CDL-55 only). It cannot read, change or delete |
 | `calendar.events.readonly` | List events |
 | `calendar.events` | Create events (CDL-29 only) |
 
-`gmail.compose` also technically permits sending, so "no send" is enforced by our code: no send method or tool exists, and a test must prove it. Likewise `calendar.events` permits changing and deleting events, so our code exposes only create, with the same kind of test.
+`gmail.send` permits sending to anyone, so "only a reply, only after approval" is enforced by our code, and a test must prove it. Likewise `calendar.events` permits changing and deleting events, so our code exposes only create, with the same kind of test.
 
 ## Data sent to third parties
 A simple lookup sends the beginning of up to 20 emails, or up to 20 events, to the model provider through OpenRouter (CDL-44).

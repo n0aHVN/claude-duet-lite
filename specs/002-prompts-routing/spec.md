@@ -103,8 +103,8 @@ selected pattern and the recorded reason with the expected ones.
    knows the original request, and the first run is already finished.
 7. **Given** a request that asks for two different things, **When** it is routed, **Then** the user is
    asked which one to do first and nothing is run.
-8. **Given** a request for something the product never does, such as sending email, **When** it is
-   routed, **Then** it is declined with a reason.
+8. **Given** a request for something the product never does, such as deleting email, **When** it is
+   routed, **Then** it is declined with a reason. (Sending a reply: [spec 005](../005-approval-send-reply/spec.md).)
 
 ---
 

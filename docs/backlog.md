@@ -11,7 +11,8 @@ The standard for this project is the [L3a roadmap](roadmap/L3a-roadmap.md). [AI 
 
 **Capacity:** about 86 h from 24/12/2026 to 12/01/2027, or 4.3 h a day including weekends and 1/1. Hours are rough estimates.
 Since CDL-52 (26/12) and CDL-53 (27/12) were added the plan holds 92 h. The tickets planned for 28/12 to 30/12 were finished early, which makes room for them.
-On 27/12 the multi-agent tickets (CDL-21, 22, 23) moved before the approval tickets (CDL-24, 29).
+On 27/12 the multi-agent tickets (CDL-21, 22, 23) moved before the approval tickets.
+On 29/12 the owner replaced CDL-24 (Gmail draft) by CDL-55 (send the reply after approval), see [ADR 0013](adr/0013-send-a-reply-after-approval.md). The plan grows by 3 h.
 13/01 and 14/01 stay free for fixes and rehearsal. The demo is on 15/01.
 
 ## Sprints
@@ -20,7 +21,7 @@ On 27/12 the multi-agent tickets (CDL-21, 22, 23) moved before the approval tick
 |---|---|---|---:|
 | S1 | Prompt and Skill | 23/12–27/12 | 0 |
 | S2 | Tools, agent and daily brief | 28/12–01/01 | 0 |
-| S3 | Approval, memory and multi-agent | 02/01–06/01 | 15 |
+| S3 | Approval, memory and multi-agent | 02/01–06/01 | 12 |
 | S4 | Email watch, operations and hardening | 07/01–10/01 | 17.5 |
 | S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
 
@@ -48,7 +49,7 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-50 | US-16 Rules for senders | 2 | Added on 26/12/2026. Rough estimate |
 | CDL-51 | US-17 Suggest an event from a new meeting email | 3 | Added on 26/12/2026. Rough estimate, with the skill `meeting-proposal` |
 | CDL-54 | Delete kept email: by age and when Gmail deletes it | 4 | Added on 27/12/2026. Rough estimate: 1 h by age, 3 h for the service that hears from Google. The field `expires_at` comes with CDL-53 and is not used yet |
-| CDL-55 | US-19 Send an email after approval | 6 | Added on 27/12/2026. Rough estimate. The constitution forbids sending today |
+| CDL-24 | US-04 Draft a reply with approval | 2 | Replaced on 29/12/2026 by CDL-55, which sends the reply. Most of the work is shared, so a draft would be a small addition |
 
 ## Summary
 
@@ -81,7 +82,7 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-21 | Task | Email Worker | CDL-4 | P0 | 2 | S3 | 03/01 |
 | CDL-22 | Task | Calendar Worker | CDL-4 | P0 | 2 | S3 | 03/01 |
 | CDL-23 | Story | US-07 Multi-agent review | CDL-4 | P0 | 2 | S3 | 04/01 |
-| CDL-24 | Story | US-04 Draft a reply with approval | CDL-5 | P0 | 2 | S3 | 04/01–05/01 |
+| CDL-55 | Story | US-19 Send a reply after approval | CDL-5 | P0 | 5 | S3 | 04/01–05/01 |
 | CDL-29 | Story | US-08 Create a calendar event from an email | CDL-5 | P1 | 3 | S3 | 05/01 |
 | CDL-37 | Story | US-10 Remember important senders | CDL-4 | P0 | 2 | S3 | 06/01 |
 | CDL-32 | Task | Brief scoring and one revision | CDL-6 | P0 | 2 | S3 | 06/01 |
@@ -235,14 +236,14 @@ Depends on: CDL-21, CDL-22. Orchestrator, shared budget, reconciliation.
 - [x] A saved orchestrator trace shows how the work was divided, with short worker summaries and capped concurrency (G6.1, G6.5)
 
 ### CDL-24 US-04 Draft a reply with approval
-Depends on: CDL-17, CDL-31.
+**Idea, replaced by CDL-55 on 29/12/2026.** Depends on: CDL-55.
 - [ ] Draft is created only after approval of the exact action
 - [ ] Approval is bound to user, task, fingerprint and expiry
-- [ ] Sending is not exposed and is denied by policy
+- [ ] Creating a draft never sends it
 - [ ] An idempotency key of run and step prevents a second draft after a restart (G3.6, G4.14)
 
 ### CDL-25 Gateway hardening and failure injection
-Depends on: CDL-20, CDL-23, CDL-24. Includes CDL-29 if it was built.
+Depends on: CDL-20, CDL-23, CDL-55. Includes CDL-29 if it was built.
 - [ ] Duplicate call, timeout/429, bad output, injection and denial tests pass
 - [ ] One RCA with a regression test
 - [ ] Injection cases show the result and whether the prompt or code stopped it (G1.3)
@@ -251,7 +252,7 @@ Depends on: CDL-20, CDL-23, CDL-24. Includes CDL-29 if it was built.
 - [ ] An injected worker timeout still gives a result (G6.4)
 
 ### CDL-26 US-05 Inspect execution (UI)
-Depends on: CDL-16, CDL-24, CDL-35, CDL-37, CDL-42. Extends the chat page of CDL-42. See [UI design](07-ui-design.md).
+Depends on: CDL-16, CDL-35, CDL-37, CDL-42, CDL-55. Extends the chat page of CDL-42. See [UI design](07-ui-design.md).
 - [ ] Each run shows trace ID, terminal status, sanitized tool calls and stop reason
 - [ ] Brief, approval card and run history are usable
 - [ ] Remembered senders and cost per run and per day can be viewed
@@ -272,7 +273,7 @@ Depends on: CDL-23, CDL-25, CDL-34, CDL-38, CDL-46.
 - [ ] Feedback after the demo is recorded
 
 ### CDL-29 US-08 Create a calendar event from an email
-Depends on: CDL-10, CDL-16, CDL-24. A step in the Daily Brief: an email that announces a meeting becomes a prepared calendar event, created after one approval. It runs when the brief runs, not on every new email. See [ADR 0006](adr/0006-calendar-event-creation.md).
+Depends on: CDL-10, CDL-16, CDL-55. A step in the Daily Brief: an email that announces a meeting becomes a prepared calendar event, created after one approval. It runs when the brief runs, not on every new email. See [ADR 0006](adr/0006-calendar-event-creation.md).
 - [ ] The brief finds a meeting email and proposes title, date, time and time zone, citing the email
 - [ ] Code checks the values and looks for the same meeting in the calendar, so no duplicate is proposed
 - [ ] A missing end time is proposed as 60 minutes and marked as a default; an unclear date or time is asked, not guessed
@@ -293,7 +294,7 @@ Depends on: CDL-10, CDL-16, CDL-24. A step in the Daily Brief: an email that ann
 - [ ] A list of the documents gives title, version, date and origin
 
 ### CDL-31 Checkpoints, resume and context budget
-Depends on: CDL-15. A stopped run continues from its last finished step. The record of a step that changed something stays after the run has ended, because CDL-24 and CDL-29 need its key.
+Depends on: CDL-15. A stopped run continues from its last finished step. The record of a step that changed something stays after the run has ended, because CDL-55 and CDL-29 need its key.
 - [x] Each step is saved under a unique run and step key; the model is not called again for a finished step; a finished read saves only its values and IDs, and its content is read again, email text from the kept emails of CDL-53 (G3.6, G4.14)
 - [x] Plan and progress are also written to a file that a new context can continue from (G4.2)
 - [x] The plan is typed, each step has a `done_when` checked by code, and a failed step leads to a new plan (G4.11)
@@ -484,9 +485,12 @@ Before this is scheduled: change the constitution, which puts queues out of scop
 - [ ] A source whose email was deleted is read again from Gmail or shows only its saved details
 - [ ] The user can delete all kept email with one button
 
-### CDL-55 US-19 Send an email after approval
-**Idea, not scheduled.** Depends on: CDL-24, CDL-31, CDL-53. Sends an email that the user approved, at once or at a set time. The tables `outgoing_email`, `outgoing_email_recipient` and `email_send_attempt` are designed in the [data model](04-data-model.md), but no migration creates them. Before this is scheduled, the constitution and the security document must allow sending, because reading private email, untrusted text and a way to send data out then come together.
-- [ ] Nothing is sent without approval of the exact recipients, subject, text and time; a change needs a new approval
-- [ ] An idempotency key prevents a second sending after a restart; an unclear result is checked in the Sent mailbox and never sent again automatically
-- [ ] A scheduled email can be cancelled until it is sent, and shows its status
-- [ ] Text from an email can propose neither a recipient nor a sending; attachments are left out
+### CDL-55 US-19 Send a reply after approval
+Depends on: CDL-17, CDL-31, CDL-53. The app writes a reply to an email that the user chose, shows it on a card and sends it once after approval. It builds the approval step that CDL-29 reuses. Left out: a new email to a free address, CC, BCC, attachments and sending at a set time. See [ADR 0013](adr/0013-send-a-reply-after-approval.md).
+- [ ] Nothing is sent without approval of the exact recipient, subject and text; a change needs a new approval
+- [ ] Approval is bound to user, run, fingerprint and expiry, and checked again just before sending
+- [ ] The recipient is the sender of the chosen email, taken by code; text in an email can neither choose a recipient nor start a sending
+- [ ] An idempotency key of run and step prevents a second sending after a restart; sending is never retried automatically (G3.6, G4.14)
+- [ ] An unclear result is checked in the Sent mailbox and shown to the user, never sent again
+- [ ] Denied or expired: nothing is sent and the run says so
+- [ ] Deleting email is not exposed and is denied by policy; a test proves that replying is the only Gmail write

@@ -8,7 +8,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | US-01 | a consolidated daily brief of emails and meetings | CDL-16 |
 | US-02 | actionable messages highlighted with a reason | CDL-19 |
 | US-03 | accurate upcoming meetings from Calendar | CDL-10 |
-| US-04 | a prepared reply that I control, never auto-sent | CDL-24 |
+| US-04 | a prepared reply that I control, never auto-sent | CDL-24 (idea, replaced by US-19) |
 | US-05 | to inspect tools, evidence and stop reason | CDL-26 |
 | US-06 | each request routed to a suitable pattern | CDL-14 |
 | US-07 | email and calendar analyzed independently, then reconciled | CDL-23 |
@@ -23,7 +23,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | US-16 | to keep a sender out of urgent messages or out of all reports | CDL-50 (idea) |
 | US-17 | the app to ask me at once whether to add a meeting from a new email, and to warn me about a clash | CDL-51 (idea) |
 | US-18 | to ask on about the last answer without describing the email or meeting again | CDL-52, CDL-15 |
-| US-19 | to send an email after I approved its exact text and recipients | CDL-55 (idea) |
+| US-19 | to send a reply after I approved its exact recipient and text | CDL-55 |
 
 ## Functional requirements
 | ID | Requirement | Tickets |
@@ -36,7 +36,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | FR-06 | Run a bounded single-agent investigation, also for a question that needs a search and then a whole email | CDL-15 |
 | FR-07 | Run two isolated workers under an orchestrator | CDL-21–23 |
 | FR-08 | Attach and validate evidence for factual claims | CDL-18 |
-| FR-09 | Require approval before creating a draft | CDL-24 |
+| FR-09 | Require approval before sending a reply | CDL-55 |
 | FR-10 | Record a trace for every run | CDL-16, CDL-26 |
 | FR-11 | Trigger the brief on a local schedule | CDL-27 |
 | FR-12 | Prepare a calendar event from a meeting email and require approval before creating it; never change, delete or invite | CDL-29 |
@@ -61,7 +61,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | ID | Area | Requirement |
 |---|---|---|
 | NFR-01 | Bounds | ≤20 model turns, worker depth 1, fan-out 2, stop after 3 identical calls without progress |
-| NFR-02 | Reliability | Transient retries ≤3, idempotent read retries ≤2, correction ≤1, no auth, draft or event-creation retries |
+| NFR-02 | Reliability | Transient retries ≤3, idempotent read retries ≤2, correction ≤1, no auth, sending or event-creation retries |
 | NFR-03 | Security | Least privilege; secrets never in prompts or traces |
 | NFR-04 | Accuracy | 100% of tool calls schema-checked; ≥90% schema-valid model output on the evaluation set |
 | NFR-05 | Cost and latency | Configurable per-run and per-day caps; report cost per run and per day, average and P95 latency |

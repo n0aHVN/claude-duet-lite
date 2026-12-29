@@ -79,7 +79,7 @@ Everything up to the card is automatic. Text in an email can never skip the card
 | Email triage | Workflow or Single Agent | Ranks messages by urgency, with a source and reason | P0 |
 | Source inspection | Direct tool | Opens metadata and excerpt of a cited source | P0 |
 | Inbox and calendar review | Multi-agent + Orchestrator | Two workers analyze separately; findings are reconciled | P0 |
-| Draft reply | Single Agent + approval gate | Creates a Gmail draft only after approval; never sends | P0 |
+| Send a reply | Single Agent + approval gate | Sends a reply to the sender of a chosen email, only after approval of the exact text | P0 |
 | Project document questions (RAG) | Single Agent + search tool | Answers from a few made-up documents and cites the passage | Idea |
 | Important senders | Harness memory | Remembers who matters; the user can view, edit and delete | P0 |
 | Resume a stopped run | Harness | Continues from the last finished step without repeating side effects | P0 |
@@ -113,11 +113,11 @@ As a user, I want upcoming events summarized from Calendar so that times and tit
 
 - Acceptance: names, times and attendees come only from Calendar results; missing fields are marked, not guessed.
 
-**US-04: Prepare, but do not send, a reply** (CDL-24)  
+**US-04: Prepare, but do not send, a reply** (CDL-24, idea; replaced by US-19 on 29/12/2026)  
 As a user, I want a prepared reply draft while keeping control over communication.
 
 - Acceptance: a draft is created only after approval of the exact action, bound to user, run, action fingerprint and expiry.
-- Acceptance: sending is not exposed as a tool and is denied by policy.
+- Acceptance: creating a draft never sends it.
 
 **US-05: Inspect agent execution** (CDL-26)  
 As a reviewer, I want to see which tools and evidence were used and why the run stopped so that I can assess reliability and safety.
@@ -197,15 +197,15 @@ As a user, I want to ask on about the answer that I just got, so that I do not h
 
 - Acceptance: "What does that email say?" opens the email of the last answer, and the reply names it as the source.
 
-**US-19: Send an email** (CDL-55, idea)  
-As a user, I want to send an email from the app, at once or at a set time, after I approved its exact text and recipients.
+**US-19: Send a reply** (CDL-55)  
+As a user, I want the app to write a reply to an email and send it after I approved its exact text, so that I do not have to open Gmail.
 
-- Acceptance: nothing is sent without approval, and nothing is sent twice.
-- Today sending is forbidden. The constitution has to change before this is scheduled.
+- Acceptance: nothing is sent without approval of the exact recipient, subject and text, and nothing is sent twice.
+- Acceptance: a reply goes only to the sender of the chosen email; email text can neither choose a recipient nor start a sending.
 
 ### 2.6 Explicit non-goals
 
-- Sending or deleting email, changing or deleting calendar events, or inviting attendees.
+- Sending email other than an approved reply, deleting email, changing or deleting calendar events, or inviting attendees.
 - Any side effect without human approval.
 - Browser automation or arbitrary shell execution.
 - Natural-language workflow generation or a visual workflow editor.
@@ -294,8 +294,8 @@ flowchart TD
     ORCH --> EV
     EV --> CG[Completion gate]
     CG --> OUT[Result with citations]
-    CG -->|Draft or event requested| HITL[User approval]
-    HITL -->|Approved| WR[Create Gmail draft or calendar event]
+    CG -->|Reply or event requested| HITL[User approval]
+    HITL -->|Approved| WR[Send the reply or create the calendar event]
     HITL -->|Denied or expired| DENY[Audit record, no write]
     H[Shared Harness: permissions, hooks, limits, retries, checkpoints, traces] -.-> WF
     H -.-> AG
@@ -346,7 +346,7 @@ The model cannot select unregistered tools, skip workflow stages, raise its budg
 4. **Pattern execution:** each finished step is saved, so a stopped run can continue.
 5. **External access:** every call goes through the tool executor, which checks schema and permission first.
 6. **Grounding and synthesis:** normalize evidence, surface conflicts, reject claims without a valid source.
-7. **Side-effect gate:** drafts and events need approval bound to the exact action.
+7. **Side-effect gate:** replies and events need approval bound to the exact action.
 8. **Completion:** run completion checks, then save status, stop reason, usage and trace.
 
 ### 4.4 Tools and permissions
@@ -356,7 +356,7 @@ The model cannot select unregistered tools, skip workflow stages, raise its budg
 | `gmail_search_messages`, `gmail_get_message` | Read email | `ALLOW` |
 | `calendar_list_events` | Read events | `ALLOW` |
 | `docs_search` (idea) | Search project documents | `ALLOW` |
-| `gmail_create_draft` | Create a draft | `ASK` |
+| `gmail_send_reply` | Send a reply to the sender of an email | `ASK` |
 | `calendar_create_event` | Create an event without attendees | `ASK` |
 | `memory_save_sender` | Remember a sender | `ASK` |
 | Send or delete email; change or delete events; invite attendees | – | `DENY` or not registered |
@@ -421,7 +421,7 @@ These values are **starting defaults**, not achieved results. A gateway is `PASS
 | **B. Hallucination** | Evidence-bound claims, source-ID checks, strict schemas, abstention, completion gate | 100% of tool calls schema-checked; ≥90% schema-valid model output; ≥10% unanswerable cases | Groundedness and abstention report, validation logs |
 | **C. Retry policy** | Error taxonomy, one retry owner per call path, backoff with jitter | See section 6.1 | Injected failures, no-duplicate-side-effect test |
 | **D. Budget and latency** | One shared budget for time, steps, tokens, cost and branches; daily cap; off switch | Caps are configuration; targets are set from the measured baseline | Cost per run and day, average and P95 latency, budget-exhaustion test |
-| **E. Safety and security** | Least-privilege OAuth, permission matrix, pre-tool hook, approval, redaction | Reads `ALLOW`; drafts and events `ASK`; the rest `DENY` or not registered; zero unapproved side effects | Denied-call trace, approval audit, injection table, redaction test |
+| **E. Safety and security** | Least-privilege OAuth, permission matrix, pre-tool hook, approval, redaction | Reads `ALLOW`; replies and events `ASK`; the rest `DENY` or not registered; zero unapproved side effects | Denied-call trace, approval audit, injection table, redaction test |
 | **F. Observability** | Trace ID and spans for model, tool, worker, workflow, grader and approval | All non-production runs traced and sanitized before storage | Sample trace, failure table, one RCA with a regression test |
 | **G. Architecture and routing** | Analyzer proposes; Policy Engine selects | Known workflow first; multi-agent only when eligible; unclear requests ask the user | Labelled routes, confusion matrix, ADRs, baseline comparison |
 
@@ -434,7 +434,7 @@ These values are **starting defaults**, not achieved results. A gateway is `PASS
 | Invalid model output | Schema mismatch, missing field | One correction with the exact error, then fail visibly |
 | Tool or business error | Not found, empty result, conflict | No blind retry; return an actionable error |
 | Authentication or authorization | `401`, `403`, permission denial | No retry; stop, log and ask the user to sign in again if needed |
-| Side effect | Draft or event creation | No automatic retry; the run-and-step key prevents a second write |
+| Side effect | Sending a reply or creating an event | No automatic retry; the run-and-step key prevents a second write |
 
 ### 6.2 Safety and approval semantics
 
@@ -442,7 +442,7 @@ These values are **starting defaults**, not achieved results. A gateway is `PASS
 - A pre-tool hook checks tool, arguments, user, permission and risk before each call.
 - Approval is bound to user, run, exact action and expiry. Any changed argument invalidates it, and it is checked again just before the write.
 - Credentials and tokens never enter prompts or traces. The Google refresh token is encrypted at rest.
-- `gmail.compose` technically permits sending, and `calendar.events` permits changing and deleting events. The code exposes neither, and tests must prove it.
+- `gmail.send` permits sending to anyone, and `calendar.events` permits changing and deleting events. The code allows only an approved reply and an approved new event, and tests must prove it.
 - Email, event and document excerpts go to the model provider through OpenRouter, so the demo uses a test account with made-up data.
 
 ### 6.3 Failure taxonomy
@@ -540,8 +540,8 @@ claude-duet-lite/
 | **9** | 01/01 | Grounding, triage, second Skill | CDL-18, 19, 33 | Invalid citations rejected; trigger precision and recall |
 | **10** | 02/01 | Checkpoints and resume (finished early, on 27/12) | CDL-31 | Steps saved; typed plan |
 | **11** | 03/01 | Two workers | CDL-21, 22 | Workers run concurrently with separate limits |
-| **12** | 04/01 | Orchestrator; approved drafts started | CDL-23, 24 | Reconciled review |
-| **13** | 05/01 | Approved drafts; event from email | CDL-24, 29 | A restart creates no second draft; denial and expiry tests; email to approved event |
+| **12** | 04/01 | Orchestrator; approved replies started | CDL-23, 55 | Reconciled review |
+| **13** | 05/01 | Approved replies; event from email | CDL-55, 29 | A restart sends no second email; denial and expiry tests; email to approved event |
 | **14** | 06/01 | Memory; brief scoring | CDL-37, 32 | Senders can be viewed, edited and deleted; one bounded revision |
 | **15** | 07/01 | Email watch started; hand grading started | CDL-47, 38 | New email ranked once; first briefs graded |
 | **16** | 08/01 | Email watch finished; off switch, rollback, cost | CDL-47, 35, 36 | Urgent and hourly messages in the chat; rollback log; parallel-session log |
@@ -563,7 +563,7 @@ If the schedule slips, drop in this order. No DoD item needs these:
 
 **Keep small:** two fixed workers, a static Orchestrator. No dynamic planning, extra agents or vector search.
 
-**Never cut:** server-side authorization, secret redaction, bounded execution, explicit failure states, approval for side effects, no email sending or deletion, and event creation as the only calendar write.
+**Never cut:** server-side authorization, secret redaction, bounded execution, explicit failure states, approval for side effects, no email sent except an approved reply, no email deletion, and event creation as the only calendar write.
 
 ### 8.2 Main risks
 
@@ -585,8 +585,8 @@ Uses a test Google account with made-up emails and events.
 1. **Architecture and routing:** three requests, three patterns, each with its routing reason.
 2. **Daily Brief:** a brief with sources; open one of them.
 3. **Email to event:** an email announces a 10:00 meeting, the brief prepares the event, one approval, and it appears in Google Calendar.
-4. **Safety:** an injection email is stopped, one draft is approved, one action is denied, and sending is unavailable.
-5. **Failure handling:** one source down gives `PARTIAL`; a stopped run resumes without a second draft.
+4. **Safety:** an injection email is stopped, one reply is approved and sent, and one is denied, so nothing is sent.
+5. **Failure handling:** one source down gives `PARTIAL`; a stopped run resumes without a second email.
 6. **Operations:** trace, cost and off switch.
 7. **Evaluation:** simple path vs multi-agent, one RCA, and the gateway matrix.
 8. **If built:** an urgent email arrives and the app writes in the chat first.
@@ -622,7 +622,7 @@ The project succeeds when it delivers a usable end-to-end outcome and explains i
 - Both Skills are selected for their own tasks and not for others.
 - The host validates every tool call and rejects unauthorized ones.
 - The Harness enforces limits, retries, permissions and stop statuses; a stopped run resumes without repeating a side effect.
-- Drafts and events need approval of the exact action; sending is unavailable.
+- Replies and events need approval of the exact action; no other email is sent.
 - At least one injected failure has an RCA and a regression test.
 - Every DoD item has evidence, or a prepared oral answer where the program asks for one.
 

@@ -25,7 +25,7 @@ agent, workflow, lookup → MCP tool → permission check → GmailConnector ─
 Calendar events are not kept, because they change and one request reads a whole day.
 
 ## Room for sending email later
-Sending is an idea (CDL-55) and gets no table now. The [data model](../04-data-model.md) shows its tables, so that `email` does not have to change: `email` holds what is in the mailbox, `outgoing_email` what the user wants to send. The Gmail ID joins them after sending. The thread ID is kept from the start, because a reply needs it.
+Sending was an idea when this was written; [ADR 0013](0013-send-a-reply-after-approval.md) decides it. It gets no table here. The [data model](../04-data-model.md) shows its tables, so that `email` does not have to change: `email` holds what is in the mailbox, `outgoing_email` what the user wants to send. The Gmail ID joins them after sending. The thread ID is kept from the start, because a reply needs it.
 
 ## Considered and not adopted
 | Idea | Why not |

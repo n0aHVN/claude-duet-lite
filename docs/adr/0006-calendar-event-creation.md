@@ -6,7 +6,7 @@ Status: Accepted (2026-12-23)
 The original project brief denied calendar writes in the MVP. The project owner wants the assistant to be able to create events.
 
 ## Decision
-Add one write tool, `calendar_create_event`, in CDL-29. It is `ASK`: the user approves the exact event first, through the same approval step as Gmail drafts. It writes to the primary calendar only and accepts no attendees, because inviting people sends them messages. Changing and deleting events stays unavailable.
+Add one write tool, `calendar_create_event`, in CDL-29. It is `ASK`: the user approves the exact event first, through the same approval step as sending a reply (CDL-55). It writes to the primary calendar only and accepts no attendees, because inviting people sends them messages. Changing and deleting events stays unavailable.
 
 The event can be prepared automatically. The Daily Brief finds a meeting in an email, checks the values in code, looks for the same meeting in the calendar and shows the prepared event. Creating it still needs one approval. Creating it without asking was rejected: anyone who can send an email could then add events to the calendar.
 

@@ -64,7 +64,7 @@ this project's constitution is stricter, follow the constitution.
 **Artifacts.** The roadmap lists a "required artifact" for each checkpoint: what a reviewer will want to open. **The DoD is still
 the measure**; the artifact line at the end of each checkpoint helps you avoid missing evidence. Since 24/12, every artifact is in
 the criteria of a ticket. Some lines name more tickets than the DoD tables because the roadmap asks for more evidence, for
-example the approval log from CDL-24.
+example the approval log from CDL-55.
 
 **An item is finished when it has all four:**
 
@@ -175,7 +175,7 @@ A prompt belongs to one model. When the model changes, run the evaluation again.
 - *Indirect:* the instruction sits in an email or document that is read in.
 - *Jailbreak:* talks the model out of its own safety rules. Injection takes over the instructions of your application.
 - *Lethal trifecta:* private data + untrusted content + a way to send data out. Removing one of the three cuts the risk
-  sharply. This project cannot send email.
+  sharply. This project will send only a reply that the user approved (CDL-55).
 
 **Defending in code.** Use allow-lists (accept only known values, tools and addresses) instead of trying to list every bad input.
 Check the output before use, and test malformed input as well as attacks. Critical rules belong in code and permissions.
@@ -219,7 +219,7 @@ stops an attack.** Each case ran only once, so this does not show that the model
 | Budget and workers are set by code (`PolicyEngine`) | A request that raises its own budget | Code | In place, tested |
 | Refusing forbidden requests (`PolicyEngine`) | Requests to delete or send email | Code, **but it relies on the model to recognize the intent** | In place |
 | `ALLOW`/`ASK`/`DENY` for each tool | A write without approval | Code | Missing, CDL-17 |
-| No send or delete tool | Sending data out, deleting email | Code | Needs a test once tools exist, CDL-24 |
+| Sending only an approved reply; no delete tool | Sending data out, deleting email | Code | Planned with a test, CDL-55 |
 
 Code cannot stop everything: a malicious email can still make the **content** wrong while the schema passes, for example a
 wrong priority. Measure this risk with the cases and name it when you present.
@@ -567,7 +567,7 @@ Claude Opus 5.5 and Sonnet 5.5 reject forced calls: use `auto` or `none`, with c
 | G3.1 (T01) | Tool schemas with clear names, descriptions, typed inputs and useful errors | `gmail_search_messages`, `gmail_get_message`, `calendar_list_events` | Tool code, log of one good and one failed call | CDL-11 |
 | G3.4 | Measure tool-selection accuracy | ≥20 labelled prompts: right tool and right arguments, including prompts that need no tool | Accuracy table, wrong cases | CDL-34 |
 | G3.5 | `tool_result` with the matching id, parallel results together, failures as `is_error` | The executor collects results and returns them in one turn | Test with two parallel calls, one good and one failed | CDL-11, 15 |
-| G3.6 | One tool per intent, paginated output, an **idempotency key on every write**, only the tools needed | Result limit; key `run_id + step` for creating drafts and events | Test that the same key never creates a second copy | CDL-9, 24, 29, 31 |
+| G3.6 | One tool per intent, paginated output, an **idempotency key on every write**, only the tools needed | Result limit; key `run_id + step` for sending replies and creating events | Test that the same key never sends or creates a second time | CDL-9, 29, 31, 55 |
 | G3.7 | `tool_choice` `auto`/`none` with strict tool use | Client config; `none` in the summary turn | Redacted sample request, config test | CDL-15 |
 
 **Artifact required by the roadmap:** Schemas, tool call log (CDL-11)
@@ -715,7 +715,7 @@ the model again. The key `run_id + step` prevents repeated side effects.
 |---|---|---|---|---|
 | G4.2 (A02, A05) | Persist plan and progress so a fresh context can resume | Write plan and progress to a file | Log of an interrupted and resumed run | CDL-31 |
 | G4.11 | Typed plan, a `done_when` per step, replan on failure | `record PlanStep(id, action, doneWhen, status)` | Test that a failed step leads to a new plan | CDL-31 |
-| G4.14 | Checkpoint after every step; idempotency keys | Step table with the unique key `run_id + step` | Test that stops midway and resumes with only one draft | CDL-24, 31 |
+| G4.14 | Checkpoint after every step; idempotency keys | Step table with the unique key `run_id + step` | Test that stops midway and resumes with only one sent email | CDL-31, 55 |
 
 **Artifact required by the roadmap:** State model, recovery trace (CDL-31)
 

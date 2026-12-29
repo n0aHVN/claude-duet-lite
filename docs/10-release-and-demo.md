@@ -29,8 +29,8 @@ Uses a test Google account with made-up emails and events.
 1. Architecture and routing: three requests, three patterns
 2. Daily brief with sources
 3. Email to event: an email announces a 10:00 meeting, the brief prepares the event, one approval, and it appears in Google Calendar
-4. Safety: an injection email, an approved draft, a denied action, no send
-5. Failure: one source down gives `PARTIAL`; a stopped run resumes without a second draft
+4. Safety: an injection email, an approved reply that is sent, a denied one that is not
+5. Failure: one source down gives `PARTIAL`; a stopped run resumes without a second email
 6. Trace, cost and off switch
 7. Results: simple path against multi-agent, and the gateway matrix
 8. If built: an urgent email arrives and the app writes in the chat first; ask it for details

@@ -26,7 +26,7 @@ Planning a day means checking Gmail and Calendar by hand, and assistants that su
 | Email triage | Workflow or Single Agent | P0 |
 | Source inspection | Direct tool | P0 |
 | Inbox and calendar review | Multi-agent | P0 |
-| Draft reply with approval | Single Agent + gate | P0 |
+| Send a reply after approval | Single Agent + gate | P0 |
 | Ask about project documents (RAG) | Single Agent + search tool | Idea |
 | Remember important senders | Harness memory | P0 |
 | Resume a stopped run | Harness | P0 |
@@ -41,7 +41,7 @@ Planning a day means checking Gmail and Calendar by hand, and assistants that su
 | Event from a new meeting email | Workflow, Skill, human approval | Idea |
 
 ## Non-goals
-Sending or deleting email, changing or deleting calendar events, inviting attendees, browser or shell automation, visual workflow editor, multi-tenant or enterprise OAuth, mobile, high availability, vector databases, distributed queues, observability dashboards.
+Sending email other than an approved reply, deleting email, changing or deleting calendar events, inviting attendees, browser or shell automation, visual workflow editor, multi-tenant or enterprise OAuth, mobile, high availability, vector databases, distributed queues, observability dashboards.
 
 ## Success criteria
 See MVP completion criteria in [brief section 10](project-brief.md). A control counts as passed only with a passing test and evidence.

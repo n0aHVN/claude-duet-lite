@@ -11,7 +11,7 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 - **For:** one person who organizes their day through Gmail and Google Calendar.
 - **Main result:** a daily brief that ranks emails, shows meetings and conflicts, and cites a source for every claim.
 - **Main idea:** the model suggests, the backend decides. Model output never grants a permission or raises a limit.
-- **Never:** send or delete email, change or delete events, or invite people. Creating an event needs the user's approval.
+- **Never:** delete email, change or delete events, or invite people. Sending a reply (planned, CDL-55) and creating an event (planned, CDL-29) need the user's approval.
 - **Context:** a training project, run locally only. The demo is on 15/01/2027.
 
 ## What works today
