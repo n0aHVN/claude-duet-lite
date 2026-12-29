@@ -16,6 +16,7 @@
 3. Say whether a read brought something new.
 4. Find the words that the model copied from an opened email.
 5. Write the rows for `Evidence`.
+6. Show a worker everything it has read.
 
 ## 3. Key Methods
 
@@ -25,7 +26,8 @@
 | `emailId()` | The ID of an email by its label, or empty |
 | `isOpened()` | Whether an answer with this email needs a quote |
 | `find()` | Where the copied words are in the opened email, or empty |
-| `evidence()` | The rows to save for them |
+| `evidence()` | The rows to save for them, or one row at a chosen position |
+| `view()` | All items with the beginning of each opened email |
 
 ### Example
 
@@ -41,7 +43,7 @@ find("S2", "account name is lan_92") → start 5, length 22, after S2 was opened
 ## 4. Dependencies
 
 - Uses: `FoundEntries`, `KnownItem`, `Passages`.
-- Called by: `AgentLoop`.
+- Called by: `AgentLoop`, `Worker`, `FindingCheck`.
 - Collaborates with: `Evidence`.
 
 ## 5. Position in Workflow
@@ -52,7 +54,7 @@ find("S2", "account name is lan_92") → start 5, length 22, after S2 was opened
 
 ## 6. Important Notes
 
-- Business rules: only an item of this list can be a source.
+- Business rules: only an item of this list can be a source. Each worker has its own list, so it cannot cite what the other one read.
 - Design patterns: registry.
 - Things to be careful about: an email counts as new again when it is opened for the first time, because only then its text is known.
 

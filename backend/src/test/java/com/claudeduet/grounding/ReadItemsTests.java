@@ -72,6 +72,32 @@ class ReadItemsTests {
 	}
 
 	@Test
+	void aWorkerSeesTheBeginningOfAnOpenedEmail() {
+		items.add(content(opened("a", "x".repeat(30) + "END", false), email("b")), true);
+		items.add(content(email("a"), EVENT), false);
+
+		JsonNode view = items.view(30);
+
+		assertThat(view.valueStream().map(item -> item.path("label").asString())).containsExactly("S1", "S2", "S3");
+		assertThat(view.get(0).path("excerpt").asString()).as("a later list must not hide the text").isEqualTo("x".repeat(30));
+		assertThat(view.get(0).path("truncated").asBoolean()).isTrue();
+		assertThat(view.get(0).path("opened").asBoolean()).isTrue();
+		assertThat(view.get(2).has("opened")).isFalse();
+		assertThat(view.toString()).doesNotContain("gmail:", "calendar:", "\"id\"");
+	}
+
+	@Test
+	void givesOneSourceAtAChosenPlace() {
+		UUID run = UUID.randomUUID();
+		items.add(content(email("a"), EVENT), false);
+
+		Evidence event = items.evidence(run, 7, "S2");
+
+		assertThat(event.getSourceId()).isEqualTo("calendar:e1");
+		assertThat(event.getKey().position()).isEqualTo(7);
+	}
+
+	@Test
 	void onlyAnEmailHasAnIdToOpen() {
 		items.add(content(email("a"), EVENT), false);
 

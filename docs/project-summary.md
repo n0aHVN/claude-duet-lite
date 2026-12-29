@@ -135,7 +135,9 @@ Two kinds of skills exist. `.claude/skills/` helps agents that develop this proj
 | `mcp` | Offer the reads as tools; check and record every call | Built |
 | `harness` | Simple lookups, the agent loop with its limits and plan, saved steps for continuing | Built |
 | `workflows` | The daily brief and the urgent emails, in five fixed stages | Built |
-| `agent`, `orchestrator` | Workers and their coordinator | Empty |
+| `conversation` | Receive messages, keep conversations, continue interrupted runs | Built |
+| `agent` | Workers of a review; the Email Worker is built, no request reaches it yet | Partly built |
+| `orchestrator` | Coordinator of the workers | Empty |
 | `grounding` | Check that claims have sources | Built |
 | `common` | Shared types and error codes | Empty |
 

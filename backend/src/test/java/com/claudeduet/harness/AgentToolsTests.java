@@ -9,6 +9,7 @@ import com.claudeduet.mcp.McpToolClient;
 import com.claudeduet.mcp.ToolDefinitions;
 import com.claudeduet.mcp.ToolDefinitions.Definition;
 import com.claudeduet.mcp.ToolPolicy;
+import com.claudeduet.mcp.ToolPolicy.Caller;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -50,6 +51,19 @@ class AgentToolsTests {
 				io.modelcontextprotocol.spec.McpSchema.Tool.builder("gmail_send", Map.of("type", "object")).build()));
 
 		assertThat(new AgentTools(server, policy).list()).isEmpty();
+	}
+
+	@Test
+	void aWorkerSeesOnlyItsOwnTools() {
+		list();
+		AgentTools tools = new AgentTools(server, policy);
+
+		assertThat(tools.list(Caller.EMAIL_WORKER)).extracting(Tool::name)
+			.containsExactly("gmail_search_messages", "gmail_get_message");
+		assertThat(tools.list(Caller.CALENDAR_WORKER)).extracting(Tool::name).containsExactly("calendar_list_events");
+		assertThat(tools.list(Caller.EMAIL_WORKER).getFirst().parameters().at("/properties/from/description").asString())
+			.contains("period of your task")
+			.doesNotContain("one year ago");
 	}
 
 	@Test

@@ -366,7 +366,7 @@
       "items": [
         "Also used by several packages: persistence, llm and observability.",
         "Not drawn: common (clock, waiting times) and evaluation (measurements, not part of a request).",
-        "agent and orchestrator are empty until CDL-21 to CDL-23."
+        "agent holds the Email Worker (CDL-21). No request reaches it before orchestrator is built (CDL-23)."
       ]
     },
     {

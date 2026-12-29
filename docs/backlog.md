@@ -213,12 +213,12 @@ Depends on: CDL-12, CDL-14. Uses made-up emails and events, so it does not wait 
 
 ### CDL-21 Email Worker
 Depends on: CDL-15, CDL-18.
-- [ ] Isolated context and Gmail-only tools
-- [ ] Parent validates evidence in the output
-- [ ] Invented source IDs and instructions inside worker output are rejected (G4.6, G5.6)
-- [ ] Each delegation brief states goal, scope, input, tools, output, budget and stop rule (G5.2)
-- [ ] ADR 0012 records the topology, the token multiplier predicted before measuring, and MCP versus A2A (G5.5, G5.6)
-- [ ] Tokens used with and without the worker are compared (G4.6)
+- [x] Isolated context and Gmail-only tools
+- [x] Parent validates evidence in the output
+- [x] Invented source IDs and instructions inside worker output are rejected (G4.6, G5.6)
+- [x] Each delegation brief states goal, scope, input, tools, output, budget and stop rule (G5.2)
+- [x] ADR 0012 records the topology, the token multiplier predicted before measuring, and MCP versus A2A (G5.5, G5.6)
+- [x] Tokens used with and without the worker are compared (G4.6)
 
 ### CDL-22 Calendar Worker
 Depends on: CDL-21.

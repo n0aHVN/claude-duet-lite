@@ -20,7 +20,7 @@
 
 | Method | What it does |
 |---|---|
-| `call()` | Validate, authorize, call, audit; returns a `ToolResult` |
+| `call()` | Validate, authorize, call, audit; returns a `ToolResult`. A worker is named as `Caller`; without one it is the app |
 | `openSource()` | Reads one email again after its run has ended, because the user opens a source; the same checks and records |
 | `refuse()` | Records a call that the agent refused itself, such as a third repetition; nothing is run |
 | `authorize()` | Throws `PERMISSION_DENIED` when the call is not allowed |
@@ -35,6 +35,7 @@ tools.call(runId, "gmail_search_messages", Map.of("max_results", 3))
 |---|---|---|
 | All checks pass | `ToolResult[OK]` with the emails | `ALLOW`, `OK` |
 | Gmail access was not granted | `PERMISSION_DENIED` | `DENY`, `ERROR` |
+| The Email Worker asks for `calendar_list_events` | `PERMISSION_DENIED` | `DENY`, `ERROR` |
 | Tool `gmail_send` | `INVALID_TOOL` | `DENY`, name `unknown_tool` |
 | A tool with the permission `ASK` | `APPROVAL_REQUIRED`, nothing is run | `ASK`, `ERROR` |
 | Google does not answer | `CONNECTOR_UNAVAILABLE` | `ALLOW`, `ERROR` |
@@ -42,7 +43,7 @@ tools.call(runId, "gmail_search_messages", Map.of("max_results", 3))
 ## 4. Dependencies
 
 - Uses: `ToolPolicy`, `ToolDefinitions`, `McpToolClient`, `AuditTrail`, `RunRepository`, `GoogleConnectionService`.
-- Called by: `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `SourceController`.
+- Called by: `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `Worker`, `SourceController`.
 - Collaborates with: `McpServerConfig`, behind the client.
 
 ## 5. Position in Workflow
@@ -53,7 +54,7 @@ tools.call(runId, "gmail_search_messages", Map.of("max_results", 3))
 
 ## 6. Important Notes
 
-- Business rules: the user is taken from the run, never from the arguments. A refused call never reaches Google. A failure is returned, not thrown, so the model can react.
+- Business rules: the user is taken from the run, never from the arguments, and the caller is set by code, never by a model. A refused call never reaches Google. A failure is returned, not thrown, so the model can react.
 - Design patterns: facade, gatekeeper.
 - Things to be careful about: after the check, a read goes through `SavedReads`, so a continued run sees the same items as before. Never retry here: `GoogleCalls` already did. In the audit, `DENY` means refused before the call; `ALLOW` with an error code means the call was made and failed.
 

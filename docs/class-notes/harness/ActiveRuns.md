@@ -22,7 +22,7 @@
 | `start()` | Gives the `StepLog`, or empty when somebody is handling the run |
 | `end()` | The run is not handled any more |
 | `isActive()` | Whether this process is handling the run |
-| `read()` | Does a read with the `StepLog` of the run |
+| `read()` | Does a read with the `StepLog` of the run, in the scope of the worker that asks |
 
 ### Example
 

@@ -25,15 +25,18 @@ public class AuditTrail {
 
 	static final String STAGE = "STAGE";
 
+	static final String WORKER = "WORKER";
+
 	/**
 	 * @param known names of the arguments that the tool has
 	 * @param open those whose value may be kept
 	 * @param decision {@code ALLOW} when the call was made, {@code ASK} when it waits for approval, otherwise {@code DENY}
 	 * @param errorCode null when the call succeeded
 	 * @param step number of the step of an agent that asked for it, otherwise null
+	 * @param worker name of the worker that asked for it, otherwise null
 	 */
 	public record ToolCall(String tool, Map<String, Object> arguments, Set<String> known, Set<String> open,
-			Decision decision, String outcome, String errorCode, Duration duration, Integer step) {
+			Decision decision, String outcome, String errorCode, Duration duration, Integer step, String worker) {
 	}
 
 	private final SpanRepository spans;
@@ -76,6 +79,12 @@ public class AuditTrail {
 		spans.save(new Span(runId, STAGE, name, counts, null, outcome, errorCode, duration.toMillis()));
 	}
 
+	/** How a worker of a review ended. {@code details} holds its task and what it did as numbers and fixed words. */
+	public void worker(UUID runId, String name, String status, String reason, Map<String, Object> details,
+			Duration duration) {
+		spans.save(new Span(runId, WORKER, name, details, null, status, reason, duration.toMillis()));
+	}
+
 	/** Which arguments were used, with the value of harmless ones and the length of the others. */
 	private static Map<String, Object> sanitize(ToolCall call) {
 		Map<String, Object> kept = new LinkedHashMap<>();
@@ -95,6 +104,9 @@ public class AuditTrail {
 		}
 		if (call.step() != null) {
 			kept.put("step", call.step());
+		}
+		if (call.worker() != null) {
+			kept.put("worker", call.worker());
 		}
 		return kept;
 	}

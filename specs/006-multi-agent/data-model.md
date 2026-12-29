@@ -5,7 +5,7 @@ No migration. The types below are Java records; saved are only rows in tables th
 ## WorkerBrief
 | Field | Rule |
 |---|---|
-| `worker` | `EMAIL` or `CALENDAR` |
+| `worker` | `EMAIL_WORKER` or `CALENDAR_WORKER`, a `Caller` of the tool policy |
 | `goal` | Fixed text of code, with the topic marked as data |
 | `scope` | Topic (1 to 60 characters, or none), period `from`–`to`, language; what is out of scope |
 | `input` | The first reads: tool and arguments |
@@ -40,6 +40,7 @@ A checked finding gets the label `E1`, `E2` … or `C1`, `C2` … and keeps the 
 | `findings` | Checked ones only, at most 10 |
 | `gaps` | Written by code: days with more items, days not read, limit of opened emails, more than 10 findings |
 | `counts` | Read, opened, accepted, refused by reason, steps, tokens, cost |
+| `items` | What the worker read, so that code can write the sources |
 
 A worker without findings that read something is `COMPLETED`: nothing was found.
 
@@ -49,7 +50,7 @@ A worker without findings that read something is `COMPLETED`: nothing was found.
 ## Rows in `span`
 | `type` | `name` | `outcome` | Numbers and fixed words in `sanitized_args` |
 |---|---|---|---|
-| `WORKER` | `email`, `calendar` | `COMPLETED`, `LIMIT_REACHED`, `FAILED`; the reason in `error_code` | `from`, `to`, `has_topic`, `tools`, the four limits, `started_ms` after the start of the review, `read`, `opened`, `findings`, `refused`, `steps`, `tokens`, `cost_usd` |
+| `WORKER` | `email`, `calendar` | `COMPLETED`, `LIMIT_REACHED`, `FAILED`; the reason in `error_code` | `from`, `to`, `has_topic`, `tools`, the four limits, `started_ms` after the start of the run, `read`, `opened`, `findings`, `refused`, `steps`, `tokens`, `cost_usd` |
 | `REVIEW` | `disagreement` | `LEFT_TO_USER` | `about`, `email_source`, `event_source` (positions in `evidence`) |
 
 The topic is a word of the user and is not recorded, as search words today. When a review was continued, the newest row of a worker counts.

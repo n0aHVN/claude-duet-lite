@@ -8,11 +8,14 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
@@ -21,6 +24,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -97,6 +101,12 @@ public final class FakeGoogle {
 	/** Gmail messages by ID, in the order of a search result. A null value is a message that is gone. */
 	public final Map<String, Map<String, Object>> messages = Collections.synchronizedMap(new LinkedHashMap<>());
 
+	/** Whether a search looks at the time and the words. Only for messages added with a time. */
+	public volatile boolean searches;
+
+	/** Time and searchable text of the messages that were added with a time. */
+	private final Map<String, Map.Entry<Instant, String>> searchable = new ConcurrentHashMap<>();
+
 	/** Changes with every reset, so that a request of an earlier test cannot use up answers of a later one. */
 	private final AtomicInteger resets = new AtomicInteger();
 
@@ -149,6 +159,8 @@ public final class FakeGoogle {
 		readFailures.clear();
 		reads.clear();
 		messages.clear();
+		searchable.clear();
+		searches = false;
 		events.clear();
 		eventPageSize = Integer.MAX_VALUE;
 		duringRead = () -> {
@@ -255,6 +267,43 @@ public final class FakeGoogle {
 				"Preview of " + id, "payload", payload));
 	}
 
+	/** A received plain text message. Switches to searches that look at time and words. */
+	public void addMessage(String id, String from, String subject, Instant received, String text) {
+		addMessage(id, from, subject, List.of("INBOX"), part("text/plain", text));
+		Map<String, Object> message = new LinkedHashMap<>(messages.get(id));
+		message.put("internalDate", String.valueOf(received.toEpochMilli()));
+		messages.put(id, message);
+		searchable.put(id, Map.entry(received, (from + " " + subject + " " + text).toLowerCase(Locale.ROOT)));
+		searches = true;
+	}
+
+	/** Newest first, as Gmail does. */
+	private List<String> matching(String query) {
+		if (!searches) {
+			return List.copyOf(messages.keySet());
+		}
+		List<String> words = Pattern.compile("(?<!from:)\"([^\"]+)\"").matcher(query).results()
+			.map(word -> word.group(1).toLowerCase(Locale.ROOT))
+			.toList();
+		long after = seconds(query, "after:", 0);
+		long before = seconds(query, "before:", Long.MAX_VALUE);
+		return searchable.entrySet()
+			.stream()
+			.filter(entry -> entry.getValue().getKey().getEpochSecond() >= after && entry.getValue().getKey().getEpochSecond() < before)
+			.filter(entry -> words.stream().allMatch(entry.getValue().getValue()::contains))
+			.sorted(Comparator.comparing(entry -> entry.getValue().getKey(), Comparator.reverseOrder()))
+			.map(Map.Entry::getKey)
+			.toList();
+	}
+
+	private static long seconds(String query, String name, long missing) {
+		return Arrays.stream(query.split(" "))
+			.filter(part -> part.startsWith(name))
+			.map(part -> Long.parseLong(part.substring(name.length())))
+			.findFirst()
+			.orElse(missing);
+	}
+
 	public static Map<String, Object> part(String type, String text) {
 		return Map.of("mimeType", type, "filename", "", "body",
 				Map.of("data", Base64.getUrlEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8))));
@@ -286,7 +335,10 @@ public final class FakeGoogle {
 		return true;
 	}
 
-	/** Does not search: it returns every message, also from Spam and Trash, up to the requested number. It knows only is:unread. */
+	/**
+	 * Unless {@link #searches} is set it returns every message, also from Spam and Trash, up to the requested number. It
+	 * always knows is:unread.
+	 */
 	private void gmail(HttpExchange exchange) throws IOException {
 		if (!accepted(exchange)) {
 			return;
@@ -301,7 +353,7 @@ public final class FakeGoogle {
 		MultiValueMap<String, String> query = UriComponentsBuilder.fromUri(uri).build().getQueryParams();
 		int most = Integer.parseInt(query.getFirst("maxResults"));
 		boolean unreadOnly = decode(query.getFirst("q")).contains("is:unread");
-		List<String> ids = List.copyOf(messages.keySet())
+		List<String> ids = matching(decode(query.getFirst("q")))
 			.stream()
 			.filter(found -> !unreadOnly || String.valueOf(messages.get(found)).contains("UNREAD"))
 			.toList();

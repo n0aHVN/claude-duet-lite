@@ -13,13 +13,15 @@
 
 1. Name each tool with the reason why it is needed.
 2. State its permission and its risk.
+3. Say which tools a worker of a review may use.
 
 ## 3. Key Methods
 
 | Method | What it does |
 |---|---|
-| `find()` | The rule of a tool; empty means forbidden |
-| `allowed()` | Names of the tools that run without approval |
+| `find()` | The rule of a tool, also for one caller; empty means forbidden |
+| `allowed()` | Names of the tools that run without approval, also for one caller |
+| `Caller` | Who asks: `APP`, `EMAIL_WORKER` or `CALENDAR_WORKER`, each with its tools |
 | `Rule` | Tool, permission (`ALLOW`, `ASK`), reason and risk |
 
 ### Example
@@ -27,12 +29,13 @@
 ```text
 find("gmail_get_message") → Rule[gmail_get_message, ALLOW, "read the text that a preview cuts off", HIGH]
 find("gmail_send")        → empty: forbidden, and the model never sees such a tool
+find(EMAIL_WORKER, "calendar_list_events") → empty: this tool belongs to the other worker
 ```
 
 ## 4. Dependencies
 
 - Uses: nothing.
-- Called by: `ToolExecutor`, `AgentTools`.
+- Called by: `ToolExecutor`, `AgentTools`, `Worker`.
 - Collaborates with: `ToolDefinitions`, which describes the same tools.
 
 ## 5. Position in Workflow

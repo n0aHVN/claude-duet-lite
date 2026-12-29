@@ -199,11 +199,23 @@ A failed call never moves to another model ([ADR 0009](adr/0009-model-per-task.m
 ## Worker contracts
 | Worker | Tools | Returns |
 |---|---|---|
-| Email | `gmail_search_messages`, `gmail_get_message` | findings, source IDs, excerpts, uncertainty |
-| Calendar | `calendar_list_events` | events, source IDs, missing fields |
-| Orchestrator | none that write | reconciled report, conflicts, status |
+| Email (in `agent`, CDL-21) | `gmail_search_messages`, `gmail_get_message` | checked findings with sources and quotes, what was not read, status |
+| Calendar (planned, CDL-22) | `calendar_list_events` | the same |
+| Orchestrator (planned, CDL-23) | none | one report, both sides of a disagreement, status |
 
-Each worker has its own timeout and step limit. Its output is untrusted: the parent checks every source ID.
+A worker gets a brief with seven parts: goal, scope, input, tools, output, budget and stop rule. It never sees the message of the user or
+the conversation. Code makes the first reads, the model may ask for more, then it writes at most 10 findings.
+
+| Limit of the Email Worker | Value |
+|---|---|
+| Steps, tokens, cost | 6, 60,000, 0.012 US dollars; they also count in the run |
+| Time | 60 s; no new step after 45 s |
+| Emails listed | 10 of each date without a topic, 20 with a topic |
+| Emails opened | 10, of each the first 3,000 characters are shown |
+
+Its output is untrusted: `FindingCheck` drops a finding with a source that the worker did not read, or with an opened email and no words that
+are really in it. Requests do not reach the workers before CDL-23. Details: [worker contract](../specs/006-multi-agent/contracts/worker.md),
+[ADR 0012](adr/0012-two-workers.md).
 
 ## Deployment
 Local only. Today Docker Compose runs PostgreSQL; backend and frontend run on the host (app containers: CDL-27).

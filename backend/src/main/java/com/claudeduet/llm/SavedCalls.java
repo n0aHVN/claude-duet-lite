@@ -39,4 +39,13 @@ public interface SavedCalls {
 	/** Answers that no longer fit, because a read found something else this time. They were paid, so they still count. */
 	List<Reply> takeDiscarded();
 
+	/** The steps of one worker of the run, counted on their own. */
+	default SavedCalls scope(String name) {
+		return this;
+	}
+
+	/** Nothing more is saved here, because nobody waits for the worker any more. */
+	default void close() {
+	}
+
 }

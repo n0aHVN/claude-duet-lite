@@ -12,6 +12,7 @@ import com.claudeduet.llm.ModelClient.Tool;
 import com.claudeduet.mcp.McpToolClient;
 import com.claudeduet.mcp.ToolDefinitions;
 import com.claudeduet.mcp.ToolPolicy;
+import com.claudeduet.mcp.ToolPolicy.Caller;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -28,10 +29,10 @@ import tools.jackson.databind.node.ObjectNode;
 public class AgentTools {
 
 	/** The model names an email by the label that it got. */
-	static final String MESSAGE_ID = "message_id";
+	public static final String MESSAGE_ID = "message_id";
 
 	/** The agent has to choose the period, because without one a search silently covers only the last days. */
-	static final String FROM = "from";
+	public static final String FROM = "from";
 
 	/** Limits that not every provider accepts in strict mode. The descriptions name them, and the tool checks them. */
 	private static final Set<String> NOT_STRICT = Set.of("default", "format", "pattern", "minLength", "maxLength",
@@ -48,15 +49,20 @@ public class AgentTools {
 
 	/** @throws ConnectorException when the MCP server does not answer */
 	public List<Tool> list() {
+		return list(Caller.APP);
+	}
+
+	/** Only the tools that this caller may use. */
+	public List<Tool> list(Caller caller) {
 		return server.tools()
 			.stream()
-			.filter(tool -> policy.find(tool.name()).isPresent())
+			.filter(tool -> policy.find(caller, tool.name()).isPresent())
 			.map(tool -> new Tool(tool.name(), tool.description() + " Use null for an argument that you do not need.",
-					strict(tool.name(), JsonMapper.shared().valueToTree(tool.inputSchema()))))
+					strict(tool.name(), caller, JsonMapper.shared().valueToTree(tool.inputSchema()))))
 			.toList();
 	}
 
-	private static JsonNode strict(String tool, JsonNode schema) {
+	private static JsonNode strict(String tool, Caller caller, JsonNode schema) {
 		List<String> required = schema.path("required").valueStream().map(JsonNode::asString).toList();
 		ObjectNode result = JsonMapper.shared().createObjectNode();
 		result.put("type", "object");
@@ -72,7 +78,8 @@ public class AgentTools {
 			}
 			if (property.getKey().equals(FROM) && tool.equals(ToolDefinitions.GMAIL_SEARCH)) {
 				argument.put("description", "Earliest time, ISO 8601 with an offset, such as 2026-12-24T08:00:00+07:00."
-						+ " When the request names no period, take the time one year ago.");
+						+ ((caller == Caller.APP) ? " When the request names no period, take the time one year ago."
+								: " Stay inside the period of your task."));
 			}
 			if (!required.contains(property.getKey()) && !property.getKey().equals(FROM)) {
 				String type = argument.path("type").asString();
@@ -90,7 +97,7 @@ public class AgentTools {
 	 * The arguments that the model wrote, without those that are null.
 	 * @throws ConnectorException when they are not a JSON object
 	 */
-	static Map<String, Object> arguments(String json) {
+	public static Map<String, Object> arguments(String json) {
 		Map<String, Object> given;
 		try {
 			given = JsonMapper.shared().readValue(json.isBlank() ? "{}" : json, new TypeReference<LinkedHashMap<String, Object>>() {

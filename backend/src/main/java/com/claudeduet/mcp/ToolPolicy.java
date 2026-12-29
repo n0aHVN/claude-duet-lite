@@ -2,6 +2,7 @@ package com.claudeduet.mcp;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,34 @@ public class ToolPolicy {
 
 	}
 
+	/** Who asks for a tool. A worker may use only the tools of its own source. */
+	public enum Caller {
+
+		/** Everything that is not a worker: lookups, workflows and the single agent. */
+		APP("", null),
+		EMAIL_WORKER("email", Set.of(ToolDefinitions.GMAIL_SEARCH, ToolDefinitions.GMAIL_GET)),
+		CALENDAR_WORKER("calendar", Set.of(ToolDefinitions.CALENDAR_LIST));
+
+		private final String scope;
+
+		private final Set<String> tools;
+
+		Caller(String scope, Set<String> tools) {
+			this.scope = scope;
+			this.tools = tools;
+		}
+
+		/** Keeps the saved steps of the workers of one run apart. Empty for the app. */
+		public String scope() {
+			return scope;
+		}
+
+		boolean may(String tool) {
+			return tools == null || tools.contains(tool);
+		}
+
+	}
+
 	public record Rule(String tool, Permission permission, String reason, Risk risk) {
 	}
 
@@ -42,9 +71,21 @@ public class ToolPolicy {
 		return rules.stream().filter(rule -> rule.tool().equals(tool)).findFirst();
 	}
 
+	/** Also empty when the tool belongs to another caller. */
+	public Optional<Rule> find(Caller caller, String tool) {
+		return find(tool).filter(rule -> caller.may(tool));
+	}
+
 	/** Tools that run without asking the user. */
 	public List<String> allowed() {
-		return rules.stream().filter(rule -> rule.permission() == Permission.ALLOW).map(Rule::tool).toList();
+		return allowed(Caller.APP);
+	}
+
+	public List<String> allowed(Caller caller) {
+		return rules.stream()
+			.filter(rule -> rule.permission() == Permission.ALLOW && caller.may(rule.tool()))
+			.map(Rule::tool)
+			.toList();
 	}
 
 }

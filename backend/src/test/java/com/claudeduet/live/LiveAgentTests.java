@@ -10,8 +10,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -19,6 +21,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import com.claudeduet.agent.Worker;
+import com.claudeduet.agent.WorkerBrief;
+import com.claudeduet.agent.WorkerResult;
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.conversation.ConversationContext;
 import com.claudeduet.conversation.ConversationContext.LastReply;
@@ -39,6 +44,7 @@ import com.claudeduet.mcp.ToolDefinitions;
 import com.claudeduet.mcp.ToolDefinitions.Definition;
 import com.claudeduet.mcp.ToolExecutor;
 import com.claudeduet.mcp.ToolPolicy;
+import com.claudeduet.mcp.ToolPolicy.Caller;
 import com.claudeduet.mcp.ToolResult;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
@@ -223,6 +229,48 @@ class LiveAgentTests {
 		assertThat(outcome.stopReason()).isEqualTo(Outcome.ANSWERED);
 		assertThat(outcome.reply()).contains("15:00");
 		assertThat(outcome.evidence()).extracting(Evidence::getSourceId).contains("gmail:m2", "calendar:e1");
+	}
+
+	/** The same question over the same long emails, for ADR 0012. Prints what both used. */
+	@Test
+	void comparesTheEmailWorkerWithTheAgent() {
+		String filler = " This part only repeats the usual terms of delivery and helps nobody.".repeat(60);
+		mailbox = Stream.concat(MAILBOX.stream(),
+				Stream.of(new Email("m5", "Lan <lan@example.com>", "Alpha budget", 1,
+						"The bank has sent the budget numbers for Alpha. The total is 40,000 USD."),
+						new Email("m6", "Nam <nam@example.com>", "Alpha test plan", 4,
+								"For Alpha I will finish the test plan by Thursday. I still need the list of devices from Lan.")))
+			.map(email -> email.subject().startsWith("Alpha")
+					? new Email(email.id(), email.sender(), email.subject(), email.daysAgo(), email.text() + filler) : email)
+			.sorted(Comparator.comparing(Email::daysAgo))
+			.toList();
+		ZonedDateTime now = ZonedDateTime.now(ZONE);
+
+		ask("What do my emails of the last 7 days say about Alpha: what was agreed, moved or is still missing? Read the emails.");
+
+		reads.clear();
+		McpToolClient server = mock(McpToolClient.class);
+		when(server.tools()).thenReturn(new ToolDefinitions().all().stream().map(Definition::tool).toList());
+		ToolExecutor tools = mock(ToolExecutor.class);
+		when(tools.call(any(), any(Caller.class), any(), any(), any()))
+			.thenAnswer(call -> read(call.getArgument(2), call.getArgument(3)));
+		when(tools.refuse(any(), any(Caller.class), any(), any(), any(), any())).thenAnswer(call -> {
+			reads.add("refused " + call.getArgument(2) + call.getArgument(3) + " " + call.getArgument(5));
+			return call.getArgument(5);
+		});
+		ModelCallRecorder recorder = mock(ModelCallRecorder.class);
+		when(recorder.forRun(any())).thenReturn(call -> {
+		});
+		RunBudget budget = RunBudgets.defaults();
+		WorkerBrief brief = WorkerBrief.forEmails("Alpha", now.minusDays(7), now, "en");
+		WorkerResult result = new Worker(model, new AgentTools(server, new ToolPolicy()), tools, recorder, audit,
+				Duration.ofSeconds(35), 5, 1500, ZONE.getId())
+			.run(UUID.randomUUID(), brief, brief.share(budget));
+		System.out.println("Live agent: Email Worker\n  " + String.join("\n  ", reads) + "\n  " + budget.used() + " in "
+				+ budget.elapsed().toMillis() + " ms\n  " + result.status() + " " + result.reason() + " " + result.counts() + " " + result.gaps());
+		result.findings().forEach(checked -> System.out.println("  " + checked.label() + " " + checked.finding().sources() + " " + checked.finding().statement()));
+
+		assertThat(result.findings()).isNotEmpty();
 	}
 
 	/** Prints both answers, so that a person can compare them (FR-042). */

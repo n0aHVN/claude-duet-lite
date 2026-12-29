@@ -21,6 +21,8 @@
 | `next()` | The saved answer, or empty |
 | `save()` | Saves a new answer |
 | `takeDiscarded()` | Paid answers that no longer fit |
+| `scope()` | The steps of one worker, counted on their own |
+| `close()` | Nothing more is saved, because nobody waits for that worker |
 
 ### Example
 

@@ -16,6 +16,64 @@ Project principles and controls (always apply):
   tickets, then update `docs/backlog.md` or the spec first and Jira second, in the same session.
 - Keep Jira status current as tasks start and finish.
 
+## Code map
+Path of a chat message:
+
+```text
+Chat.tsx -> app/actions.ts -> lib/api.ts -> RunController -> ConversationService -> RunService
+  -> RequestAnalyzer (the model describes) -> PolicyEngine (code selects the path)
+  -> DirectLookup | AgentLoop | BriefWorkflow | ContextAnswer
+  -> ToolExecutor -> McpToolClient -> McpServerConfig -> GmailConnector | CalendarConnector
+  -> CompletionCheck -> reply with its sources
+```
+
+### Backend: `backend/src/main/java/com/claudeduet/`
+
+| Package | What it does | Open first |
+|---|---|---|
+| `api` | REST endpoints, no business rules | `RunController` (send, resume), `ConversationController`, `SourceController`, `ConnectionController` |
+| `conversation` | Receives a message, keeps the chat and the emails and events it named, continues interrupted runs | `ConversationService`, `ConversationContext`, `ResumeService` |
+| `routing` | Describes a request, selects its path, starts and ends the run | `RunService`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry` |
+| `harness` | Paths of one read (`DirectLookup`) and of several reads (`AgentLoop`), with plan, compaction, repeat check and saved steps | `AgentLoop`, `DirectLookup`, `Planner`, `History`, `StepLog` |
+| `workflows` | Daily brief and urgent emails, in five fixed stages | `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
+| `agent` | Workers of a multi-agent review: brief, reads, checked findings (being built, CDL-21 and CDL-22) | `Worker`, `WorkerBrief`, `FindingCheck` |
+| `orchestrator` | Runs the workers and combines their results (empty until CDL-23) | |
+| `skills` | Finds, chooses and loads the app's own Skills | `SkillService`, `SkillSelector`, `SkillLibrary` |
+| `grounding` | Labels what was read, finds quotes, decides whether an answer has evidence | `CompletionCheck`, `ReadItems`, `Passages`, `ContextAnswer` |
+| `mcp` | The tools, and the only checked way to call them | `ToolExecutor`, `ToolPolicy`, `ToolDefinitions`, `McpServerConfig` |
+| `connectors` | Reads Gmail and Calendar: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `calendar/CalendarConnector` |
+| `llm` | Model calls, model for each prompt, output checks, budget of a run | `OpenRouterClient`, `CheckedCall`, `RunBudget`, `PromptTemplate` |
+| `security` | Google sign-in, sessions, token encryption | `SecurityConfig`, `GoogleConnectionService`, `TokenCipher` |
+| `persistence` | JPA entities and repositories | `Run`, `Span`, `Evidence`, `KeptEmail`, `RunStep` |
+| `observability` | Records tool calls and model calls without content | `AuditTrail`, `ModelCallRecorder` |
+| `evaluation` | Command-line programs that measure the model | `Evaluation`, `AttackEvaluation`, `SkillTriggers` |
+| `common` | Retry delay and the user's clock | `Backoff`, `UserClock` |
+
+Under `backend/src/main/resources/`: `application.properties` (settings, limits, default models),
+`prompts/NAME/VERSION/` (system.md, user.md, schema.json), `skills/` (the app's own Skills),
+`db/migration/` (Flyway).
+
+Tests mirror the packages in `backend/src/test/java/com/claudeduet/`. `support/` has the fakes
+(`FakeGoogle`, `FakeModel`) and `IntegrationTest`; `live/` has manual tests with the real model.
+
+### Frontend: `frontend/`
+
+| Place | What it does |
+|---|---|
+| `app/` | Pages: `page.tsx` (home, connection), `chat/page.tsx`; server actions in `actions.ts` |
+| `components/` | `Chat.tsx`, `Sources.tsx` (sources below a reply), `ConnectionCard.tsx`, `BackendStatus.tsx` |
+| `lib/api.ts` | The only calls to the backend, on the server side |
+| `lib/conversation.ts`, `lib/source.ts` | Rules and texts of the page, with tests next to them |
+
+### Other folders
+- `specs/`: one folder per feature (spec, plan, tasks, contracts).
+- `evaluation/`: made-up cases, model answers and reports.
+- `docs/class-notes/`: one note per backend class; `docs/diagrams/`: architecture, classes, sequences.
+- `docs/adr/`: decisions; `docs/03-architecture.md`: what each package may not do.
+- `.claude/skills/`: skills for developing this project, not those of the app.
+
+Update this map in the same change when a package, a main class or the path of a message changes.
+
 ## Where to look
 - New to the project: read `docs/project-summary.md` first (overview, tech stack, folders).
 - How to work: skills `jira`, `frontend-dev`, `backend-dev`, `testing`.

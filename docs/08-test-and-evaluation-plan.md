@@ -373,3 +373,12 @@ for each version of the Skill. One question is about a meeting that does not exi
 | 14:39:38 | model call `lookup-arguments` | |
 | 14:39:40 | tool `gmail_search_messages` | allowed, OK |
 | 14:39:42 | model call `lookup-answer` | `COMPLETED`, `ANSWERED`, 1 source; no saved steps left |
+
+### CDL-21 Email Worker (2026-12-29)
+- **All tests**: 894 backend tests passed.
+- **Automated tests**: the brief has its seven parts, the worker sees only the brief and its own items, 10 emails of each date, days left out are
+  named, at most 10 opened emails, the calendar is refused, an instruction in an email changes nothing, an invented source or quote is
+  dropped, and each limit.
+- **Worker and single agent**, one question about long made-up emails, `upstage/solar-mini-4-5`, one run: 12,680 and 27,650 tokens. Both opened the
+  same three emails and found the same facts; the agent also read the calendar. Details: [ADR 0012](adr/0012-two-workers.md#measured).
+- **Limit**: one run each, so the numbers show the size only. No request of the chat reaches the worker before CDL-23, so there is no hand test yet.

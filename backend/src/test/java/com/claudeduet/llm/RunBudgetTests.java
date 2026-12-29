@@ -135,6 +135,79 @@ class RunBudgetTests {
 		assertThat(most).hasValue(2);
 	}
 
+	private static final Limits SMALL = new Limits(2, 1000, new BigDecimal("0.01"), 2);
+
+	@Test
+	void aShareThatIsUsedUpLeavesTheOtherOneAlone() {
+		RunBudget whole = limited(20, 10_000, "1");
+		RunBudget email = whole.share(SMALL, Duration.ofSeconds(60), "email");
+		RunBudget calendar = whole.share(SMALL, Duration.ofSeconds(60), "calendar");
+
+		email.charge(reply(900, "0.004"));
+		email.takeStep();
+
+		assertThat(email.blocks(1, 101, false)).contains(Reason.TOKEN_LIMIT);
+		assertThat(calendar.blocks(1, 1000, false)).isEmpty();
+		assertThat(calendar.used().tokens()).isZero();
+		assertThat(whole.used().tokens()).isEqualTo(900);
+		assertThat(whole.used().steps()).isEqualTo(1);
+		assertThat(whole.used().costUsd()).isEqualByComparingTo("0.004");
+	}
+
+	@Test
+	void aShareCannotUseMoreThanTheWholeRunHasLeft() {
+		RunBudget whole = limited(20, 1000, "1");
+		RunBudget share = whole.share(SMALL, Duration.ofSeconds(60), "email");
+		whole.charge(reply(600, null));
+
+		assertThat(share.blocks(1, 400, false)).isEmpty();
+		assertThat(share.blocks(1, 401, false)).contains(Reason.TOKEN_LIMIT);
+	}
+
+	@Test
+	void aClosedShareAllowsNothingAndIsClosedOnlyOnce() {
+		RunBudget whole = limited(20, 1000, "1");
+		RunBudget share = whole.share(SMALL, Duration.ofSeconds(60), "email");
+
+		assertThat(share.close()).isTrue();
+		assertThat(share.close()).isFalse();
+
+		assertThat(share.blocks(1, 1, false)).contains(Reason.OUT_OF_TIME);
+		assertThat(share.hasTimeFor(Duration.ZERO)).isFalse();
+		assertThat(share.takeRetry(0, null, Duration.ZERO)).isEmpty();
+		assertThat(whole.blocks(1, 1, false)).isEmpty();
+	}
+
+	@Test
+	void aShareEndsBeforeTheRun() {
+		clock.forward(Duration.ofSeconds(10));
+		RunBudget share = budget.share(SMALL, Duration.ofSeconds(60), "email");
+		assertThat(share.startedAfter()).isEqualTo(Duration.ofSeconds(10));
+
+		clock.forward(Duration.ofSeconds(59));
+		assertThat(share.hasTimeFor(ATTEMPT)).as("it only has to start in time").isTrue();
+		assertThat(share.elapsed()).isEqualTo(Duration.ofSeconds(59));
+
+		clock.forward(Duration.ofSeconds(1));
+		assertThat(share.hasTimeFor(ATTEMPT)).isFalse();
+		assertThat(budget.hasTimeFor(ATTEMPT)).isTrue();
+	}
+
+	@Test
+	void aReviewMayUseMoreTokensButNotMoreMoney() {
+		RunBudgets budgets = new RunBudgets(3, 4, Duration.ofSeconds(1), Duration.ofSeconds(140), 20, 50_000,
+				new BigDecimal("0.02"), 2, 100_000);
+		RunBudget run = budgets.start();
+		assertThat(run.blocks(1, 50_001, false)).contains(Reason.TOKEN_LIMIT);
+		run.charge(reply(1000, "0.011"));
+
+		budgets.allowReview(run);
+
+		assertThat(run.blocks(1, 99_000, false)).contains(Reason.COST_LIMIT);
+		assertThat(run.blocks(0, 99_000, false)).isEmpty();
+		assertThat(run.blocks(0, 99_001, false)).contains(Reason.TOKEN_LIMIT);
+	}
+
 	private static void pause() {
 		try {
 			Thread.sleep(50);

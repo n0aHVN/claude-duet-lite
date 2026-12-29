@@ -41,7 +41,7 @@ public final class RunBudget {
 
 	private final Instant deadline;
 
-	private final Limits limits;
+	private Limits limits;
 
 	private final Semaphore branches;
 
@@ -49,6 +49,13 @@ public final class RunBudget {
 
 	/** Null when the budget belongs to no run. */
 	private final Instant runStart;
+
+	/** The budget of the whole run when this is a share of it, otherwise null. */
+	private final RunBudget whole;
+
+	private final Instant start;
+
+	private boolean closed;
 
 	private int retriesLeft;
 
@@ -70,15 +77,62 @@ public final class RunBudget {
 
 	RunBudget(int callRetries, int runRetries, Duration firstWait, Duration limit, Limits limits, Clock clock,
 			SavedCalls saved, Instant runStart) {
+		this(callRetries, runRetries, new Backoff(firstWait), limit, limits, clock, saved, runStart, null);
+	}
+
+	private RunBudget(int callRetries, int runRetries, Backoff backoff, Duration limit, Limits limits, Clock clock,
+			SavedCalls saved, Instant runStart, RunBudget whole) {
 		this.callRetries = callRetries;
 		this.retriesLeft = runRetries;
-		this.backoff = new Backoff(firstWait);
+		this.backoff = backoff;
 		this.clock = clock;
-		this.deadline = clock.instant().plus(limit);
+		this.start = clock.instant();
+		this.deadline = start.plus(limit);
 		this.limits = limits;
 		this.branches = new Semaphore(limits.branches(), true);
 		this.saved = saved;
 		this.runStart = runStart;
+		this.whole = whole;
+	}
+
+	/** For code that has selected a path with other limits. What was used so far still counts. */
+	synchronized void replaceLimits(Limits limits) {
+		this.limits = limits;
+	}
+
+	/**
+	 * A part of this budget for one worker. What the worker uses counts in both, and both can stop it. It has its own
+	 * places for reads at the same time, so that two workers do not wait for each other.
+	 * @param longest after this time the share allows nothing more
+	 * @param scope keeps the saved steps of the worker apart
+	 */
+	public RunBudget share(Limits limits, Duration longest, String scope) {
+		return new RunBudget(callRetries, 0, backoff, longest, limits, clock, saved.scope(scope), runStart, this);
+	}
+
+	/**
+	 * Ends a share: it allows nothing more, and nothing of it is saved. Returns whether it was still open, so that only one
+	 * of two threads reports how the worker ended.
+	 */
+	public boolean close() {
+		synchronized (this) {
+			if (closed) {
+				return false;
+			}
+			closed = true;
+		}
+		saved.close();
+		return true;
+	}
+
+	/** Time since this budget began. */
+	public Duration elapsed() {
+		return Duration.between(start, clock.instant());
+	}
+
+	/** How long after the run this share began. */
+	public Duration startedAfter() {
+		return Duration.between(whole.start, start);
 	}
 
 	SavedCalls saved() {
@@ -93,8 +147,14 @@ public final class RunBudget {
 		return (runStart != null) ? runStart : clock.instant();
 	}
 
-	/** Whether something that takes at most {@code longest} can still end in time. */
-	public boolean hasTimeFor(Duration longest) {
+	/**
+	 * Whether something that takes at most {@code longest} can still end in time. In a share it only has to start in time,
+	 * because nobody waits for a worker that is late; the time of the whole run counts in full.
+	 */
+	public synchronized boolean hasTimeFor(Duration longest) {
+		if (whole != null) {
+			return !closed && clock.instant().isBefore(deadline) && whole.hasTimeFor(longest);
+		}
 		return !clock.instant().plus(longest).isAfter(deadline);
 	}
 
@@ -106,6 +166,9 @@ public final class RunBudget {
 	 * @param agent whether they are steps of an agent
 	 */
 	synchronized Optional<Reason> blocks(int calls, int size, boolean agent) {
+		if (closed) {
+			return Optional.of(Reason.OUT_OF_TIME);
+		}
 		if (agent && steps + calls > limits.steps()) {
 			return Optional.of(Reason.STEP_LIMIT);
 		}
@@ -115,7 +178,7 @@ public final class RunBudget {
 		if (cost.add(mostExpensive.multiply(BigDecimal.valueOf(calls))).compareTo(limits.costUsd()) > 0) {
 			return Optional.of(Reason.COST_LIMIT);
 		}
-		return Optional.empty();
+		return (whole != null) ? whole.blocks(calls, size, agent) : Optional.empty();
 	}
 
 	/** Counts a call that was made, also one with an unusable answer. */
@@ -125,10 +188,16 @@ public final class RunBudget {
 			cost = cost.add(reply.costUsd());
 			mostExpensive = mostExpensive.max(reply.costUsd());
 		}
+		if (whole != null) {
+			whole.charge(reply);
+		}
 	}
 
 	/** Counts one answer of the model inside an agent and returns its number, from 1. */
 	synchronized int takeStep() {
+		if (whole != null) {
+			whole.takeStep();
+		}
 		return ++steps;
 	}
 
@@ -153,6 +222,9 @@ public final class RunBudget {
 	 * @param wanted the wait that the provider asked for, or null
 	 */
 	synchronized Optional<Duration> takeRetry(int retries, Duration wanted, Duration longestAttempt) {
+		if (whole != null) {
+			return hasTimeFor(longestAttempt) ? whole.takeRetry(retries, wanted, longestAttempt) : Optional.empty();
+		}
 		if (retries >= callRetries || retriesLeft == 0) {
 			return Optional.empty();
 		}

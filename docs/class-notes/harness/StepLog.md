@@ -15,6 +15,7 @@
 2. Do a read again and keep only what it found the first time.
 3. Drop the later saved answers when a read finds something else.
 4. Make a change, such as a new event, only once.
+5. Keep the steps of two workers apart, so that they can run in any order.
 
 ## 3. Key Methods
 
@@ -25,6 +26,7 @@
 | `read()` | Does the read and compares it with the saved IDs |
 | `takeDiscarded()` | Answers that no longer fit; they were paid, so they still count |
 | `change()` | Saves the key first, then makes the change |
+| `scope()` | The steps of one worker |
 
 ### Example
 
@@ -36,6 +38,10 @@ read-ab12…-1   IDs [m1, m2]     Gmail is asked again, reduced to m1 and m2
 (stopped here)                  agent-step-2: the model is asked
 
 If m2 is gone now: m1 is what is left, so every saved step after this read is dropped.
+
+With workers:   email:worker-step-1, email:read-cd34…-1, calendar:worker-step-1
+If a read of the Email Worker changed, its later steps and those of the run itself are dropped.
+The steps of the Calendar Worker stay.
 ```
 
 ## 4. Dependencies

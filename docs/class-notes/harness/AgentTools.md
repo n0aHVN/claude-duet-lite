@@ -19,7 +19,7 @@
 
 | Method | What it does |
 |---|---|
-| `list()` | The tools as the model sees them |
+| `list()` | The tools as the model sees them; for a worker only its own |
 | `arguments()` | The arguments of one call as a map; refuses anything that is not a JSON object |
 
 ### Example
@@ -41,7 +41,7 @@ The model answers, and `arguments()` removes what is null, empty or the word "nu
 ## 4. Dependencies
 
 - Uses: `McpToolClient`, `ToolPolicy`.
-- Called by: `AgentLoop`.
+- Called by: `AgentLoop`, `Worker`.
 - Collaborates with: `ToolDefinitions.check`, which still checks every value.
 
 ## 5. Position in Workflow
@@ -52,7 +52,7 @@ The model answers, and `arguments()` removes what is null, empty or the word "nu
 
 ## 6. Important Notes
 
-- Business rules: the model must choose `from`, because without it a search silently covers only 7 days. Limits such as `maxLength` are left out here, because not every provider accepts them. The tool checks them later.
+- Business rules: the model must choose `from`, because without it a search silently covers only 7 days. The agent is told to look back one year, a worker to stay inside its period. Limits such as `maxLength` are left out here, because not every provider accepts them. The tool checks them later.
 - Design patterns: adapter.
 - Things to be careful about: the model passes a label such as `S1` as `message_id`, never an ID of Google.
 

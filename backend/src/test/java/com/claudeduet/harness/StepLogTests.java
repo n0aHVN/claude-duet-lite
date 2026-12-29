@@ -92,25 +92,69 @@ class StepLogTests extends IntegrationTest {
 
 	@Test
 	void aReadIsDoneAgainButGivesOnlyWhatItFoundBefore() {
-		log().read("search", VALUES, () -> found("a", "b"));
+		log().read("", "search", VALUES, () -> found("a", "b"));
 		assertThat(jdbc.queryForList("SELECT * FROM run_step").toString()).doesNotContain("quokka", "wombat");
 
-		assertThat(ids(log().read("search", VALUES, () -> found("new", "b", "a")))).containsExactly("a", "b");
+		assertThat(ids(log().read("", "search", VALUES, () -> found("new", "b", "a")))).containsExactly("a", "b");
 	}
 
 	@Test
 	void whatNoLongerFitsIsDroppedAndStillCounts() {
 		StepLog first = log();
-		first.read("search", VALUES, () -> found("a", "b"));
+		first.read("", "search", VALUES, () -> found("a", "b"));
 		first.save(PROMPT, reply("about a"));
 
 		StepLog again = log();
-		assertThat(ids(again.read("search", VALUES, () -> found("b")))).containsExactly("b");
+		assertThat(ids(again.read("", "search", VALUES, () -> found("b")))).containsExactly("b");
 
 		assertThat(again.next(PROMPT)).isEmpty();
 		assertThat(again.takeDiscarded()).containsExactly(reply("about a"));
 		assertThat(again.takeDiscarded()).isEmpty();
 		assertThat(log().size()).as("only the new read").isEqualTo(1);
+	}
+
+	@Test
+	void workersCannotTakeEachOthersAnswers() {
+		StepLog first = log();
+		first.scope("calendar").save(PROMPT, reply("events"));
+		first.scope("email").save(PROMPT, reply("emails"));
+		first.save(PROMPT, reply("the run"));
+
+		StepLog again = log();
+		assertThat(again.next(PROMPT)).contains(reply("the run"));
+		assertThat(again.scope("email").next(PROMPT)).contains(reply("emails"));
+		assertThat(again.scope("email").next(PROMPT)).isEmpty();
+		assertThat(again.scope("calendar").next(PROMPT)).contains(reply("events"));
+	}
+
+	@Test
+	void aChangedReadOfOneWorkerKeepsTheStepsOfTheOther() {
+		StepLog first = log();
+		first.read("email", "search", VALUES, () -> found("a", "b"));
+		first.scope("email").save(PROMPT, reply("emails"));
+		first.scope("calendar").save(PROMPT, reply("events"));
+		first.save(PROMPT, reply("compared"));
+
+		StepLog again = log();
+		again.read("email", "search", VALUES, () -> found("b"));
+
+		assertThat(again.scope("email").next(PROMPT)).isEmpty();
+		assertThat(again.scope("email").takeDiscarded()).containsExactly(reply("emails"));
+		assertThat(again.next(PROMPT)).as("what follows the workers does not fit either").isEmpty();
+		assertThat(again.takeDiscarded()).containsExactly(reply("compared"));
+		assertThat(again.scope("calendar").next(PROMPT)).contains(reply("events"));
+	}
+
+	@Test
+	void nothingIsSavedForAWorkerThatNobodyWaitsFor() {
+		StepLog log = log();
+		log.scope("email").close();
+
+		log.scope("email").save(PROMPT, reply("late"));
+		assertThat(ids(log.read("email", "search", VALUES, () -> found("a")))).containsExactly("a");
+		log.scope("calendar").save(PROMPT, reply("in time"));
+
+		assertThat(jdbc.queryForList("SELECT step_key FROM run_step", String.class)).containsExactly("calendar:agent-step-1");
 	}
 
 	@Test

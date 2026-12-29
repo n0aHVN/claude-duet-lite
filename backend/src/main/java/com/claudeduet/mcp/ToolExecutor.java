@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ConnectorException.Code;
 import com.claudeduet.mcp.ToolDefinitions.Definition;
+import com.claudeduet.mcp.ToolPolicy.Caller;
 import com.claudeduet.mcp.ToolPolicy.Permission;
 import com.claudeduet.mcp.ToolPolicy.Rule;
 import com.claudeduet.observability.AuditTrail;
@@ -65,7 +66,12 @@ public class ToolExecutor {
 
 	/** {@code step} is the step of the agent that asked for this call. */
 	public ToolResult call(UUID runId, String tool, Map<String, Object> arguments, Integer step) {
-		return call(runId, tool, arguments, step, false);
+		return call(runId, Caller.APP, tool, arguments, step, false);
+	}
+
+	/** {@code caller} is set by code. A tool of another caller is refused, also when a model names it. */
+	public ToolResult call(UUID runId, Caller caller, String tool, Map<String, Object> arguments, Integer step) {
+		return call(runId, caller, tool, arguments, step, false);
 	}
 
 	/**
@@ -73,17 +79,18 @@ public class ToolExecutor {
 	 * belongs to the user and names this email.
 	 */
 	public ToolResult openSource(UUID runId, String messageId) {
-		return call(runId, ToolDefinitions.GMAIL_GET, Map.of("message_id", messageId), null, true);
+		return call(runId, Caller.APP, ToolDefinitions.GMAIL_GET, Map.of("message_id", messageId), null, true);
 	}
 
-	private ToolResult call(UUID runId, String tool, Map<String, Object> arguments, Integer step, boolean afterEnd) {
+	private ToolResult call(UUID runId, Caller caller, String tool, Map<String, Object> arguments, Integer step,
+			boolean afterEnd) {
 		long start = System.nanoTime();
 		Run run = runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("There is no such run"));
 		Definition definition = definitions.find(tool).orElse(null);
 		Decision decision = Decision.DENY;
 		ToolResult result;
 		try {
-			Rule rule = check(tool, definition, run, arguments, afterEnd);
+			Rule rule = check(caller, tool, definition, run, arguments, afterEnd);
 			if (rule.permission() == Permission.ASK) {
 				decision = Decision.ASK;
 				result = ToolResult.refusal(APPROVAL_REQUIRED, "This action needs the approval of the user first");
@@ -92,39 +99,49 @@ public class ToolExecutor {
 				authorize(definition, run);
 				decision = Decision.ALLOW;
 				Supplier<ToolResult> read = () -> client.call(run.getUserId(), tool, arguments);
-				result = afterEnd ? read.get() : saved.read(runId, tool, arguments, read);
+				result = afterEnd ? read.get() : saved.read(runId, caller.scope(), tool, arguments, read);
 			}
 		}
 		catch (ConnectorException ex) {
 			result = ToolResult.failure(ex);
 		}
-		record(runId, tool, arguments, decision, result, start, step);
+		record(runId, caller, tool, arguments, decision, result, start, step);
 		return result;
 	}
 
 	/** Records a call that the agent refused before it got here, and returns {@code refusal}. */
 	public ToolResult refuse(UUID runId, String tool, Map<String, Object> arguments, Integer step, ToolResult refusal) {
-		record(runId, tool, arguments, Decision.DENY, refusal, System.nanoTime(), step);
+		return refuse(runId, Caller.APP, tool, arguments, step, refusal);
+	}
+
+	public ToolResult refuse(UUID runId, Caller caller, String tool, Map<String, Object> arguments, Integer step,
+			ToolResult refusal) {
+		record(runId, caller, tool, arguments, Decision.DENY, refusal, System.nanoTime(), step);
 		return refusal;
 	}
 
-	private void record(UUID runId, String tool, Map<String, Object> arguments, Decision decision, ToolResult result,
-			long start, Integer step) {
+	private void record(UUID runId, Caller caller, String tool, Map<String, Object> arguments, Decision decision,
+			ToolResult result, long start, Integer step) {
 		Definition definition = definitions.find(tool).orElse(null);
 		audit.record(runId, new ToolCall(policy.find(tool).map(Rule::tool).orElse(UNKNOWN), arguments,
 				(definition != null) ? definition.argumentNames() : Set.of(),
 				(definition != null) ? definition.publicArguments() : Set.of(), decision,
 				result.error() ? "ERROR" : result.content().path("status").asString(), result.errorCode(),
-				Duration.ofNanos(System.nanoTime() - start), step));
+				Duration.ofNanos(System.nanoTime() - start), step,
+				(caller != Caller.APP) ? caller.scope() : null));
 	}
 
 	/** The policy comes first. An action that needs approval may have no definition, because nothing can run it yet. */
-	private Rule check(String tool, Definition definition, Run run, Map<String, Object> arguments,
+	private Rule check(Caller caller, String tool, Definition definition, Run run, Map<String, Object> arguments,
 			boolean afterEnd) {
 		Rule rule = policy.find(tool).orElse(null);
 		if (rule == null || (definition == null && rule.permission() == Permission.ALLOW)) {
 			throw new ConnectorException(Code.INVALID_TOOL, null,
-					"There is no such tool. Available: " + String.join(", ", policy.allowed()));
+					"There is no such tool. Available: " + String.join(", ", policy.allowed(caller)));
+		}
+		if (policy.find(caller, tool).isEmpty()) {
+			throw new ConnectorException(Code.PERMISSION_DENIED, null,
+					"This tool is not part of your task. Available: " + String.join(", ", policy.allowed(caller)));
 		}
 		if (definition != null) {
 			definition.check(arguments);

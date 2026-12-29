@@ -110,6 +110,32 @@ public final class ReadItems {
 		return result;
 	}
 
+	/**
+	 * Everything that was read, for a prompt that shows all of it each time.
+	 * @param characters how much of the text of an opened email is shown at most
+	 */
+	public ArrayNode view(int characters) {
+		ArrayNode all = JsonMapper.shared().createArrayNode();
+		for (Item item : byId.values()) {
+			if (!item.read) {
+				continue;
+			}
+			ObjectNode entry = item.entry.entry(item.id);
+			entry.remove("id");
+			ObjectNode one = JsonMapper.shared().createObjectNode();
+			one.put("label", item.label);
+			one.setAll(entry);
+			if (item.opened) {
+				boolean cut = item.text.length() > characters;
+				one.put("excerpt", cut ? item.text.substring(0, characters) : item.text);
+				one.put("opened", true);
+				one.put("truncated", cut || item.truncated);
+			}
+			all.add(one);
+		}
+		return all;
+	}
+
 	/** The ID of an email at Google. Empty for an unknown label and for an event. */
 	public Optional<String> emailId(String label) {
 		return Optional.ofNullable(byLabel.get(label))
@@ -180,6 +206,12 @@ public final class ReadItems {
 		return IntStream.range(0, items.size())
 			.mapToObj(i -> items.get(i).entry.evidence(runId, i + 1, items.get(i).id))
 			.toList();
+	}
+
+	/** One row at a place that the caller chooses, for an answer with sources of several workers. */
+	public Evidence evidence(UUID runId, int position, String label) {
+		Item item = byLabel.get(label);
+		return item.entry.evidence(runId, position, item.id);
 	}
 
 	/** Without content, so that a log line reveals nothing. */

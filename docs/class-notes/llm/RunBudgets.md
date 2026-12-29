@@ -21,6 +21,7 @@
 |---|---|
 | `start()` | A new budget for one run |
 | `defaults()` | A new budget with the default limits, without Spring |
+| `allowReview()` | Gives a run the 100,000 tokens of a review |
 
 ### Example
 
@@ -33,13 +34,14 @@ app.agent.max-steps=20
 app.run.max-tokens=50000
 app.run.max-cost=0.02
 app.agent.max-parallel-reads=2
+app.review.max-tokens=100000
 ```
 
 `start()` at 08:00:00 gives a `RunBudget` that ends at 08:02:20.
 
 ## 4. Dependencies
 
-- Uses: the settings `app.llm.*`, `app.run.*` and `app.agent.*` of the example.
+- Uses: the settings of the example.
 - Called by: `RunService`; `CheckedCall` for calls without a run.
 - Collaborates with: `RunBudget`.
 
@@ -51,7 +53,7 @@ app.agent.max-parallel-reads=2
 
 ## 6. Important Notes
 
-- Business rules: the time limit must be shorter than the 150 seconds that the chat page waits.
+- Business rules: the time limit must be shorter than the 150 seconds that the chat page waits. Only code that has selected a review may call `allowReview()`; the cost limit stays the same.
 - Design patterns: factory.
 - Things to be careful about: call `start()` once for each run, at its beginning.
 

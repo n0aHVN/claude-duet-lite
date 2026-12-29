@@ -19,7 +19,7 @@ Status: Draft. Controls are planned unless marked as in place.
 | Email text returns as context when the user replies (CDL-49) | The message is untrusted data in the user turn; permissions and approval stay the same | A misleading summary influences the answer |
 | A rule hides an important email (idea CDL-50) | Saved only after confirmation with a warning; the address is compared, not the name; can be deleted | Security alerts of a muted sender are not seen |
 | A fake meeting email leads to a proposed event in the chat (idea CDL-51) | One fixed calendar read, started by code; nothing is created without approval of the exact details; the source email is shown | A convincing fake is approved with one click |
-| Untrusted worker output (CDL-21) | Parent validates source IDs and ignores instructions | Incomplete findings |
+| Untrusted worker output (CDL-21) | Code checks sources and quotes of each finding (in place); findings are data and start nothing | A real quote with a misleading statement |
 
 ## Sign-in and sessions (CDL-8, in place)
 - Refresh token encrypted with AES-256-GCM; access tokens in memory only; no Google tokens in sessions.
@@ -37,6 +37,8 @@ Status: Draft. Controls are planned unless marked as in place.
 - An `ASK` action does not run. The run ends as `WAITING_APPROVAL`; approving it comes with CDL-24. No such action exists yet.
 - `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
+- Each worker of a review has its own tools: the Email Worker the two of Gmail, the Calendar Worker the one of the calendar. A tool of the
+  other one is refused with `PERMISSION_DENIED` and recorded (CDL-21, in place).
 - A test reads the compiled code and fails if it uses any Gmail or Calendar request other than the three reads.
 
 ## The lethal trifecta
@@ -61,6 +63,8 @@ a limit.
 - `McpProtocolTests`: the server offers exactly the three read tools.
 - `LookupTests`: an instruction in an email causes no second call.
 - `AgentTests`: an action that an email asks for, such as sending, deleting or a higher limit, is refused and recorded; the agent goes on with its reads.
+- `WorkerTests`: an instruction in an email changes no read and reaches no other worker; the calendar is refused.
+- `FindingCheckTests`: an invented source and an invented quote are dropped and counted.
 - `Chat.test.ts`: the chat draws a reply without links, images or HTML.
 
 **Remaining risk**

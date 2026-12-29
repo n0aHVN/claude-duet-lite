@@ -48,4 +48,12 @@ What A2A would not change: the answer of another agent is untrusted input. Our w
 - If the measurement shows no benefit, that is reported, and CDL-28 decides whether the single agent takes over again.
 
 ## Measured
-Not yet (CDL-21 and CDL-23).
+**One worker, CDL-21** (2026-12-29): one question about long made-up emails, `upstage/solar-mini-4-5`, one run.
+
+| | Single agent | Email Worker | Factor |
+|---|---:|---:|---:|
+| Tokens | 27,650 | 12,680 | 0.46 |
+| Cost in USD | 0.00053 | 0.00038 | 0.72 |
+
+Both opened the same three emails and found the same facts. The agent also read the calendar, which the worker cannot do, so a part of the
+difference is that extra work. One run shows the size, not an average. The whole review with both workers: not yet (CDL-23).

@@ -17,12 +17,12 @@
 
 | Method | What it does |
 |---|---|
-| `read()` | Does the read and reduces the result to what was found before |
+| `read()` | Does the read and reduces the result to what was found before; `scope` names the worker that reads, or is empty |
 
 ### Example
 
 ```text
-ToolExecutor: allowed? valid? → SavedReads.read(run, "gmail_search_messages", values, () → Gmail)
+ToolExecutor: allowed? valid? → SavedReads.read(run, "email", "gmail_search_messages", values, () → Gmail)
 ```
 
 ## 4. Dependencies

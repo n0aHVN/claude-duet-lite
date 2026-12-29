@@ -108,7 +108,8 @@ public class OpenRouterClient implements ModelClient {
 		String own = switch (schemaName) {
 			case "request_analysis", "skill_selection", "lookup_arguments", "lookup_answer" -> routingModel;
 			case "email_analysis" -> emailModel;
-			case "agent_plan", "agent_step", "agent_summary", "agent_answer", "email_ranking", "brief_writing" -> agentModel;
+			case "agent_plan", "agent_step", "agent_summary", "agent_answer", "email_ranking", "brief_writing", "worker_step",
+					"worker_findings" -> agentModel;
 			default -> "";
 		};
 		return own.isEmpty() ? defaultModel : own;

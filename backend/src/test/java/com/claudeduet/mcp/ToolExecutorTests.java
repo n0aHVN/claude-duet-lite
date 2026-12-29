@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+import com.claudeduet.mcp.ToolPolicy.Caller;
 import com.claudeduet.mcp.ToolPolicy.Permission;
 import com.claudeduet.mcp.ToolPolicy.Risk;
 import com.claudeduet.mcp.ToolPolicy.Rule;
@@ -132,6 +133,32 @@ class ToolExecutorTests extends IntegrationTest {
 	}
 
 	@Test
+	void aWorkerCannotUseTheToolOfTheOtherOne() {
+		addMail();
+
+		assertThat(executor.call(run, Caller.CALENDAR_WORKER, SEARCH, Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
+		assertThat(executor.call(run, Caller.CALENDAR_WORKER, OPEN, Map.of("message_id", "a1"), 1).errorCode())
+			.isEqualTo("PERMISSION_DENIED");
+		assertThat(executor.call(run, Caller.EMAIL_WORKER, EVENTS, Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
+		assertThat(executor.call(run, Caller.EMAIL_WORKER, "gmail_send_message", Map.of(), 1).errorCode()).isEqualTo("INVALID_TOOL");
+
+		assertThat(google.reads).isEmpty();
+		assertThat(spans.findByRunIdOrderByCreatedAt(run)).hasSize(4)
+			.allSatisfy(span -> assertThat(span.getDecision()).isEqualTo(Decision.DENY))
+			.extracting(span -> span.getSanitizedArgs().get("worker"))
+			.containsExactly("calendar", "calendar", "email", "email");
+	}
+
+	@Test
+	void aWorkerCanUseItsOwnTools() {
+		addMail();
+
+		assertThat(executor.call(run, Caller.EMAIL_WORKER, SEARCH, Map.of(), 1).error()).isFalse();
+		assertThat(executor.call(run, Caller.EMAIL_WORKER, OPEN, Map.of("message_id", "a1"), 1).error()).isFalse();
+		assertThat(executor.call(run, Caller.CALENDAR_WORKER, EVENTS, Map.of(), 1).error()).isFalse();
+	}
+
+	@Test
 	void nothingFoundIsNotAnError() {
 		ToolResult result = executor.call(run, SEARCH, Map.of());
 
@@ -206,7 +233,7 @@ class ToolExecutorTests extends IntegrationTest {
 		ToolPolicy policy = spy(new ToolPolicy());
 		doReturn(Optional.of(new Rule("calendar_create_event", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
 			.find("calendar_create_event");
-		return new ToolExecutor(policy, new ToolDefinitions(), runs, connections, client, audit, (runId, tool, arguments, read) -> read.get());
+		return new ToolExecutor(policy, new ToolDefinitions(), runs, connections, client, audit, (runId, scope, tool, arguments, read) -> read.get());
 	}
 
 	@Test

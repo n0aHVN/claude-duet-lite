@@ -41,9 +41,9 @@ public class ActiveRuns implements SavedReads {
 	}
 
 	@Override
-	public ToolResult read(UUID runId, String tool, Map<String, Object> arguments, Supplier<ToolResult> read) {
+	public ToolResult read(UUID runId, String scope, String tool, Map<String, Object> arguments, Supplier<ToolResult> read) {
 		StepLog log = logs.get(runId);
-		return (log != null) ? log.read(tool, arguments, read) : read.get();
+		return (log != null) ? log.read(scope, tool, arguments, read) : read.get();
 	}
 
 }

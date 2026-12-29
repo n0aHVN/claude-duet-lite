@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 131 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 27/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 136 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 27/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -341,6 +341,18 @@ Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm ho�
 | [RunStep](persistence/RunStep.md) | One finished step of a run |
 | [RunStepRepository](persistence/RunStepRepository.md) | Reads, saves and deletes the steps |
 | [ProgressFile](persistence/ProgressFile.md) | Plan and progress of an open run as a file, without private text |
+
+### `agent` (5)
+
+One worker of a review: its task, its loop and the check of its findings. Decision: [ADR 0012](../adr/0012-two-workers.md).
+
+| Class | Exists to |
+|---|---|
+| [WorkerBrief](agent/WorkerBrief.md) | Be the written task of one worker |
+| [Worker](agent/Worker.md) | Carry out one brief: read, ask for more, write findings |
+| [Finding](agent/Finding.md) | Hold one statement with its sources and proving words |
+| [FindingCheck](agent/FindingCheck.md) | Decide which findings may be used |
+| [WorkerResult](agent/WorkerResult.md) | Say what was found, what is missing and what was used |
 
 ### `observability` (2)
 
