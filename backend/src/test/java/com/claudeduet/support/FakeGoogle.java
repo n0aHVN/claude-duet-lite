@@ -8,6 +8,8 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
@@ -113,6 +115,9 @@ public final class FakeGoogle {
 	/** Calendar events as Google returns them, in order. */
 	public final List<Map<String, Object>> events = new CopyOnWriteArrayList<>();
 
+	/** Whether a list of events looks at the time. Only for events added with a time. */
+	private volatile boolean eventTimes;
+
 	/** Google may return fewer events than requested, or none, although there are more. */
 	public volatile int eventPageSize;
 
@@ -162,6 +167,7 @@ public final class FakeGoogle {
 		searchable.clear();
 		searches = false;
 		events.clear();
+		eventTimes = false;
 		eventPageSize = Integer.MAX_VALUE;
 		duringRead = () -> {
 		};
@@ -277,6 +283,25 @@ public final class FakeGoogle {
 		searches = true;
 	}
 
+	/** An event, added in the order of time. Switches to lists that look at the time. */
+	public void addEvent(String id, String title, OffsetDateTime start, OffsetDateTime end, Map<String, Object> more) {
+		Map<String, Object> event = new LinkedHashMap<>(Map.of("id", id, "status", "confirmed", "summary", title, "start",
+				Map.of("dateTime", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(start)), "end",
+				Map.of("dateTime", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(end))));
+		event.putAll(more);
+		events.add(event);
+		eventTimes = true;
+	}
+
+	/** Google gives every event that is partly in the range. */
+	private List<Map<String, Object>> between(Instant from, Instant to) {
+		return events.stream().filter(event -> !eventTimes || (time(event, "start").isBefore(to) && time(event, "end").isAfter(from))).toList();
+	}
+
+	private static Instant time(Map<String, Object> event, String name) {
+		return OffsetDateTime.parse(((Map<?, ?>) event.get(name)).get("dateTime").toString()).toInstant();
+	}
+
 	/** Newest first, as Gmail does. */
 	private List<String> matching(String query) {
 		if (!searches) {
@@ -383,11 +408,12 @@ public final class FakeGoogle {
 			.getQueryParams();
 		int from = Integer.parseInt(query.getOrDefault("pageToken", List.of("0")).getFirst());
 		int most = Math.min(eventPageSize, Integer.parseInt(query.getFirst("maxResults")));
-		int to = Math.min(events.size(), from + most);
+		List<Map<String, Object>> found = between(Instant.parse(query.getFirst("timeMin")), Instant.parse(query.getFirst("timeMax")));
+		int to = Math.min(found.size(), from + most);
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("timeZone", "Asia/Ho_Chi_Minh");
-		body.put("items", events.subList(from, to));
-		if (to < events.size()) {
+		body.put("items", found.subList(from, to));
+		if (to < found.size()) {
 			body.put("nextPageToken", String.valueOf(to));
 		}
 		reply(exchange, 200, body);

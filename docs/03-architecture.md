@@ -200,18 +200,21 @@ A failed call never moves to another model ([ADR 0009](adr/0009-model-per-task.m
 | Worker | Tools | Returns |
 |---|---|---|
 | Email (in `agent`, CDL-21) | `gmail_search_messages`, `gmail_get_message` | checked findings with sources and quotes, what was not read, status |
-| Calendar (planned, CDL-22) | `calendar_list_events` | the same |
-| Orchestrator (planned, CDL-23) | none | one report, both sides of a disagreement, status |
+| Calendar (in `agent`, CDL-22) | `calendar_list_events` | the same; each finding has exactly one event |
+| `ReviewOrchestrator` (runs both, CDL-22; report planned, CDL-23) | none | one report, both sides of a disagreement, status |
 
 A worker gets a brief with seven parts: goal, scope, input, tools, output, budget and stop rule. It never sees the message of the user or
 the conversation. Code makes the first reads, the model may ask for more, then it writes at most 10 findings.
 
-| Limit of the Email Worker | Value |
-|---|---|
-| Steps, tokens, cost | 6, 60,000, 0.012 US dollars; they also count in the run |
-| Time | 60 s; no new step after 45 s |
-| Emails listed | 10 of each date without a topic, 20 with a topic |
-| Emails opened | 10, of each the first 3,000 characters are shown |
+| Limit | Email Worker | Calendar Worker |
+|---|---|---|
+| Steps, tokens, cost; they also count in the run | 6, 60,000, 0.012 US dollars | 3, 20,000, 0.004 US dollars |
+| Time | 60 s; no new step after 45 s | the same |
+| Listed | 10 of each date without a topic, 20 with a topic | 20 of each date, 50 in all |
+| Opened | 10, of each the first 3,000 characters are shown | nothing to open |
+
+Both workers start together and never wait for each other. After 60 s the orchestrator closes the share of a late worker: it counts as failed, and
+its answer is ignored and not saved.
 
 Its output is untrusted: `FindingCheck` drops a finding with a source that the worker did not read, or with an opened email and no words that
 are really in it. Requests do not reach the workers before CDL-23. Details: [worker contract](../specs/006-multi-agent/contracts/worker.md),

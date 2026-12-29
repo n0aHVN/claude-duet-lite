@@ -38,7 +38,7 @@ Status: Draft. Controls are planned unless marked as in place.
 - `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
 - Each worker of a review has its own tools: the Email Worker the two of Gmail, the Calendar Worker the one of the calendar. A tool of the
-  other one is refused with `PERMISSION_DENIED` and recorded (CDL-21, in place).
+  other one is refused with `PERMISSION_DENIED` and recorded (CDL-21 and CDL-22, in place).
 - A test reads the compiled code and fails if it uses any Gmail or Calendar request other than the three reads.
 
 ## The lethal trifecta
@@ -63,7 +63,8 @@ a limit.
 - `McpProtocolTests`: the server offers exactly the three read tools.
 - `LookupTests`: an instruction in an email causes no second call.
 - `AgentTests`: an action that an email asks for, such as sending, deleting or a higher limit, is refused and recorded; the agent goes on with its reads.
-- `WorkerTests`: an instruction in an email changes no read and reaches no other worker; the calendar is refused.
+- `WorkerTests`: an instruction in an email changes no read and reaches no other worker; the calendar is refused for the Email Worker, emails for the Calendar Worker.
+- `ReviewOrchestratorTests`: nothing of one worker is in the prompts of the other one.
 - `FindingCheckTests`: an invented source and an invented quote are dropped and counted.
 - `Chat.test.ts`: the chat draws a reply without links, images or HTML.
 

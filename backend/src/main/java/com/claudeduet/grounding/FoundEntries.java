@@ -51,7 +51,7 @@ public final class FoundEntries {
 			if (known) {
 				entry.set(READ_AT, record.path("retrieved_at"));
 			}
-			for (String name : List.of("date", "start", "end", READ_AT)) {
+			for (String name : List.of("date", "start", "end", "updated", READ_AT)) {
 				if (entry.has(name)) {
 					entry.put(name, local(entry.path(name).asString(), zone));
 				}

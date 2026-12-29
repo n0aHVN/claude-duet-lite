@@ -35,7 +35,7 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Calendar connector: list events, read-only | Built; one live read passed. Used by lookups |
 | MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups and the agent |
 | Workflows | Daily brief (CDL-16) |
-| Workers | Not built |
+| Workers of a review | Email and Calendar Worker built, not used by the chat before CDL-23 |
 | Approval, creating events, memory, run screens | Not built |
 | Questions about project documents (RAG) | Postponed, an idea in the [backlog](backlog.md#ideas) |
 
@@ -136,8 +136,8 @@ Two kinds of skills exist. `.claude/skills/` helps agents that develop this proj
 | `harness` | Simple lookups, the agent loop with its limits and plan, saved steps for continuing | Built |
 | `workflows` | The daily brief and the urgent emails, in five fixed stages | Built |
 | `conversation` | Receive messages, keep conversations, continue interrupted runs | Built |
-| `agent` | Workers of a review; the Email Worker is built, no request reaches it yet | Partly built |
-| `orchestrator` | Coordinator of the workers | Empty |
+| `agent` | Email and Calendar Worker of a review; no request reaches them yet | Built |
+| `orchestrator` | Runs both workers at the same time; the report is missing | Partly built |
 | `grounding` | Check that claims have sources | Built |
 | `common` | Shared types and error codes | Empty |
 

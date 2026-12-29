@@ -71,8 +71,8 @@ public class ToolDefinitions {
 							  "description": "The provider_id of a result of gmail_search_messages, without the part gmail: before it."}}}"""),
 			new Definition(CALENDAR_LIST, SourceType.CALENDAR, GoogleConnectionService.CALENDAR_SCOPE, Set.of(),
 					"Lists the events of the user's main calendar in a time range, earliest first. Returns title, start,"
-							+ " end, time zone and attendees. Fields that an event does not have are named in"
-							+ " missing_fields.",
+							+ " end, time zone, attendees and updated, the time of its last change of any kind. Fields that an"
+							+ " event does not have are named in missing_fields.",
 					"""
 							{"type": "object", "additionalProperties": false, "properties": {
 							"from": {"type": "string", "format": "date-time",

@@ -8193,7 +8193,7 @@ observability · observability — AuditTrail and ModelCallRecorder save spans w
         <ul>
           <li>Also used by several packages: persistence, llm and observability.</li>
           <li>Not drawn: common (clock, waiting times) and evaluation (measurements, not part of a request).</li>
-          <li>agent holds the Email Worker (CDL-21). No request reaches it before orchestrator is built (CDL-23).</li>
+          <li>orchestrator runs the two workers in agent (CDL-22). No request reaches them before the report is built (CDL-23).</li>
         </ul>
       </div>
 

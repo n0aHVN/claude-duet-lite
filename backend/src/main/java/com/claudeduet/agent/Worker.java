@@ -49,6 +49,7 @@ import com.claudeduet.llm.PromptTemplate;
 import com.claudeduet.llm.RunBudget;
 import com.claudeduet.mcp.ToolDefinitions;
 import com.claudeduet.mcp.ToolExecutor;
+import com.claudeduet.mcp.ToolPolicy.Caller;
 import com.claudeduet.mcp.ToolResult;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
@@ -65,6 +66,11 @@ public class Worker {
 
 	private static final String LIMIT = "LIMIT";
 
+	private static final String MAX_RESULTS = "max_results";
+
+	/** The most items that one call of a tool gives. */
+	private static final int MOST_OF_A_READ = 20;
+
 	private static final int MAX_OPENED = 10;
 
 	/** Characters of an opened email that the model sees. */
@@ -79,6 +85,9 @@ public class Worker {
 
 	/** No further day is listed when the list is longer than this, so that there is space for opened emails. */
 	private static final int LONG_LIST = 15_000;
+
+	/** The same for events: the findings have to fit into the smaller share of the Calendar Worker. */
+	private static final int LONG_LIST_OF_EVENTS = 8_000;
 
 	private static final Duration LISTING = Duration.ofSeconds(30);
 
@@ -143,6 +152,16 @@ public class Worker {
 		return result;
 	}
 
+	/** The result of a worker that nobody waits for any more. Only for the one who closed its share. */
+	public WorkerResult late(UUID runId, WorkerBrief brief, RunBudget share) {
+		RunBudget.Used used = share.used();
+		WorkerResult result = new WorkerResult(Status.FAILED, Reason.OUT_OF_TIME, List.of(), List.of(),
+				new Counts(0, 0, 0, Map.of(), used.steps(), used.tokens(), used.costUsd()),
+				new ReadItems(Map.of(), clock.getZone()));
+		record(runId, brief, share, result);
+		return result;
+	}
+
 	/** Numbers and fixed words only. The topic is a word of the user, so the record says only whether there was one. */
 	private void record(UUID runId, WorkerBrief brief, RunBudget share, WorkerResult result) {
 		Counts counts = result.counts();
@@ -198,11 +217,14 @@ public class Worker {
 
 		private int repeated;
 
+		private final boolean calendar;
+
 		private Execution(UUID runId, WorkerBrief brief, RunBudget share) {
 			this.runId = runId;
 			this.brief = brief;
 			this.share = share;
 			this.listener = recorder.forRun(runId);
+			this.calendar = brief.worker() == Caller.CALENDAR_WORKER;
 		}
 
 		private WorkerResult run() {
@@ -216,17 +238,18 @@ public class Worker {
 			if (!firstReads()) {
 				return failed(Reason.RETRIEVAL_FAILED);
 			}
-			if (nothingRead() && brief.scope().topic() == null) {
+			if (nothingRead() && brief.listsEverything()) {
 				return end(Status.COMPLETED, null, List.of(), Map.of());
 			}
 			try {
-				Reason limit = readMore(list);
+				// A list shows all of an event, so without a gap there is nothing more to read in the calendar
+				Reason limit = (calendar && gaps.isEmpty()) ? null : readMore(list);
 				if (nothingRead()) {
 					return (limit != null) ? failed(limit) : end(Status.COMPLETED, null, List.of(), Map.of());
 				}
 				CheckedCall.Outcome<Findings> written = findings.run(
 						Map.of("now", now(), "task", brief.describe(), "items", shown(), "sources",
-								"At most " + MAX_SOURCES + " labels."),
+								calendar ? "Exactly 1 label." : "At most " + MAX_SOURCES + " labels."),
 						this::errors, listener, share);
 				return written.valid() ? checked(written.value().findings(), limit) : failed(Reason.INVALID_OUTPUT);
 			}
@@ -268,15 +291,16 @@ public class Worker {
 						|| finding.statement().strip().lines().count() > 1) {
 					errors.add(place + ".statement must be one line of 1 to " + MAX_STATEMENT + " characters");
 				}
-				if (finding.sources().isEmpty() || finding.sources().size() > MAX_SOURCES) {
-					errors.add(place + ".source_labels must have 1 to " + MAX_SOURCES + " labels");
+				if (finding.sources().isEmpty() || finding.sources().size() > (calendar ? 1 : MAX_SOURCES)) {
+					errors.add(place + ".source_labels must have "
+							+ (calendar ? "exactly 1 label" : "1 to " + MAX_SOURCES + " labels"));
 				}
 			}
 			return errors;
 		}
 
 		private WorkerResult checked(List<Finding> written, Reason limit) {
-			FindingCheck.Result result = FindingCheck.check(written, items, "E");
+			FindingCheck.Result result = FindingCheck.check(written, items, calendar ? "C" : "E");
 			List<Checked> accepted = result.accepted();
 			if (accepted.size() > WorkerBrief.MAX_FINDINGS) {
 				accepted = List.copyOf(accepted.subList(0, WorkerBrief.MAX_FINDINGS));
@@ -288,23 +312,41 @@ public class Worker {
 			return end((limit != null) ? Status.LIMIT_REACHED : Status.COMPLETED, limit, accepted, result.refused());
 		}
 
-		/** Two at a time, so that a long list or a slow source leaves out the oldest days. False when every read failed. */
+		/**
+		 * Two at a time, so that a long list or a slow source leaves out the last days of the list. False when every read
+		 * failed.
+		 */
 		private boolean firstReads() {
 			List<FirstRead> reads = brief.input();
 			boolean anyWorked = false;
-			for (int i = 0; i < reads.size(); i += 2) {
-				if (i > 0 && (shown().length() / CHARACTERS > LONG_LIST || share.elapsed().compareTo(LISTING) > 0)) {
-					reads.subList(i, reads.size()).forEach(left -> gaps.add(new Gap(Gap.Kind.DAY_NOT_READ, left.day())));
+			int next;
+			for (int i = 0; i < reads.size(); i = next) {
+				int left = calendar ? WorkerBrief.MAX_EVENTS - items.count(SourceType.CALENDAR) : Integer.MAX_VALUE;
+				if (i > 0 && (left <= 0 || share.elapsed().compareTo(LISTING) > 0
+						|| shown().length() / CHARACTERS > (calendar ? LONG_LIST_OF_EVENTS : LONG_LIST))) {
+					reads.subList(i, reads.size()).forEach(day -> gaps.add(new Gap(Gap.Kind.DAY_NOT_READ, day.day())));
 					break;
 				}
-				List<Read> pair = reads.subList(i, Math.min(i + 2, reads.size()))
+				// Near the limit one after the other, because two days together could pass it
+				next = Math.min(i + ((left >= 2 * MOST_OF_A_READ) ? 2 : 1), reads.size());
+				List<Read> pair = reads.subList(i, next)
 					.stream()
-					.map(first -> new Read(first.tool() + " by the program", first.tool(), first.arguments(), first.day(), null))
+					.map(first -> new Read(first.tool() + " by the program" + ((first.day() != null) ? " for " + first.day() : ""),
+							first.tool(), atMost(left, first.arguments()), first.day(), null))
 					.toList();
 				pair.forEach(read -> asked.add(key(read.tool(), read.arguments())));
 				anyWorked |= carryOut(pair, null);
 			}
 			return anyWorked;
+		}
+
+		private static Map<String, Object> atMost(int left, Map<String, Object> arguments) {
+			if (!(arguments.get(MAX_RESULTS) instanceof Number most) || most.intValue() <= left) {
+				return arguments;
+			}
+			Map<String, Object> fewer = new LinkedHashMap<>(arguments);
+			fewer.put(MAX_RESULTS, left);
+			return fewer;
 		}
 
 		/** The limit that ended the reading, or null when the model needed no more. */
@@ -394,16 +436,27 @@ public class Worker {
 				}
 			}
 			else {
-				int left = (brief.scope().topic() != null) ? WorkerBrief.MAX_EMAILS - items.count(SourceType.GMAIL) : 0;
+				int left = canList() - before.stream().filter(read -> !read.opensEmail() && read.refused() == null)
+					.mapToInt(read -> (read.arguments().get(MAX_RESULTS) instanceof Number most) ? most.intValue() : 0)
+					.sum();
 				if (left <= 0) {
-					return refused(call, arguments, LIMIT, "No more emails can be listed. Open those that you have");
+					return refused(call, arguments, LIMIT, calendar ? "No more events can be listed"
+							: "No more emails can be listed. Open those that you have");
 				}
-				if (!(arguments.get("max_results") instanceof Number most) || most.intValue() > left) {
-					arguments.put("max_results", Math.min(left, 10));
+				if (!(arguments.get(MAX_RESULTS) instanceof Number most) || most.intValue() > left) {
+					arguments.put(MAX_RESULTS, Math.min(left, 10));
 				}
 			}
 			asked.add(key(call.name(), arguments));
 			return new Read(said(call), call.name(), arguments, null, null);
+		}
+
+		/** How many more emails or events a list may bring. */
+		private int canList() {
+			if (calendar) {
+				return WorkerBrief.MAX_EVENTS - items.count(SourceType.CALENDAR);
+			}
+			return (brief.scope().topic() != null) ? WorkerBrief.MAX_EMAILS - items.count(SourceType.GMAIL) : 0;
 		}
 
 		private static String said(ToolCall call) {
@@ -480,11 +533,14 @@ public class Worker {
 				}
 				return false;
 			}
-			log.add(read.said() + ": " + result.content().path("records").size() + " found");
+			boolean more = result.content().path("more_available").asBoolean();
+			log.add(read.said() + ": " + result.content().path("records").size() + " found" + (more ? ", and there are more" : ""));
 			items.add(result.content(), read.opensEmail());
-			if (result.content().path("more_available").asBoolean()) {
-				gaps.add((read.day() != null) ? new Gap(Gap.Kind.MORE_THAT_DAY, read.day())
-						: new Gap(Gap.Kind.MORE_ABOUT_TOPIC, null));
+			if (more && read.day() != null) {
+				gaps.add(new Gap(Gap.Kind.MORE_THAT_DAY, read.day()));
+			}
+			else if (more && !calendar) {
+				gaps.add(new Gap(Gap.Kind.MORE_ABOUT_TOPIC, null));
 			}
 			return true;
 		}

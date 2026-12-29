@@ -56,11 +56,11 @@ No setup: no dependency, no migration. ADR 0012 with the prediction was written 
 
 **Goal**: both workers run at the same time without seeing each other. **Independent test**: two slow made-up sources; the time is close to the slower one.
 
-- [ ] T014 [P] [US2] Write tests in `T/orchestrator/ReviewOrchestratorTests.java`: with two equally slow sources under 1.5 times one of them, never more than two workers, one at its limit while the other finishes, a late answer after 60 s is ignored, nothing of one worker is in the prompts of the other, an email refused for the Calendar Worker
-- [ ] T015 [P] [US2] Read `updated` of an event (R13) in `J/connectors/calendar/CalendarConnector.java`, show it in the time zone of the user in `J/grounding/FoundEntries.java`, describe it in `J/mcp/ToolDefinitions.java` and `docs/mcp.md`; tests in `T/connectors/calendar/CalendarConnectorTests.java`, also without the field
-- [ ] T016 [US2] Let `J/agent/Worker.java` do the calendar brief: one list for each day, at most 50 events, exactly one source for each finding as in data-model.md `Finding.sources`; tests in `T/agent/WorkerTests.java`
-- [ ] T017 [US2] Create `J/orchestrator/ReviewOrchestrator.java` with the part that starts both workers with their shares and waits (R7); an app that is stopping leaves the run open
-- [ ] T018 [US2] Test in `T/api/ResumeTests.java` that a review that stopped in the middle continues, asks for no finished answer again and has no saved step left at its end; run all tests and tick CDL-22 in `docs/backlog.md`
+- [X] T014 [P] [US2] Write tests in `T/orchestrator/ReviewOrchestratorTests.java`: with two equally slow sources under 1.5 times one of them, never more than two workers, one at its limit while the other finishes, a late answer after 60 s is ignored, nothing of one worker is in the prompts of the other, an email refused for the Calendar Worker
+- [X] T015 [P] [US2] Read `updated` of an event (R13) in `J/connectors/calendar/CalendarConnector.java`, show it in the time zone of the user in `J/grounding/FoundEntries.java`, describe it in `J/mcp/ToolDefinitions.java` and `docs/mcp.md`; tests in `T/connectors/calendar/CalendarConnectorTests.java`, also without the field
+- [X] T016 [US2] Let `J/agent/Worker.java` do the calendar brief: one list for each day, at most 50 events, exactly one source for each finding as in data-model.md `Finding.sources`; tests in `T/agent/WorkerTests.java`
+- [X] T017 [US2] Create `J/orchestrator/ReviewOrchestrator.java` with the part that starts both workers with their shares and waits (R7); an app that is stopping leaves the run open
+- [X] T018 [US2] Test in `T/orchestrator/ReviewOrchestratorTests.java` that a review that stopped in the middle continues, asks for no finished answer again and has no saved step left at its end; run all tests and tick CDL-22 in `docs/backlog.md`
 
 **Checkpoint**: both workers run together in tests
 
@@ -79,7 +79,7 @@ No setup: no dependency, no migration. ADR 0012 with the prediction was written 
 - [ ] T023 [US3] Write `P/review-pairs/v1/` and implement `J/orchestrator/FindingPairs.java` (R10) with the rules of data-model.md for `Pair.email`, `Pair.event`, `Pair.relation` and `Pair.about`; agent model in `J/llm/OpenRouterClient.java`
 - [ ] T024 [US3] Implement `J/orchestrator/ReviewText.java`: headings, days, findings, disagreements, agreements, gaps and source numbers from code
 - [ ] T025 [US3] Complete `J/orchestrator/ReviewOrchestrator.java`: scope, briefs, pairs, report, sources and passages, a record for each disagreement, the ends of data-model.md, section "End of a review"; three new reasons in `J/harness/Outcome.java`
-- [ ] T026 [US3] Start reviews in `J/routing/PolicyEngine.java` (both sources, budget of R7) and `J/routing/RunService.java`; add the limits of a review to `docs/03-architecture.md` and to FR-010 of spec 003; test in `T/api/ReviewTests.java` with one meeting at two times: report, evidence rows, route, limits of a review only for a review, a later "What does that email say?"
+- [ ] T026 [US3] Start reviews in `J/routing/PolicyEngine.java` (both sources, budget of R7) and `J/routing/RunService.java`; add the limits of a review to `docs/03-architecture.md` and to FR-010 of spec 003; test in `T/api/ReviewTests.java` with one meeting at two times: report, evidence rows, route, limits of a review only for a review, a later "What does that email say?", an interrupted review continued through the chat
 - [ ] T027 [US3] Add requests with and without a review to `evaluation/cases/route.json`, at least two of each, one in Vietnamese and one without a topic; run the routing cases once with the real model and write the result to `docs/08-test-and-evaluation-plan.md`
 
 ## Phase 6: User Story 4 - A useful result when one helper fails (Priority: P2)

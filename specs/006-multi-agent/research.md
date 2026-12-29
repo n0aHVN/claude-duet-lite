@@ -16,11 +16,14 @@
   emails. Without: one search for each day, newest first, 10 emails each. Calendar: one list for each day, at most 50 events in all.
 - **Rationale**: the owner's rule of 10 per day must not depend on a model, and it saves a step. The tools already take a period and a
   maximum, so no connector changes for this.
-- **Stop**: no further day when the list is larger than 15,000 tokens (estimate) or 30 seconds are over. The days left out are named.
+- **Stop**: no further day when the list is larger than 15,000 tokens (estimate) or 30 seconds are over. The days left out are named. The Calendar
+  Worker stops at 8,000 tokens, because its findings have to fit into a share of 20,000.
 
 ## R4. The loop of a worker
 - **Decision**: one class `Worker` for both. After the first reads the model may ask for more reads (email: 6 steps, calendar: 3), then it
   writes its findings in a separate checked call. No plan, no Skill, no shortening of the history.
+- **Calendar**: the loop runs only when some day was not listed completely. A list shows all of an event, so another read could find
+  nothing new; one model call is saved, and a normal week does not end at the token limit.
 - **Rationale**: the agent loop of spec 003 has a conversation, a plan and a question to the user, which a worker must not have.
 - **Alternatives**: `AgentLoop` with switches for all of this, harder to read than a second small loop.
 - **Size**: an opened email is given with its first 3,000 characters; 10 of them are about 10,000 tokens.

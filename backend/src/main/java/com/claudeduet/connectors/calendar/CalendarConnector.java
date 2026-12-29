@@ -41,7 +41,7 @@ public class CalendarConnector {
 	/** Google may answer with fewer events than requested, or none, and a page token. */
 	private static final int MAX_PAGES = 5;
 
-	private static final String FIELDS = "items(id,status,summary,description,start,end,endTimeUnspecified,"
+	private static final String FIELDS = "items(id,status,summary,description,start,end,endTimeUnspecified,updated,"
 			+ "attendees(displayName,email,resource),attendeesOmitted),nextPageToken,timeZone";
 
 	private final GoogleCalls calls;
@@ -119,6 +119,11 @@ public class CalendarConnector {
 		Map<String, Object> metadata = new LinkedHashMap<>(found);
 		if (event.getStart() != null) {
 			metadata.put("all_day", event.getStart().getDate() != null);
+		}
+		if (event.getUpdated() != null) {
+			// Google changes it also for small things, such as the answer of a guest
+			metadata.put("updated", DateTimeFormatter.ISO_OFFSET_DATE_TIME
+				.format(OffsetDateTime.parse(event.getUpdated().toStringRfc3339())));
 		}
 		addAttendees(event, metadata, missing);
 		return EvidenceRecord.of(SourceType.CALENDAR, event.getId(), excerpt, metadata, missing);

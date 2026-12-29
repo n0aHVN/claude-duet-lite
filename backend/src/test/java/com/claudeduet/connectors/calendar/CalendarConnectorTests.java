@@ -122,6 +122,19 @@ class CalendarConnectorTests extends IntegrationTest {
 	}
 
 	@Test
+	void saysWhenTheEventWasLastChanged() {
+		assertThat(only(Map.of("updated", "2026-12-23T03:00:00.000Z")).metadata()).containsEntry("updated", "2026-12-23T03:00:00Z");
+		assertThat(google.reads.getFirst().getQuery()).contains("updated");
+	}
+
+	@Test
+	void anUnknownChangeIsNotGuessed() {
+		EvidenceRecord record = only(Map.of());
+
+		assertThat(record.metadata()).doesNotContainKey("updated");
+	}
+
+	@Test
 	void keepsTheTimeZoneOfTheEvent() {
 		EvidenceRecord record = only(Map.of("start",
 				Map.of("dateTime", "2026-12-24T22:00:00+07:00", "timeZone", "America/New_York")));

@@ -4,8 +4,9 @@
 on only what ends the whole run: the app is stopping, or a saved step does not fit the updated app.
 
 ## Steps
-1. Run the reads of the brief, at most 2 at once, newest day first. All failed: `FAILED`, `RETRIEVAL_FAILED`.
+1. Run the reads of the brief, at most 2 at once: emails from the newest day back, events from today on. All failed: `FAILED`, `RETRIEVAL_FAILED`.
 2. Ask the model (`worker-step`) with the brief, the items read and the tools of this worker. It asks for reads or says that it is done.
+   The Calendar Worker skips this when every day was listed completely.
 3. Check each read, run it, add the result. Back to 2, until the model is done or a limit is near.
 4. Ask for the findings (`worker-findings`). One correction for a wrong form, then `INVALID_OUTPUT`.
 5. Check sources and quotes in code. Return what is left.

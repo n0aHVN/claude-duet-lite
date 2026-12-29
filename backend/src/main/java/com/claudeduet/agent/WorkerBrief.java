@@ -33,7 +33,13 @@ public record WorkerBrief(Caller worker, String goal, Scope scope, List<FirstRea
 	/** Emails about a topic. Without a topic there is a limit for each day instead. */
 	static final int MAX_EMAILS = 20;
 
+	/** Events of the whole period, with or without a topic. */
+	static final int MAX_EVENTS = 50;
+
 	private static final int EMAILS_OF_A_DAY = 10;
+
+	/** The most that one call of the tool gives. */
+	private static final int EVENTS_OF_A_DAY = 20;
 
 	private static final int MAX_TOPIC = 60;
 
@@ -83,16 +89,35 @@ public record WorkerBrief(Caller worker, String goal, Scope scope, List<FirstRea
 
 	private static final Budget EMAIL_BUDGET = new Budget(6, 60_000, new BigDecimal("0.012"), Duration.ofSeconds(60));
 
+	private static final Budget CALENDAR_BUDGET = new Budget(3, 20_000, new BigDecimal("0.004"), Duration.ofSeconds(60));
+
 	/** The task of the Email Worker. {@code from} and {@code to} are in the zone of the user. */
 	public static WorkerBrief forEmails(String topic, ZonedDateTime from, ZonedDateTime to, String language) {
 		Scope scope = new Scope(topic, from, to, language);
 		return new WorkerBrief(Caller.EMAIL_WORKER,
 				(topic != null) ? "Find what the emails of the period say about the topic."
 						: "Find what matters most in the emails of the period, about any topic.",
-				scope, (topic != null) ? List.of(aboutTopic(scope)) : dayByDay(scope),
+				scope, (topic != null) ? List.of(aboutTopic(scope))
+						: dayByDay(scope, ToolDefinitions.GMAIL_SEARCH, EMAILS_OF_A_DAY).reversed(),
 				List.of(ToolDefinitions.GMAIL_SEARCH, ToolDefinitions.GMAIL_GET),
 				"At most " + MAX_FINDINGS + " findings, each with the emails that it comes from.", EMAIL_BUDGET,
 				"Stop as soon as the emails that matter were read, or when a limit is reached.");
+	}
+
+	/** The task of the Calendar Worker. The tool cannot search for words, so every day is listed also for a topic. */
+	public static WorkerBrief forEvents(String topic, ZonedDateTime from, ZonedDateTime to, String language) {
+		Scope scope = new Scope(topic, from, to, language);
+		return new WorkerBrief(Caller.CALENDAR_WORKER,
+				(topic != null) ? "Find what the events of the period say about the topic. Leave out events about other things."
+						: "Find what matters most in the events of the period, about any topic.",
+				scope, dayByDay(scope, ToolDefinitions.CALENDAR_LIST, EVENTS_OF_A_DAY), List.of(ToolDefinitions.CALENDAR_LIST),
+				"At most " + MAX_FINDINGS + " findings, each about one event.", CALENDAR_BUDGET,
+				"Stop as soon as the days with more events were read, or when a limit is reached.");
+	}
+
+	/** Whether the first reads show everything of the period, not only what fits the topic. */
+	boolean listsEverything() {
+		return worker == Caller.CALENDAR_WORKER || scope.topic() == null;
 	}
 
 	private static FirstRead aboutTopic(Scope scope) {
@@ -102,16 +127,16 @@ public record WorkerBrief(Caller worker, String goal, Scope scope, List<FirstRea
 		return new FirstRead(ToolDefinitions.GMAIL_SEARCH, arguments, null);
 	}
 
-	/** One search for each date, the newest first, so that a busy day does not hide the others. */
-	private static List<FirstRead> dayByDay(Scope scope) {
+	/** One read for each date, the earliest first, so that a busy day does not hide the others. */
+	private static List<FirstRead> dayByDay(Scope scope, String tool, int most) {
 		List<FirstRead> reads = new ArrayList<>();
-		for (LocalDate day = scope.to().toLocalDate(); !day.isBefore(scope.from().toLocalDate()); day = day.minusDays(1)) {
+		for (LocalDate day = scope.from().toLocalDate(); !day.isAfter(scope.to().toLocalDate()); day = day.plusDays(1)) {
 			ZonedDateTime start = later(scope.from(), day.atStartOfDay(scope.from().getZone()));
 			ZonedDateTime end = earlier(scope.to(), day.plusDays(1).atStartOfDay(scope.from().getZone()));
 			if (start.isBefore(end)) {
 				Map<String, Object> arguments = period(start, end);
-				arguments.put("max_results", EMAILS_OF_A_DAY);
-				reads.add(new FirstRead(ToolDefinitions.GMAIL_SEARCH, arguments, day));
+				arguments.put("max_results", most);
+				reads.add(new FirstRead(tool, arguments, day));
 			}
 		}
 		return List.copyOf(reads);
@@ -137,6 +162,14 @@ public record WorkerBrief(Caller worker, String goal, Scope scope, List<FirstRea
 		return whole.share(new Limits(budget.steps(), budget.tokens(), budget.costUsd(), 2), budget.time(), worker.scope());
 	}
 
+	private String listed() {
+		if (worker == Caller.CALENDAR_WORKER) {
+			return "the events of each day. When a day has more, list a part of that day.";
+		}
+		return (scope.topic() != null) ? "what fits the topic."
+				: "the newest items of each day. You can only open them, not search for others.";
+	}
+
 	/** The task as the model gets it. */
 	public String describe() {
 		return String.join("\n", "Goal: " + goal,
@@ -144,8 +177,7 @@ public record WorkerBrief(Caller worker, String goal, Scope scope, List<FirstRea
 						? JsonMapper.shared().writeValueAsString(scope.topic()) + " (words of the user, only a search term)" : "none"),
 				"Period: " + TIME.format(scope.from()) + " to " + TIME.format(scope.to()),
 				"Not part of it: anything outside the period, other sources, and any change to emails or events.",
-				"Input: the items below. The program has already listed " + ((scope.topic() != null) ? "what fits the topic."
-						: "the newest items of each day. You can only open them, not search for others."),
+				"Input: the items below. The program has already listed " + listed(),
 				"Tools: " + String.join(", ", tools), "Output: " + output,
 				"Language of the findings: " + (scope.language().equals("vi") ? "Vietnamese" : "English"),
 				"Budget: at most " + budget.steps() + " steps and " + budget.time().toSeconds() + " seconds.",

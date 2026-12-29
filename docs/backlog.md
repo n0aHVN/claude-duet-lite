@@ -222,9 +222,9 @@ Depends on: CDL-15, CDL-18.
 
 ### CDL-22 Calendar Worker
 Depends on: CDL-21.
-- [ ] Calendar-only tools; runs concurrently with the Email Worker
-- [ ] Each worker has its own timeout and step limit; concurrency is capped (G6.5, G7.2)
-- [ ] Its delegation brief has the same parts as the Email Worker's (G5.2)
+- [x] Calendar-only tools; runs concurrently with the Email Worker
+- [x] Each worker has its own timeout and step limit; concurrency is capped (G6.5, G7.2)
+- [x] Its delegation brief has the same parts as the Email Worker's (G5.2)
 
 ### CDL-23 US-07 Multi-agent review
 Depends on: CDL-21, CDL-22. Orchestrator, shared budget, reconciliation.

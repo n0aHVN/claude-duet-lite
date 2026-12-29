@@ -21,6 +21,7 @@
 | Method | What it does |
 |---|---|
 | `forEmails()` | The task of the Email Worker for a topic or for all topics |
+| `forEvents()` | The task of the Calendar Worker. Every day is listed, also for a topic, because the tool cannot search |
 | `describe()` | The task as text for the model |
 | `share()` | Its part of the budget of the run |
 
@@ -31,6 +32,8 @@ forEmails(null, 22/12 10:00, 29/12 10:00, "en")
 input: 29/12 00:00–10:00, 28/12, 27/12 … 23/12, 22/12 10:00–24:00   8 searches, 10 emails each
 forEmails("Alpha", …)
 input: one search for "Alpha" over the whole period, 20 emails
+forEvents("Alpha", 29/12 10:00, 05/01 10:00, "en")
+input: 29/12 10:00–24:00, 30/12, 31/12 … 05/01 00:00–10:00          8 lists, 20 events each, 50 in all
 ```
 
 ## 4. Dependencies

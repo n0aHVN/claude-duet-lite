@@ -36,6 +36,7 @@ Metadata của một sự kiện:
   "end": "2026-12-28T11:30:00+07:00",
   "time_zone": "Asia/Ho_Chi_Minh",
   "all_day": false,
+  "updated": "2026-12-27T02:00:00Z",
   "attendees": ["Lan Tran <lan@example.com>"],
   "attendee_count": 1
 }
@@ -59,7 +60,7 @@ Sự kiện không có mô tả thì `"missing_fields": ["excerpt"]`.
 
 - Business rules: mỗi lần lặp của sự kiện định kỳ là một sự kiện riêng; không tạo, sửa hay xóa.
 - Design patterns: Adapter.
-- Things to be careful about: còn trang tiếp mà chưa có sự kiện nào thì báo lỗi, không nói "không có gì". Google tự điền giờ kết thúc cho sự kiện không có giờ kết thúc, nên phải xem `endTimeUnspecified`. Với sự kiện cả ngày, ngày kết thúc không thuộc sự kiện.
+- Things to be careful about: còn trang tiếp mà chưa có sự kiện nào thì báo lỗi, không nói "không có gì". Google tự điền giờ kết thúc cho sự kiện không có giờ kết thúc, nên phải xem `endTimeUnspecified`. Với sự kiện cả ngày, ngày kết thúc không thuộc sự kiện. `updated` là lần thay đổi cuối của bất kỳ điều gì, kể cả câu trả lời của khách mời, nên không có nghĩa là cuộc họp đã bị dời.
 
 ## 7. My Understanding
 

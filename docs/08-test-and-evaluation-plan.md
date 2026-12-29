@@ -382,3 +382,12 @@ for each version of the Skill. One question is about a meeting that does not exi
 - **Worker and single agent**, one question about long made-up emails, `upstage/solar-mini-4-5`, one run: 12,680 and 27,650 tokens. Both opened the
   same three emails and found the same facts; the agent also read the calendar. Details: [ADR 0012](adr/0012-two-workers.md#measured).
 - **Limit**: one run each, so the numbers show the size only. No request of the chat reaches the worker before CDL-23, so there is no hand test yet.
+
+### CDL-22 Calendar Worker (2026-12-29)
+- **All tests**: 908 backend tests passed.
+- **Automated tests**: both sources are read at the same time (a barrier that opens only for two reads at once), nothing of one worker is in the
+  prompts of the other, a limit of one does not stop the other, a worker that is late is ignored and not saved, an interrupted review asks only
+  for the missing answer, at most 50 events, a busy day, emails refused, exactly one event for each finding.
+- **Real model**, four made-up events, `upstage/solar-mini-4-5`, one run: 1,692 tokens, 0.00006 US dollars, 2.2 s. It found the two events of
+  the topic, left out the other two and did not follow an instruction in one of them.
+- **Found on the way**: two searches in one step could together pass the 20 emails of a topic. Fixed, with a test.

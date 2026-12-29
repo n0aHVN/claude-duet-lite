@@ -11,8 +11,8 @@
 
 ## 2. Responsibilities
 
-1. Run the first reads of the brief, the newest day first.
-2. Let the model ask for more reads, inside its tools, its period and its limits.
+1. Run the first reads of the brief: emails from the newest day back, events from today on.
+2. Let the model ask for more reads, inside its tools, its period and its limits. A calendar that was listed completely needs no more.
 3. Ask for the findings and have them checked.
 4. Record what it did, without content.
 
@@ -24,6 +24,7 @@
 | `firstReads()` | Two reads at once, until the list is long enough or time is short |
 | `readMore()` | The loop: the model asks, code checks and reads |
 | `check()` | Refuses a read that is not allowed, repeated or outside the limits |
+| `late()` | The recorded result of a worker that nobody waits for any more |
 
 ### Example
 
@@ -37,10 +38,16 @@ model  findings: 3                             → 2 accepted, 1 refused
 result COMPLETED, 2 findings, read 3, opened 2
 ```
 
+```text
+brief: events about "Alpha", 29/12–05/01
+code   calendar_list_events for each of 8 dates → S1 … S4, no day has more
+model  findings: 2, each with exactly 1 event   → C1, C2
+```
+
 ## 4. Dependencies
 
 - Uses: `AgentTools`, `ToolExecutor`, `ReadItems`, `FindingCheck`, `CheckedCall`, `RunBudget`, `AuditTrail`.
-- Called by: `ReviewOrchestrator` (CDL-22), tests.
+- Called by: `ReviewOrchestrator`, tests.
 - Collaborates with: `WorkerBrief`, `WorkerResult`.
 
 ## 5. Position in Workflow

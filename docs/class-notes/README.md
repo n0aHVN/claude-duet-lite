@@ -344,7 +344,7 @@ Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm ho�
 
 ### `agent` (5)
 
-One worker of a review: its task, its loop and the check of its findings. Decision: [ADR 0012](../adr/0012-two-workers.md).
+The workers of a review: its task, its loop and the check of its findings. Decision: [ADR 0012](../adr/0012-two-workers.md).
 
 | Class | Exists to |
 |---|---|
@@ -353,6 +353,12 @@ One worker of a review: its task, its loop and the check of its findings. Decisi
 | [Finding](agent/Finding.md) | Hold one statement with its sources and proving words |
 | [FindingCheck](agent/FindingCheck.md) | Decide which findings may be used |
 | [WorkerResult](agent/WorkerResult.md) | Say what was found, what is missing and what was used |
+
+### `orchestrator` (1)
+
+| Class | Exists to |
+|---|---|
+| [ReviewOrchestrator](orchestrator/ReviewOrchestrator.md) | Run both workers at the same time and wait no longer than allowed |
 
 ### `observability` (2)
 

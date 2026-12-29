@@ -36,8 +36,8 @@ Chat.tsx -> app/actions.ts -> lib/api.ts -> RunController -> ConversationService
 | `routing` | Describes a request, selects its path, starts and ends the run | `RunService`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry` |
 | `harness` | Paths of one read (`DirectLookup`) and of several reads (`AgentLoop`), with plan, compaction, repeat check and saved steps | `AgentLoop`, `DirectLookup`, `Planner`, `History`, `StepLog` |
 | `workflows` | Daily brief and urgent emails, in five fixed stages | `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
-| `agent` | Workers of a multi-agent review: brief, reads, checked findings (being built, CDL-21 and CDL-22) | `Worker`, `WorkerBrief`, `FindingCheck` |
-| `orchestrator` | Runs the workers and combines their results (empty until CDL-23) | |
+| `agent` | Workers of a multi-agent review: brief, reads, checked findings (no request reaches them before CDL-23) | `Worker`, `WorkerBrief`, `FindingCheck` |
+| `orchestrator` | Runs both workers at the same time; comparing and the report follow in CDL-23 | `ReviewOrchestrator` |
 | `skills` | Finds, chooses and loads the app's own Skills | `SkillService`, `SkillSelector`, `SkillLibrary` |
 | `grounding` | Labels what was read, finds quotes, decides whether an answer has evidence | `CompletionCheck`, `ReadItems`, `Passages`, `ContextAnswer` |
 | `mcp` | The tools, and the only checked way to call them | `ToolExecutor`, `ToolPolicy`, `ToolDefinitions`, `McpServerConfig` |

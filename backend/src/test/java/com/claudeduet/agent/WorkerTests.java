@@ -3,6 +3,7 @@ package com.claudeduet.agent;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Collections;
@@ -33,7 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-/** Each row of specs/006-multi-agent/contracts/worker.md for the Email Worker. */
+/** Each row of specs/006-multi-agent/contracts/worker.md, first for the Email Worker, then what differs for the calendar. */
 class WorkerTests extends IntegrationTest {
 
 	private static final ZonedDateTime NOW = ZonedDateTime.of(2026, 12, 29, 10, 0, 0, 0, ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -420,6 +421,114 @@ class WorkerTests extends IntegrationTest {
 		worker.run(run, brief, share);
 
 		assertThat(spans.findByRunIdOrderByCreatedAt(run)).noneMatch(span -> span.getName().equals("email"));
+	}
+
+	private static WorkerBrief events(String topic) {
+		return WorkerBrief.forEvents(topic, NOW, NOW.plusDays(7), "en");
+	}
+
+	/** {@code day} days after today from 11:00, one each minute. */
+	private void addEvents(int day, int number) {
+		for (int i = 0; i < number; i++) {
+			OffsetDateTime start = NOW.plusDays(day).withHour(11).plusMinutes(i).toOffsetDateTime();
+			google.addEvent("d" + day + "e" + i, "Day " + day + " event " + i, start, start.plusMinutes(1), Map.of());
+		}
+	}
+
+	private static String event(String... labels) {
+		return """
+				{"quotes":[],"statement":"The Alpha meeting is at 14:00","source_labels":["%s"],"uncertain":false}"""
+			.formatted(String.join("\",\"", labels));
+	}
+
+	@Test
+	void theCalendarBriefHasTheSamePartsAndStartsToday() {
+		assertThat(events("Alpha").describe()).contains("Goal: ", "Topic: \"Alpha\"", "Period: 2026-12-29 10:00 +07:00 to 2027-01-05 10:00 +07:00",
+				"Not part of it: ", "Input: ", "Tools: calendar_list_events\n", "Output: At most 10 findings",
+				"Budget: at most 3 steps and 60 seconds", "Stop rule: ");
+		assertThat(events("Alpha").input()).extracting(WorkerBrief.FirstRead::day)
+			.containsExactlyElementsOf(IntStream.rangeClosed(0, 7).mapToObj(i -> LocalDate.of(2026, 12, 29).plusDays(i)).toList());
+		assertThat(events(null).describe()).contains("Topic: none");
+	}
+
+	@Test
+	void aCalendarThatWasListedCompletelyNeedsOneAnswer() {
+		OffsetDateTime start = NOW.plusDays(1).withHour(14).toOffsetDateTime();
+		google.addEvent("e1", "Alpha", start, start.plusHours(1), Map.of("updated", "2026-12-28T02:00:00.000Z"));
+		google.addEvent("e2", "Holiday", start.plusDays(1), start.plusDays(3), Map.of());
+		model.answer(findings(event("S1")));
+
+		WorkerResult result = run(events("Alpha"));
+
+		assertThat(result.status()).isEqualTo(Status.COMPLETED);
+		assertThat(result.findings()).extracting(Finding.Checked::label).containsExactly("C1");
+		assertThat(result.counts().read()).as("an event of several days counts once").isEqualTo(2);
+		assertThat(result.gaps()).isEmpty();
+		assertThat(model.requests).hasSize(1);
+		assertThat(model.prompt(0)).contains("Exactly 1 label", "\"updated\" : \"2026-12-28 09:00\"").doesNotContain("calendar:", "secret request");
+	}
+
+	@Test
+	void anEmptyCalendarNeedsNoModelAlsoForATopic() {
+		google.addEvent("old", "Alpha", NOW.minusDays(2).toOffsetDateTime(), NOW.minusDays(1).toOffsetDateTime(), Map.of());
+
+		assertThat(run(events("Alpha"))).extracting(WorkerResult::status, result -> result.counts().read())
+			.containsExactly(Status.COMPLETED, 0);
+		assertThat(model.requests).isEmpty();
+	}
+
+	@Test
+	void listsAtMostFiftyEventsAndNamesTheOtherDays() {
+		for (int day = 0; day < 8; day++) {
+			addEvents(day, (day == 7) ? 0 : 15);
+		}
+		model.answer("DONE", NONE);
+
+		WorkerResult result = run(events(null));
+
+		assertThat(result.counts().read()).isEqualTo(50);
+		assertThat(result.gaps()).startsWith(new Gap(Gap.Kind.MORE_THAT_DAY, LocalDate.of(2027, 1, 1)))
+			.contains(new Gap(Gap.Kind.DAY_NOT_READ, LocalDate.of(2027, 1, 2)), new Gap(Gap.Kind.DAY_NOT_READ, LocalDate.of(2027, 1, 5)))
+			.hasSize(5);
+	}
+
+	@Test
+	void theRestOfABusyDayCanBeListedButNoEmails() {
+		addEvents(1, 25);
+		model.askFor("calendar_list_events {\"from\":\"2026-12-30T11:20:00+07:00\",\"to\":\"2026-12-31T00:00:00+07:00\",\"max_results\":20}",
+				"gmail_search_messages {\"from\":\"2026-12-22T10:00:00+07:00\"}",
+				"calendar_list_events {\"from\":\"2026-01-01T00:00:00+07:00\",\"to\":\"2026-02-01T00:00:00+07:00\"}");
+		model.answer("DONE", findings(event("S25")));
+
+		WorkerResult result = run(events(null), 3, 60_000, "0.01", Duration.ofSeconds(60));
+
+		assertThat(result.counts().read()).isEqualTo(25);
+		assertThat(result.findings()).hasSize(1);
+		assertThat(refusals()).containsExactlyInAnyOrder("PERMISSION_DENIED", "INVALID_ARGUMENTS");
+		assertThat(model.prompt(0)).contains("by the program for 2026-12-30: 20 found, and there are more");
+		assertThat(google.reads).allMatch(read -> read.getPath().contains("calendar"));
+	}
+
+	@Test
+	void aFindingAboutTwoEventsHasTheWrongForm() {
+		addEvents(1, 2);
+		model.answer(findings(event("S1", "S2")), findings(event("S1")));
+
+		assertThat(run(events(null)).findings()).hasSize(1);
+		assertThat(model.lastMessage(1)).contains("findings[0].source_labels must have exactly 1 label");
+	}
+
+	@Test
+	void twoSearchesOfOneStepStayBelowTheLimitTogether() {
+		for (int i = 0; i < 15; i++) {
+			google.addMessage("m" + i, LAN, "Alpha " + i, NOW.minusHours(i + 1).toInstant(), "Text");
+			google.addMessage("b" + i, LAN, "Beta " + i, NOW.minusHours(i + 1).toInstant(), "Text");
+		}
+		model.askFor("gmail_search_messages {\"keywords\":\"Beta\",\"max_results\":5}", "gmail_search_messages {\"sender\":\"lan\"}");
+		model.answer("DONE", NONE);
+
+		assertThat(run(about("Alpha")).counts().read()).isEqualTo(20);
+		assertThat(refusals()).containsExactly("LIMIT");
 	}
 
 }

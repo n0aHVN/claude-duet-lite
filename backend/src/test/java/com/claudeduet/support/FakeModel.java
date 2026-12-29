@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
@@ -28,6 +29,9 @@ public final class FakeModel {
 	}
 
 	private final Queue<Prepared> answers = new ConcurrentLinkedQueue<>();
+
+	/** Answers for the worker with these tools, because two workers ask at the same time. */
+	private final Map<String, Queue<Prepared>> byTools = new ConcurrentHashMap<>();
 
 	private final AtomicInteger calls = new AtomicInteger();
 
@@ -63,7 +67,7 @@ public final class FakeModel {
 			Integer failure = automatic ? null : failures.poll();
 			Prepared answer = automatic
 					? new Prepared("stop", plans ? plan : "{\"skill\":\"" + skill + "\"}", List.of())
-					: (failure == null) ? answers.poll() : null;
+					: (failure == null) ? next(request) : null;
 			// Without a prepared answer the call fails, so a test cannot pass by accident.
 			int code = (failure != null) ? failure : (status == 200 && answer == null) ? 500 : status;
 			byte[] body = JsonMapper.shared()
@@ -80,8 +84,39 @@ public final class FakeModel {
 		server.start();
 	}
 
+	private Prepared next(JsonNode request) {
+		String prompt = request.at("/messages/1/content").asString("");
+		return byTools.entrySet()
+			.stream()
+			.filter(entry -> prompt.contains(tools(entry.getKey())))
+			.findFirst()
+			.map(Map.Entry::getValue)
+			.orElse(answers)
+			.poll();
+	}
+
+	private static String tools(String first) {
+		return "Tools: " + first;
+	}
+
+	/** Moves everything that is prepared so far to the worker whose first tool this is. */
+	public void forWorker(String firstTool) {
+		Queue<Prepared> own = byTools.computeIfAbsent(firstTool, any -> new ConcurrentLinkedQueue<>());
+		own.addAll(answers);
+		answers.clear();
+	}
+
+	/** The user messages that the worker with this first tool sent. */
+	public List<String> promptsOf(String firstTool) {
+		return requests.stream()
+			.map(request -> request.at("/messages/1/content").asString(""))
+			.filter(prompt -> prompt.contains(tools(firstTool)))
+			.toList();
+	}
+
 	public void reset() {
 		answers.clear();
+		byTools.clear();
 		failures.clear();
 		requests.clear();
 		status = 200;

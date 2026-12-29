@@ -12,7 +12,7 @@
 ## 2. Responsibilities
 
 1. Turn the entries into JSON for a prompt, without fields that help no answer.
-2. Convert all times to the user's time zone, and add the weekday for the model.
+2. Convert all times to the user's time zone, also the last change of an event, and add the weekday for the model.
 3. Know the IDs that an answer may name.
 4. Write one source line for an ID.
 5. Make the `Evidence` row that is saved for an ID.
