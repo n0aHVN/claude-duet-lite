@@ -40,7 +40,7 @@ What `sameMeeting()` does with pairs of the model, for the event "Alpha Testing"
 
 ## 4. Dependencies
 
-- Uses: `CheckedCall`, `PromptTemplate` (`review-pairs/v1`), `WorkerResult`.
+- Uses: `CheckedCall`, `PromptTemplate` (`review-pairs/v1`), `WorkerResult`, `TitleWords`.
 - Called by: `ReviewOrchestrator`.
 - Collaborates with: `ReviewText`, which writes the report from the pairs.
 

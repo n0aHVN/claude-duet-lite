@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Stories 1 to 4 (CDL-55) done on 2026-12-30; story 5 (CDL-56) done on 2026-12-30; stories 6 (CDL-29) and 7 (CDL-57) specified and clarified, not built
+**Status**: Stories 1 to 4 (CDL-55) done on 2026-12-30; stories 5 (CDL-56) and 6 (CDL-29) done on 2026-12-30; story 7 (CDL-57) specified and clarified, not built
 
 **Tickets** (`docs/backlog.md`): CDL-55 (stories 1 to 4), CDL-56 (story 5), CDL-29 (story 6), CDL-57 (story 7).
 

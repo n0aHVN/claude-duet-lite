@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { approveEmailAction, denyEmailAction } from "@/app/actions";
+import { approveEmailAction, denyCardAction } from "@/app/actions";
 import {
   type Card,
   CARD_PROBLEMS,
@@ -51,14 +51,14 @@ export function EmailCard({
     setProblem(null);
     let result: CardResult;
     try {
-      result = await (button === "approve" ? approveEmailAction(card.id, text, isNew ? subject : null) : denyEmailAction(card.id));
+      result = await (button === "approve" ? approveEmailAction(card.id, text, isNew ? subject : null) : denyCardAction(card.id));
     } catch {
       result = { problem: "NO_REPLY" };
     }
     setBusy(null);
     if ("card" in result) onChange(result.card);
     else if (result.problem === "NO_REPLY") onChange({ ...card, state: "SENDING" });
-    else setProblem(result.problem);
+    else setProblem(result.problem === "INVALID_EVENTS" ? "FAILED" : result.problem);
   }
 
   if (card.recipient === null) return null;

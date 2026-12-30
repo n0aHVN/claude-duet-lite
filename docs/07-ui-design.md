@@ -36,7 +36,7 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Progress | Polls the run about once a second; streaming only if time allows |
 | Sources (CDL-18, built) | A numbered list below the reply. A click shows exactly the passage behind the answer and a link to Gmail, or says that the email is gone. Text only |
 | Helpers of a review (CDL-23, built) | One short line for each helper below the path: what it read, how many findings, how long, or why it did not finish. Also after a reload |
-| Approval card | Inline: reply (recipient, subject, full text) or event preview, expiry, **Approve and send** (for an event: **Approve and create**) / **Deny**. The text of a reply can be edited on the card. A new email (CDL-56, built) says "A new email will be sent to this address with this content"; its subject can be edited too, its address not. It stays open while other tasks run, and shows its result after the decision. An event prepared from an email shows its source and marks a default end time |
+| Approval card | Inline: reply (recipient, subject, full text) or event preview, expiry, **Approve and send** (for an event: **Approve and create**) / **Deny**. The text of a reply can be edited on the card. A new email (CDL-56, built) says "A new email will be sent to this address with this content"; its subject can be edited too, its address not. It stays open while other tasks run, and shows its result after the decision. A card with events (CDL-29, built) lists up to 5, each with a checkbox, its source email, and title, date, start, end and place that can be changed; it marks a default end time, names events that overlap and does not stop the user, and shows the result of each event |
 | Run details | Recommended and selected pattern, reason, tool calls, stop reason, cost |
 | Memory page | Remembered senders with source and date; edit and delete (CDL-37) |
 | Cost and feedback | Cost per run and per day; rate a result (CDL-35) |
@@ -45,13 +45,17 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 ## Event from an email (CDL-29)
 ```text
 ┌───────────────────────────────────────┐
-│ Change your calendar?                 │
-│ [x] New: Project Alpha meeting        │
-│     16/01/2027, 10:00–11:00 (default) │
-│     Source: email from Lan [E1]       │
+│ Create these events?                  │
+│ [x] Title [Project Alpha meeting    ] │
+│     Start [16/01/2027 10:00] Saturday │
+│     End   [16/01/2027 11:00]          │
+│     (60 minutes, default)             │
+│     Place [Room 3                   ] │
+│     Overlaps: Design review 10:30     │
+│     Source: email from Lan            │
 │ [x] Move: Beta meeting (CDL-57)       │
 │     Wed 09:00 → Thu 14:00             │
-│     Source: email from Nam [E2]       │
+│     Source: email from Nam            │
 │    [ Approve and create ]   [ Deny ]  │
 └───────────────────────────────────────┘
 ```

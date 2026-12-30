@@ -54,7 +54,9 @@ public final class FakeGoogle {
 
 	public static final String CALENDAR = "https://www.googleapis.com/auth/calendar.events.readonly";
 
-	public static final List<String> ALL_SCOPES = List.of("openid", "email", "profile", GMAIL, GMAIL_SEND, CALENDAR);
+	public static final String CALENDAR_WRITE = "https://www.googleapis.com/auth/calendar.events";
+
+	public static final List<String> ALL_SCOPES = List.of("openid", "email", "profile", GMAIL, GMAIL_SEND, CALENDAR, CALENDAR_WRITE);
 
 	public record Account(String subject, String email) {
 	}
@@ -146,6 +148,20 @@ public final class FakeGoogle {
 	/** Calendar events as Google returns them, in order. */
 	public final List<Map<String, Object>> events = new CopyOnWriteArrayList<>();
 
+	/** Path and query of every request to create an event, also one that failed. */
+	public final List<URI> createRequests = new CopyOnWriteArrayList<>();
+
+	/** What the app sent for every created event. */
+	public final List<JsonNode> created = new CopyOnWriteArrayList<>();
+
+	public volatile Sending creating;
+
+	/** Answers to the next creations, which do not happen. */
+	public final Queue<Failure> createFailures = new ConcurrentLinkedQueue<>();
+
+	/** Runs before an event is created. */
+	public volatile Runnable duringCreate;
+
 	/** Whether a list of events looks at the time. Only for events added with a time. */
 	private volatile boolean eventTimes;
 
@@ -205,6 +221,12 @@ public final class FakeGoogle {
 		searchable.clear();
 		searches = false;
 		events.clear();
+		createRequests.clear();
+		created.clear();
+		creating = Sending.WORKS;
+		createFailures.clear();
+		duringCreate = () -> {
+		};
 		eventTimes = false;
 		eventPageSize = Integer.MAX_VALUE;
 		duringRead = () -> {
@@ -482,7 +504,17 @@ public final class FakeGoogle {
 
 	/** Does not filter by date or state: it returns the events in pages. */
 	private void calendar(HttpExchange exchange) throws IOException {
+		if (exchange.getRequestMethod().equals("POST")) {
+			create(exchange);
+			return;
+		}
 		if (!accepted(exchange)) {
+			return;
+		}
+		String id = exchange.getRequestURI().getPath().replaceFirst(".*/events/?", "");
+		if (!id.isEmpty()) {
+			Map<String, Object> event = events.stream().filter(one -> id.equals(one.get("id"))).findFirst().orElse(null);
+			reply(exchange, (event != null) ? 200 : 404, (event != null) ? event : Map.of());
 			return;
 		}
 		MultiValueMap<String, String> query = UriComponentsBuilder.fromUri(exchange.getRequestURI())
@@ -499,6 +531,39 @@ public final class FakeGoogle {
 			body.put("nextPageToken", String.valueOf(to));
 		}
 		reply(exchange, 200, body);
+	}
+
+	private void create(HttpExchange exchange) throws IOException {
+		JsonNode body = json.readTree(new GZIPInputStream(exchange.getRequestBody()).readAllBytes());
+		createRequests.add(exchange.getRequestURI());
+		duringCreate.run();
+		String token = String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")).replace("Bearer ", "");
+		if (!issuedTokens.contains(token)) {
+			reply(exchange, 401, Map.of());
+			return;
+		}
+		Failure failure = createFailures.poll();
+		if (failure != null) {
+			reply(exchange, failure.status(), Map.of("error", Map.of("code", failure.status())));
+			return;
+		}
+		String id = body.path("id").asString();
+		if (events.stream().anyMatch(event -> id.equals(event.get("id")))) {
+			reply(exchange, 409, Map.of("error", Map.of("code", 409)));
+			return;
+		}
+		if (creating != Sending.REQUEST_LOST) {
+			created.add(body);
+			boolean times = eventTimes || events.isEmpty();
+			addEvent(id, body.path("summary").asString(), OffsetDateTime.parse(body.path("start").path("dateTime").asString()),
+					OffsetDateTime.parse(body.path("end").path("dateTime").asString()), Map.of());
+			eventTimes = times;
+		}
+		if (creating != Sending.WORKS) {
+			exchange.close();
+			return;
+		}
+		reply(exchange, 200, Map.of("id", id));
 	}
 
 	private String idToken(Grant grant) {

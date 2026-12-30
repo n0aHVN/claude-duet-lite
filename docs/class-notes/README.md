@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 158 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 29/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 180 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 30/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -42,6 +42,9 @@ flowchart TD
   AL --> CC
   RS -- WORKFLOW email-reply --> RW[ReplyWorkflow] --> TE
   RS -- WORKFLOW new-email --> NW[NewEmailWorkflow] --> TA[TypedAddresses]
+  RS -- WORKFLOW email-event --> EW[EventWorkflow] --> ET[EmailTarget] --> TE
+  EW --> MD[MeetingReader] --> CC
+  EW --> MP[MeetingProposals]
   RW --> CC
   RS -- MULTI_AGENT --> RO[ReviewOrchestrator] --> WK[2 x Worker]
   WK --> TE
@@ -62,6 +65,19 @@ flowchart TD
   ES --> AS
   ES --> TE["ToolExecutor.callApproved()"] --> MC[McpToolClient] --> G["GmailConnector.sendReply() or sendNew()"]
   ES -. câu trả lời bị mất .-> FS["GmailConnector.findSent()"]
+```
+
+## Luồng duyệt và tạo sự kiện
+
+```mermaid
+flowchart TD
+  BW[BriefWorkflow hoặc EventWorkflow] --> MR[MeetingReader: model đọc cuộc họp] --> MP[MeetingProposals: code kiểm tra]
+  MP -- EventsDraft --> RS[RunService] --> AS[ApprovalService] --> DB[(Approval, CalendarChange)]
+  AC[ApprovalController: nút bấm] --> EM[EventMaker]
+  EM --> AS
+  EM --> EC[EventCalendar: đã có trong lịch chưa]
+  EM --> TE["ToolExecutor.callApproved()"] --> C["CalendarConnector.create()"]
+  EM -. câu trả lời bị mất .-> FE["CalendarConnector.exists()"]
 ```
 
 ## Luồng đăng nhập Google
@@ -192,12 +208,13 @@ Mỗi class một file, thư mục giống package trong code.
 | [Capability](routing/Capability.md) | Liệt kê những gì một yêu cầu có thể cần: `GMAIL`, `CALENDAR` |
 | [RunActiveException](routing/RunActiveException.md) | Another request is handling this run |
 
-### `common` (2)
+### `common` (3)
 
 | Class | Tồn tại để |
 |---|---|
 | [Backoff](common/Backoff.md) | Say how long to wait before the next try |
 | [UserClock](common/UserClock.md) | Give the clock in the time zone of the user |
+| [TitleWords](common/TitleWords.md) | Give the words of a title that tell meetings apart |
 
 ### `llm` (17)
 
@@ -262,12 +279,13 @@ Các tool MCP gọi chúng. `DirectLookup` và `AgentLoop` dùng chúng.
 | [MessageText](connectors/gmail/MessageText.md) | Tìm phần chữ đọc được trong một email |
 | [OutgoingMessage](connectors/gmail/OutgoingMessage.md) | Build the email that is sent, for exactly one recipient |
 
-### `connectors.calendar` (2)
+### `connectors.calendar` (3)
 
 | Class | Tồn tại để |
 |---|---|
-| [CalendarConnector](connectors/calendar/CalendarConnector.md) | Liệt kê sự kiện trong lịch chính của người dùng, chỉ đọc |
+| [CalendarConnector](connectors/calendar/CalendarConnector.md) | Liệt kê sự kiện trong lịch chính, và tạo sự kiện đã được duyệt |
 | [CalendarRange](connectors/calendar/CalendarRange.md) | Mô tả khoảng thời gian cần xem lịch |
+| [NewEvent](connectors/calendar/NewEvent.md) | Hold the values of one event to create, without guests |
 
 ### `mcp` (8)
 
@@ -299,7 +317,7 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [History](harness/History.md) | Keeps the messages of an agent within a fixed space |
 | [SearchValues](harness/SearchValues.md) | Turn a request into the checked values of one search |
 
-### `workflows` (10)
+### `workflows` (15)
 
 The daily brief. The stages as a picture: [daily brief workflow](../diagrams/daily-brief-workflow.md)
 
@@ -315,6 +333,11 @@ The daily brief. The stages as a picture: [daily brief workflow](../diagrams/dai
 | [NewEmailWorkflow](workflows/NewEmailWorkflow.md) | From a request for a new email to a card; sees no email or event |
 | [NewEmailWriter](workflows/NewEmailWriter.md) | Let the model write subject and text of a new email |
 | [TypedAddresses](workflows/TypedAddresses.md) | Select the recipient from what the user typed |
+| [EventWorkflow](workflows/EventWorkflow.md) | From a request about one email to a card with an event; cannot create |
+| [EmailTarget](workflows/EmailTarget.md) | Find the one email that a request is about |
+| [MeetingReader](workflows/MeetingReader.md) | Let the model read the meetings of emails and check its words |
+| [MeetingProposals](workflows/MeetingProposals.md) | Decide in code which meetings go on the card |
+| [EventText](workflows/EventText.md) | Say in words what was found and what is unclear |
 
 ### `grounding` (6)
 
@@ -340,7 +363,7 @@ The daily brief. The stages as a picture: [daily brief workflow](../diagrams/dai
 | [Skill](skills/Skill.md) | Chứa phần tóm tắt của một Skill mà không có nội dung |
 | [InvalidSkillChoiceException](skills/InvalidSkillChoiceException.md) | Báo rằng model đã hai lần nêu một Skill không hợp lệ |
 
-### `persistence` (24)
+### `persistence` (28)
 
 Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm hoặc đổi một trường thì phải viết migration mới. Bảng dữ liệu: [data model](../04-data-model.md).
 
@@ -372,10 +395,12 @@ Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm ho�
 | [ApprovalRepository](persistence/ApprovalRepository.md) | Read approvals and change their state safely |
 | [OutgoingEmail](persistence/OutgoingEmail.md) | The content of a card, with an encrypted text |
 | [OutgoingEmailRepository](persistence/OutgoingEmailRepository.md) | Save, change and delete the content of cards |
+| [CalendarChange](persistence/CalendarChange.md) | One event of a card, encrypted, with its result |
+| [CalendarChangeRepository](persistence/CalendarChangeRepository.md) | Read events of cards and change their state safely |
 
-### `approval` (6)
+### `approval` (16)
 
-The card on which the user approves an email, and its sending. Decisions: [ADR 0013](../adr/0013-send-a-reply-after-approval.md) and [ADR 0014](../adr/0014-send-a-new-email-to-a-typed-address.md).
+The card on which the user approves an email or calendar events, and what happens after the button. Decisions: [ADR 0013](../adr/0013-send-a-reply-after-approval.md) and [ADR 0014](../adr/0014-send-a-new-email-to-a-typed-address.md); events: [ADR 0006](../adr/0006-calendar-event-creation.md).
 
 | Class | Exists to |
 |---|---|
@@ -383,8 +408,18 @@ The card on which the user approves an email, and its sending. Decisions: [ADR 0
 | [EmailSender](approval/EmailSender.md) | Send an approved email once, and find out what became of it |
 | [Fingerprint](approval/Fingerprint.md) | One value for everything that was approved |
 | [Draft](approval/Draft.md) | The content of one email |
-| [Card](approval/Card.md) | One view of an approval and its email |
+| [Card](approval/Card.md) | One view of an approval and its email or events |
 | [InvalidContentException](approval/InvalidContentException.md) | A text or subject cannot be sent; the card stays open |
+| [Proposal](approval/Proposal.md) | What a run can hand over for a card: an email or events |
+| [EventsDraft](approval/EventsDraft.md) | The content of a card with one to five events |
+| [EventValues](approval/EventValues.md) | Title, times, zone, place and description of one event |
+| [EventInput](approval/EventInput.md) | One ticked event as the page sends it |
+| [EventRules](approval/EventRules.md) | Check the values of an event |
+| [SameMeeting](approval/SameMeeting.md) | Decide whether two events are the same meeting |
+| [Busy](approval/Busy.md) | One event that is already in the calendar |
+| [EventCalendar](approval/EventCalendar.md) | Read the calendar around proposed events |
+| [EventMaker](approval/EventMaker.md) | Create approved events once, and find out what became of them |
+| [InvalidEventsException](approval/InvalidEventsException.md) | Values cannot be created; the card stays open |
 
 ### `agent` (5)
 
@@ -415,7 +450,7 @@ The workers of a review: its task, its loop and the check of its findings. Decis
 | [AuditTrail](observability/AuditTrail.md) | Record every tool call of a run |
 | [ModelCallRecorder](observability/ModelCallRecorder.md) | Ghi lại mỗi lần gọi model của một run |
 
-### `evaluation` (12)
+### `evaluation` (13)
 
 Các chương trình dòng lệnh để đo chất lượng, không thuộc ứng dụng web. Chúng gọi model thật với dữ liệu tự tạo. Cách chạy: [evaluation/README.md](../../evaluation/README.md).
 

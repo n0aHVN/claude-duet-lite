@@ -12,6 +12,7 @@
 ## 2. Responsibilities
 
 1. Hold run, user, action, fingerprint, state and times.
+2. For a card with events, remember whether it stands below a brief, and whether that brief missed a source.
 
 ## 3. Key Methods
 
@@ -29,7 +30,7 @@ run 6f1c…  action SEND_REPLY  state WAITING  created 15:05  expires 15:20  dec
 
 - Uses: JPA.
 - Called by: `ApprovalService`, `ToolExecutor`.
-- Collaborates with: `OutgoingEmail`, which holds the content.
+- Collaborates with: `OutgoingEmail`, and `CalendarChange`, which hold the content.
 
 ## 5. Position in Workflow
 

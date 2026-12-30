@@ -33,7 +33,7 @@ export type RunReply = {
   sources: Source[];
   /** Empty except for a review. */
   workers: Worker[];
-  /** An email that waits for the user, or null. */
+  /** An email or events that wait for the user, or null. */
   card: Card | null;
 };
 
@@ -229,23 +229,35 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
 
 const WAITING = "No reply yet. The app may still be working on it, so this page keeps checking.";
 
-/** The message above a card says the same as the card. */
+/** The message above a card says the same as the card. A brief stays, and the result stands below it, as the backend saves it. */
 function withCard(messages: Message[], card: Card): Message[] {
   const end = cardEnd(card);
   return messages.map((message) =>
     message.kind === "reply" && message.card?.id === card.id
-      ? { ...message, card, ...(end && { text: end.text, ...replyLabel("COMPLETED", end.stopReason) }) }
+      ? {
+          ...message,
+          card,
+          ...(end && {
+            text: card.fromBrief ? `${message.text}\n\n${end.text}` : end.text,
+            ...replyLabel("COMPLETED", end.stopReason),
+          }),
+        }
       : message,
   );
 }
 
-/** Only one card waits in a conversation, so a new one takes the place of the older one. */
+/** A new email takes the place of the older one, and the events of a new brief that of the brief before it. */
 function afterNewCard(messages: Message[], added: Card | null): Message[] {
   if (added === null) return messages;
   return messages
     .flatMap((message) => (message.kind === "reply" && message.card ? [message.card] : []))
-    .filter((card) => card.id !== added.id && card.state === "WAITING")
+    .filter((card) => card.id !== added.id && card.state === "WAITING" && standsFor(added, card))
     .reduce((changed, card) => withCard(changed, { ...card, state: "REPLACED" }), messages);
+}
+
+function standsFor(added: Card, older: Card): boolean {
+  if (added.kind !== "EVENTS") return older.kind !== "EVENTS";
+  return added.fromBrief && older.fromBrief;
 }
 
 function isInterrupted(message: Message, runId: string | null): boolean {
@@ -383,6 +395,16 @@ export function replyLabel(status: string, stopReason: string | null): { label: 
       return { label: "Not sent", tone: "error" };
     case "EMAIL_UNKNOWN":
       return { label: "Not known whether sent", tone: "error" };
+    case "CALENDAR_CHANGING":
+      return { label: "Checking your calendar", tone: "notice" };
+    case "CALENDAR_CHANGED":
+      return { label: "Added to your calendar", tone: "normal" };
+    case "CALENDAR_PARTLY_CHANGED":
+      return { label: "Partly added", tone: "notice" };
+    case "CALENDAR_NOT_CHANGED":
+      return { label: "Not added", tone: "error" };
+    case "CALENDAR_UNKNOWN":
+      return { label: "Not known whether added", tone: "error" };
     case "APPROVAL_DENIED":
       return { label: "Denied", tone: "notice" };
     case "APPROVAL_EXPIRED":
@@ -395,6 +417,9 @@ export function replyLabel(status: string, stopReason: string | null): { label: 
       return { label: "Use the card", tone: "notice" };
     case "EMAIL_NOT_POSSIBLE":
       return { label: "Not possible", tone: "notice" };
+    case "NO_EVENT":
+      return { label: "No event", tone: "notice" };
+    case "CREATING_NOT_ALLOWED":
     case "SENDING_NOT_ALLOWED":
       return { label: "Permission missing", tone: "notice" };
     case "PATTERN_NOT_AVAILABLE":

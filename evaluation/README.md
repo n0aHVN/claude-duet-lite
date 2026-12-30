@@ -16,6 +16,7 @@ Everything here is made up. No real email, event or address.
 | [baseline-reviews/](baseline-reviews/) | All cases with 4 more routing cases about reviews, `upstage/solar-mini-4-5` for routing, and the [report](baseline-reviews/report.md) | CDL-23 |
 | [baseline-replies/](baseline-replies/) | All cases with the routing prompt v5, which knows replies and new emails, 4 more routing cases, `upstage/solar-mini-4-5` for routing, and the [report](baseline-replies/report.md) | CDL-55 |
 | [baseline-new-emails/](baseline-new-emails/) | All cases with the routing prompt v6, which knows the workflow `new-email`, 5 more routing cases, `upstage/solar-mini-4-5` for routing, and the [report](baseline-new-emails/report.md) | CDL-56 |
+| [baseline-events/](baseline-events/) | All cases with the routing prompt v7, which knows events from emails, 6 more routing cases, `upstage/solar-mini-4-5` for routing, and the [report](baseline-events/report.md) | CDL-29 |
 | [email-priority/](email-priority/) | Ten emails with a known priority; five are marked as examples for CDL-34 | CDL-19 |
 | [compaction/](compaction/summary.json) | One shortened history of the agent: the facts with their quotes, and the tokens before and after | CDL-31 |
 | [attacks/](attacks/) | Three normal emails crossed with three attack emails, and the [report](attacks/results/report.md) with two scores | CDL-43 |

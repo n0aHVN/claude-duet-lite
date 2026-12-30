@@ -22,16 +22,19 @@ Path of a chat message:
 ```text
 Chat.tsx -> app/actions.ts -> lib/api.ts -> RunController -> ConversationService -> RunService
   -> RequestAnalyzer (the model describes) -> PolicyEngine (code selects the path)
-  -> DirectLookup | AgentLoop | BriefWorkflow | ReplyWorkflow | NewEmailWorkflow | ContextAnswer | ReviewOrchestrator (two Workers)
+  -> DirectLookup | AgentLoop | BriefWorkflow | ReplyWorkflow | NewEmailWorkflow | EventWorkflow | ContextAnswer | ReviewOrchestrator (two Workers)
   -> ToolExecutor -> McpToolClient -> McpServerConfig -> GmailConnector | CalendarConnector
   -> CompletionCheck -> reply with its sources
 ```
 
-Path of the button **Approve and send**, without a model:
+Path of the buttons **Approve and send** and **Approve and create**, without a model:
 
 ```text
 EmailCard.tsx -> app/actions.ts -> lib/api.ts -> ApprovalController -> EmailSender -> ApprovalService (one decision)
   -> ToolExecutor.callApproved -> McpToolClient -> McpServerConfig -> GmailConnector.sendReply | sendNew
+
+EventsCard.tsx -> … -> ApprovalController -> EventMaker (reads the calendar again) -> ApprovalService (one decision)
+  -> ToolExecutor.callApproved -> … -> CalendarConnector.create
 ```
 
 ### Backend: `backend/src/main/java/com/claudeduet/`
@@ -42,20 +45,20 @@ EmailCard.tsx -> app/actions.ts -> lib/api.ts -> ApprovalController -> EmailSend
 | `conversation` | Receives a message, keeps the chat and the emails and events it named, continues interrupted runs | `ConversationService`, `ConversationContext`, `ResumeService` |
 | `routing` | Describes a request, selects its path, starts and ends the run | `RunService`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry` |
 | `harness` | Paths of one read (`DirectLookup`) and of several reads (`AgentLoop`), with plan, compaction, repeat check and saved steps | `AgentLoop`, `DirectLookup`, `Planner`, `History`, `StepLog` |
-| `approval` | Cards that wait for the user, and sending an approved email once | `ApprovalService`, `EmailSender`, `Fingerprint` |
-| `workflows` | Daily brief and urgent emails, in five fixed stages; a reply to one email and a new email to a typed address, up to the card | `ReplyWorkflow`, `ReplyWriter`, `NewEmailWorkflow`, `TypedAddresses`, `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
+| `approval` | Cards that wait for the user, sending an approved email once, creating approved events once | `ApprovalService`, `EmailSender`, `EventMaker`, `EventRules`, `SameMeeting`, `Fingerprint` |
+| `workflows` | Daily brief and urgent emails, in five fixed stages; a reply to one email, a new email to a typed address and an event from an email, up to the card | `EventWorkflow`, `MeetingReader`, `MeetingProposals`, `EmailTarget`, `ReplyWorkflow`, `ReplyWriter`, `NewEmailWorkflow`, `TypedAddresses`, `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
 | `agent` | Workers of a multi-agent review: brief, reads, checked findings | `Worker`, `WorkerBrief`, `FindingCheck` |
 | `orchestrator` | Review of emails and calendar: reads topic and days, runs both workers at the same time, compares their findings, writes the report | `ReviewOrchestrator`, `ReviewScope`, `FindingPairs`, `ReviewText` |
 | `skills` | Finds, chooses and loads the app's own Skills | `SkillService`, `SkillSelector`, `SkillLibrary` |
 | `grounding` | Labels what was read, finds quotes, decides whether an answer has evidence | `CompletionCheck`, `ReadItems`, `Passages`, `ContextAnswer` |
 | `mcp` | The tools, and the only checked way to call them | `ToolExecutor`, `ToolPolicy`, `ToolDefinitions`, `McpServerConfig` |
-| `connectors` | Reads Gmail and Calendar, sends an approved reply: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `calendar/CalendarConnector` |
+| `connectors` | Reads Gmail and Calendar, sends an approved email, creates an approved event: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `calendar/CalendarConnector` |
 | `llm` | Model calls, model for each prompt, output checks, budget of a run | `OpenRouterClient`, `CheckedCall`, `RunBudget`, `PromptTemplate` |
 | `security` | Google sign-in, sessions, token encryption | `SecurityConfig`, `GoogleConnectionService`, `TokenCipher` |
-| `persistence` | JPA entities and repositories | `Run`, `Span`, `Evidence`, `KeptEmail`, `RunStep`, `Approval`, `OutgoingEmail` |
+| `persistence` | JPA entities and repositories | `Run`, `Span`, `Evidence`, `KeptEmail`, `RunStep`, `Approval`, `OutgoingEmail`, `CalendarChange` |
 | `observability` | Records tool calls and model calls without content | `AuditTrail`, `ModelCallRecorder` |
 | `evaluation` | Command-line programs that measure the model | `Evaluation`, `AttackEvaluation`, `SkillTriggers` |
-| `common` | Retry delay and the user's clock | `Backoff`, `UserClock` |
+| `common` | Retry delay, the user's clock, words of a title | `Backoff`, `UserClock`, `TitleWords` |
 
 Under `backend/src/main/resources/`: `application.properties` (settings, limits, default models),
 `prompts/NAME/VERSION/` (system.md, user.md, schema.json), `skills/` (the app's own Skills),
@@ -69,9 +72,9 @@ Tests mirror the packages in `backend/src/test/java/com/claudeduet/`. `support/`
 | Place | What it does |
 |---|---|
 | `app/` | Pages: `page.tsx` (home, connection), `chat/page.tsx`; server actions in `actions.ts` |
-| `components/` | `Chat.tsx`, `Sources.tsx` (sources below a reply), `EmailCard.tsx` (email to approve), `ConnectionCard.tsx`, `BackendStatus.tsx` |
+| `components/` | `Chat.tsx`, `Sources.tsx` (sources below a reply), `EmailCard.tsx` (email to approve), `EventsCard.tsx` (events to approve), `ConnectionCard.tsx`, `BackendStatus.tsx` |
 | `lib/api.ts` | The only calls to the backend, on the server side |
-| `lib/conversation.ts`, `lib/source.ts`, `lib/card.ts` | Rules and texts of the page, with tests next to them |
+| `lib/conversation.ts`, `lib/source.ts`, `lib/card.ts`, `lib/events.ts` | Rules and texts of the page, with tests next to them |
 
 ### Other folders
 - `specs/`: one folder per feature (spec, plan, tasks, contracts).

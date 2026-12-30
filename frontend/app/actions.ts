@@ -4,7 +4,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   approveEmail,
-  denyEmail,
+  approveEvents,
+  checkEvents,
+  denyCard,
   disconnectGoogle,
   getLatestConversation,
   openSource,
@@ -15,6 +17,7 @@ import {
 } from "@/lib/api";
 import { type CardResult, isSendableSubject, isSendableText } from "@/lib/card";
 import { isAllowed, type SavedConversation, type SendResult } from "@/lib/conversation";
+import { type EventCheck, eventInputs } from "@/lib/events";
 import type { SourceResult } from "@/lib/source";
 
 export async function signOutAction() {
@@ -69,9 +72,23 @@ export async function approveEmailAction(id: unknown, text: unknown, subject: un
   return approveEmail(id, text, subject);
 }
 
-export async function denyEmailAction(id: unknown): Promise<CardResult> {
+/** Can be called without the page, so it checks its input again. The backend checks every value of the events. */
+export async function approveEventsAction(id: unknown, events: unknown): Promise<CardResult> {
   if (typeof id !== "string" || !UUID.test(id)) return { problem: "NOT_FOUND" };
-  return denyEmail(id);
+  const inputs = eventInputs(events);
+  if (inputs === null) return { problem: "INVALID_EVENTS", events: [{ position: null, code: "NOTHING_TICKED" }] };
+  return approveEvents(id, inputs);
+}
+
+/** Changes nothing. Null when the app could not find out. */
+export async function checkEventsAction(id: unknown, events: unknown): Promise<EventCheck[] | null> {
+  const inputs = eventInputs(events);
+  return typeof id === "string" && UUID.test(id) && inputs !== null ? checkEvents(id, inputs) : null;
+}
+
+export async function denyCardAction(id: unknown): Promise<CardResult> {
+  if (typeof id !== "string" || !UUID.test(id)) return { problem: "NOT_FOUND" };
+  return denyCard(id);
 }
 
 export async function latestConversationAction(): Promise<SavedConversation | null | "FAILED"> {

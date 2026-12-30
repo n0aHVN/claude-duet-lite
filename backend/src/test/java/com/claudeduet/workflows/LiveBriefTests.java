@@ -20,6 +20,7 @@ import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
 import com.claudeduet.persistence.Run;
 import com.claudeduet.persistence.SpanRepository;
+import com.claudeduet.security.GoogleConnectionService;
 import com.claudeduet.skills.SkillLibrary;
 import com.claudeduet.skills.SkillSelector;
 import com.claudeduet.skills.SkillService;
@@ -106,6 +107,7 @@ class LiveBriefTests {
 
 		Outcome outcome = new BriefWorkflow(new EmailRanker(model), new BriefWriter(model), tools,
 				new SkillService(new SkillLibrary(), mock(SkillSelector.class), mock(SpanRepository.class)), mock(KeptEmails.class),
+				mock(MeetingReader.class), mock(MeetingProposals.class), mock(GoogleConnectionService.class),
 				recorder, mock(AuditTrail.class), Duration.ofSeconds(35), ZONE.getId())
 			.run(run, new Task("daily-brief", "morning-brief", true), budget);
 

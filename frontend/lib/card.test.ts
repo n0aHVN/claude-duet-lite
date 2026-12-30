@@ -21,6 +21,8 @@ const card = (state: CardState): Card => ({
   text: "I can join.",
   answers: null,
   warning: null,
+  events: [],
+  fromBrief: false,
   expiresAt: "2026-12-29T08:20:00Z",
   decidedAt: null,
 });

@@ -2,6 +2,8 @@ package com.claudeduet.approval;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -9,6 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.persistence.Approval.State;
+import com.claudeduet.persistence.CalendarChange;
 import com.claudeduet.persistence.Conversation;
 import com.claudeduet.persistence.ConversationRepository;
 import com.claudeduet.persistence.Run;
@@ -18,6 +21,8 @@ import com.claudeduet.support.FakeGoogle;
 import com.claudeduet.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -193,10 +198,101 @@ class ApprovalServiceTests extends IntegrationTest {
 		assertNothingIsSentFor(waiting, State.CANCELLED);
 	}
 
+	private static EventsDraft.Event event(String title) {
+		LocalDateTime start = LocalDateTime.now().plusDays(1).truncatedTo(ChronoUnit.MINUTES);
+		return new EventsDraft.Event("m1", new EventValues(title, start, start.plusHours(1), "Asia/Ho_Chi_Minh", "Room 3",
+				"From an email.", true, List.of()));
+	}
+
+	private Card events(boolean fromBrief, boolean sourceMissing) {
+		Run run = new Run(user, "Brief", conversation, null);
+		run.end(Status.WAITING_APPROVAL, "APPROVAL_REQUIRED", "Your brief.");
+		return approvals.save(runs.save(run), new EventsDraft(fromBrief, sourceMissing, List.of(event("Alpha wallaby"), event("Beta"))));
+	}
+
+	private Run run(Card card) {
+		return runs.findById(card.runId()).orElseThrow();
+	}
+
+	@Test
+	void keepsEventsEncryptedAndDeletesThemOnDisconnect() {
+		Card saved = events(true, false);
+
+		Card read = approvals.find(user, saved.id()).orElseThrow();
+		assertThat(read.events()).isEqualTo(saved.events());
+		assertThat(read.hasEvents()).isTrue();
+		assertThat(read.events()).extracting(event -> event.values().title()).containsExactly("Alpha wallaby", "Beta");
+		assertThat(jdbc.queryForList("SELECT encode(encrypted_values, 'escape') FROM calendar_change", String.class).toString())
+			.doesNotContain("wallaby");
+		assertThat(jdbc.queryForList("SELECT sanitized_args::text FROM span", String.class)).containsExactly("{\"proposed\": 2}");
+
+		approvals.forget(user);
+		assertThat(count("calendar_change")).isZero();
+		assertThat(state(saved)).isEqualTo(State.CANCELLED);
+		assertThat(run(saved).getReply()).startsWith("Your brief.\n\nGoogle was disconnected");
+	}
+
+	@Test
+	void eachKindOfCardReplacesOnlyItsOwn() {
+		Card email = card(conversation, "text");
+		Card brief = events(true, false);
+		Card request = events(false, false);
+		assertThat(state(email)).isEqualTo(State.WAITING);
+		assertThat(state(brief)).isEqualTo(State.WAITING);
+		assertThat(approvals.waiting(conversation).orElseThrow().id()).isEqualTo(email.id());
+		assertThat(approvals.waitingActions(conversation)).containsExactlyInAnyOrder(Action.SEND_REPLY, Action.CHANGE_CALENDAR);
+
+		Card newBrief = events(true, false);
+		assertThat(state(brief)).isEqualTo(State.REPLACED);
+		assertThat(state(request)).isEqualTo(State.WAITING);
+		assertThat(state(email)).isEqualTo(State.WAITING);
+
+		card(conversation, "new");
+		assertThat(state(email)).isEqualTo(State.REPLACED);
+		assertThat(state(newBrief)).isEqualTo(State.WAITING);
+		assertThat(state(request)).isEqualTo(State.WAITING);
+	}
+
+	@ParameterizedTest
+	@CsvSource(nullValues = "-", value = { "DONE, -, DONE, -, false, COMPLETED, CALENDAR_CHANGED, SENT",
+			"DONE, -, NOT_DONE, REFUSED, false, PARTIAL, CALENDAR_PARTLY_CHANGED, SENT",
+			"NOT_DONE, ALREADY_THERE, NOT_DONE, REFUSED, false, FAILED, CALENDAR_NOT_CHANGED, FAILED",
+			"DONE, -, UNKNOWN, -, false, PARTIAL, CALENDAR_UNKNOWN, UNKNOWN",
+			"DONE, -, DONE, -, true, PARTIAL, CALENDAR_CHANGED, SENT" })
+	void theResultOfEachEventMakesTheEndOfTheRun(CalendarChange.State one, CalendarChange.Reason why, CalendarChange.State two,
+			CalendarChange.Reason whyNot, boolean sourceMissing, Status expected, String stopReason, State state) {
+		for (boolean fromBrief : sourceMissing ? new boolean[] { true } : new boolean[] { true, false }) {
+			Card card = events(fromBrief, sourceMissing);
+			assertThat(approvals.approve(card, Map.of(1, card.events().get(0).values(), 2, card.events().get(1).values()))).isTrue();
+			approvals.started(card.id(), 1);
+			approvals.ended(card.id(), 1, one, why);
+			approvals.ended(card.id(), 2, two, whyNot);
+			approvals.ended(card.id());
+
+			assertThat(state(card)).isEqualTo(state);
+			assertThat(run(card).getStopReason()).isEqualTo(stopReason);
+			assertThat(run(card).getStatus()).isEqualTo((fromBrief && expected == Status.FAILED) ? Status.PARTIAL : expected);
+			assertThat(run(card).getReply().startsWith("Your brief.")).isEqualTo(fromBrief);
+		}
+	}
+
+	@Test
+	void remembersWhatTheUserDidNotWant() {
+		Card denied = events(true, false);
+		approvals.deny(user, denied.id());
+		Card approved = events(false, false);
+		approvals.approve(approved, Map.of(1, approved.events().getFirst().values()));
+
+		assertThat(approvals.unwanted(user, List.of("m1"))).extracting(event -> event.values().title())
+			.containsExactlyInAnyOrder("Alpha wallaby", "Beta", "Beta");
+		assertThat(approvals.unwanted(user, List.of("m2"))).isEmpty();
+		assertThat(approvals.unwanted(UUID.randomUUID(), List.of("m1"))).isEmpty();
+	}
+
 	@Test
 	void knowsAddressesThatNobodyReads() {
 		for (String address : List.of("noreply@example.com", "no-reply-42@example.com", "do_not_reply@example.com")) {
-			assertThat(new Card(null, null, Action.SEND_REPLY, State.WAITING, new Draft("m", "t", address, null, "s", "x"), null, null)
+			assertThat(new Card(null, null, Action.SEND_REPLY, State.WAITING, new Draft("m", "t", address, null, "s", "x"), List.of(), false, null, null)
 				.noReplyAddress()).as(address).isTrue();
 		}
 		assertThat(card(conversation, "x").noReplyAddress()).isFalse();

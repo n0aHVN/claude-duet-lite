@@ -3,11 +3,13 @@ package com.claudeduet.connectors.calendar;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.claudeduet.connectors.ConnectorException;
@@ -30,7 +32,10 @@ import com.google.api.services.calendar.model.Events;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/** Lists the events of the connected user's main calendar. It cannot create, change or delete anything. */
+/**
+ * Lists the events of the connected user's main calendar, and creates one that the user approved. It has no way to invite
+ * people, and it cannot delete anything.
+ */
 @Component
 public class CalendarConnector {
 
@@ -71,6 +76,61 @@ public class CalendarConnector {
 				throw new UncheckedIOException(ex);
 			}
 		});
+	}
+
+	/**
+	 * Creates one event, one time, and tells nobody. Google refuses a second event with the same approval and position.
+	 * @throws ConnectorException {@code RESULT_UNKNOWN} when nobody knows whether it was created; see {@link #exists}
+	 */
+	public void create(UUID userId, UUID approvalId, int position, NewEvent values) {
+		Event event = new Event().setId(eventId(approvalId, position))
+			.setSummary(values.title())
+			.setStart(time(values.start()))
+			.setEnd(time(values.end()))
+			.setDescription(values.description());
+		if (!values.location().isBlank()) {
+			event.setLocation(values.location());
+		}
+		calls.change(userId, SourceType.CALENDAR,
+				Set.of(GoogleConnectionService.CALENDAR_WRITE_SCOPE, GoogleConnectionService.CALENDAR_SCOPE), session -> {
+					try {
+						return session.sendOnce(calendar.events().insert("primary", event).setSendUpdates("none").setFields("id"));
+					}
+					catch (IOException ex) {
+						throw new UncheckedIOException(ex);
+					}
+				});
+	}
+
+	/** Whether the event of this approval and position is in the calendar. */
+	public boolean exists(UUID userId, UUID approvalId, int position) {
+		return calls.read(userId, SourceType.CALENDAR, GoogleConnectionService.CALENDAR_SCOPE, session -> {
+			try {
+				Event found = session
+					.send(calendar.events().get("primary", eventId(approvalId, position)).setFields("id,status"));
+				return !"cancelled".equals(found.getStatus());
+			}
+			catch (ConnectorException ex) {
+				if (ex.getCode() == Code.NOT_FOUND) {
+					return false;
+				}
+				throw ex;
+			}
+			catch (IOException ex) {
+				throw new UncheckedIOException(ex);
+			}
+		});
+	}
+
+	/** Google allows the letters a to v and digits. */
+	static String eventId(UUID approvalId, int position) {
+		return "cdl" + approvalId.toString().replace("-", "") + position;
+	}
+
+	private static EventDateTime time(ZonedDateTime time) {
+		return new EventDateTime()
+			.setDateTime(new DateTime(time.toInstant().toEpochMilli(), time.getOffset().getTotalSeconds() / 60))
+			.setTimeZone(time.getZone().getId());
 	}
 
 	private ReadResult list(Session session, CalendarRange range, int maxResults) throws IOException {

@@ -1,6 +1,7 @@
 package com.claudeduet.connectors.calendar;
 
 import java.time.Instant;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,6 +29,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.JsonNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -231,6 +233,63 @@ class CalendarConnectorTests extends IntegrationTest {
 
 		assertThat(failure(() -> calendar.list(user, RANGE, 10)).getCode()).isEqualTo(Code.CONNECTOR_UNAVAILABLE);
 		assertThat(google.reads).hasSize(5);
+	}
+
+	private static final UUID APPROVAL = UUID.fromString("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0");
+
+	private static final ZonedDateTime TEN = ZonedDateTime.parse("2026-12-31T10:00+07:00[Asia/Ho_Chi_Minh]");
+
+	private static final NewEvent ALPHA = new NewEvent("Alpha meeting", TEN, TEN.plusHours(1), "Room 3", "From an email.");
+
+	private void create() {
+		calendar.create(user, APPROVAL, 1, ALPHA);
+	}
+
+	@Test
+	void createsAnEventAndTellsNobody() {
+		create();
+
+		assertThat(google.createRequests).singleElement().satisfies(uri -> {
+			assertThat(uri.getPath()).endsWith("/calendars/primary/events");
+			assertThat(uri.getQuery()).contains("sendUpdates=none");
+		});
+		JsonNode sent = google.created.getFirst();
+		assertThat(sent.propertyNames()).containsExactlyInAnyOrder("id", "summary", "start", "end", "location", "description");
+		assertThat(sent.path("id").asString()).isEqualTo("cdl0f1e2d3c4b5a69788796a5b4c3d2e1f01").matches("[a-v0-9]{5,1024}");
+		assertThat(sent.path("start").path("dateTime").asString()).isEqualTo("2026-12-31T10:00:00.000+07:00");
+		assertThat(sent.path("start").path("timeZone").asString()).isEqualTo("Asia/Ho_Chi_Minh");
+		assertThat(calendar.exists(user, APPROVAL, 1)).isTrue();
+		assertThat(calendar.exists(user, APPROVAL, 2)).isFalse();
+	}
+
+	@Test
+	void anUnclearAnswerIsNotTriedAgain() {
+		google.creating = FakeGoogle.Sending.ANSWER_LOST;
+		assertThat(failure(this::create).getCode()).isEqualTo(Code.RESULT_UNKNOWN);
+		assertThat(google.createRequests).hasSize(1);
+
+		google.creating = FakeGoogle.Sending.WORKS;
+		assertThat(failure(this::create).getCode()).as("the ID exists").isEqualTo(Code.RESULT_UNKNOWN);
+		assertThat(google.created).hasSize(1);
+	}
+
+	@Test
+	void aRefusalIsClear() {
+		google.createFailures.add(new FakeGoogle.Failure(400, "invalid", null));
+		assertThat(failure(this::create).getCode()).isEqualTo(Code.INVALID_ARGUMENTS);
+		google.createFailures.add(new FakeGoogle.Failure(403, "forbidden", null));
+		assertThat(failure(this::create)).hasMessageContaining("Creating events").extracting(ConnectorException::getCode)
+			.isEqualTo(Code.PERMISSION_DENIED);
+		assertThat(google.createRequests).hasSize(2);
+	}
+
+	@Test
+	void withoutThePermissionNothingIsCreatedButTheCalendarCanBeRead() {
+		browser.signIn(FakeGoogle.ANNA, List.of("openid", "email", "profile", FakeGoogle.GMAIL, FakeGoogle.CALENDAR), "refresh-2");
+
+		assertThat(failure(this::create).getCode()).isEqualTo(Code.PERMISSION_DENIED);
+		assertThat(google.createRequests).isEmpty();
+		assertThat(calendar.list(user, RANGE, 10).records()).isEmpty();
 	}
 
 	@Test

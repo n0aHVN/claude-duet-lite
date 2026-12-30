@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { openSourceAction } from "@/app/actions";
 import type { Source } from "@/lib/conversation";
 import { sourceView, type SourceView } from "@/lib/source";
@@ -24,10 +24,11 @@ export function Sources({ runId, sources }: { runId: string; sources: Source[] }
   );
 }
 
-function SourceItem({ runId, source }: { runId: string; source: Source }) {
+/** One source that opens below its line. */
+export function SourceItem({ runId, source }: { runId: string; source: Pick<Source, "position" | "line"> }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<SourceView | null>(null);
-  const id = `source-${runId}-${source.position}`;
+  const id = useId();
 
   async function toggle() {
     setOpen(!open);

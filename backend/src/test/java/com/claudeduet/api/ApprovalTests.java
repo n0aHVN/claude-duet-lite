@@ -2,6 +2,8 @@ package com.claudeduet.api;
 
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -9,14 +11,18 @@ import com.claudeduet.support.FakeGoogle;
 import com.claudeduet.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The buttons of a card, from the request of the browser to the email. */
+@ExtendWith(OutputCaptureExtension.class)
 class ApprovalTests extends IntegrationTest {
 
 	private static final String REPLY = """
@@ -120,6 +126,88 @@ class ApprovalTests extends IntegrationTest {
 		assertThat(google.sent.values().iterator().next()).contains("To: minh@example.com\r\n", "Subject: Very late\r\n");
 	}
 
+	private static final LocalDate TOMORROW = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1);
+
+	private void anEventWaits() {
+		google.addMessage("m2", "Lan <lan@example.com>", "Kite", Instant.now().minusSeconds(3600), "Kite wombat tomorrow at 10:00");
+		model.meetings = JsonMapper.shared()
+			.writeValueAsString(Map.of("meetings",
+					List.of(Map.ofEntries(Map.entry("email", "E1"), Map.entry("title", "Kite wombat"), Map.entry("date", TOMORROW.toString()),
+							Map.entry("date_words", "tomorrow"), Map.entry("weekday", "none"), Map.entry("start", "10:00"),
+							Map.entry("end", "none"), Map.entry("time_words", "10:00"), Map.entry("other_zone", false),
+							Map.entry("location", "none"), Map.entry("change", "NEW"), Map.entry("old_date", "none"),
+							Map.entry("old_start", "none")))));
+		model.answer(REPLY.replace("EMAIL_REPLY", "EMAIL_EVENT").replace("email-reply", "email-event"), SEARCH.replace("Alpha", "Kite"));
+		id = json(browser.postJson("/api/runs", "{\"request\":\"Add Kite to my calendar\"}").body()).at("/card/id").asString();
+	}
+
+	private static Map<String, Object> event(int position, String title, String start, String end) {
+		return Map.of("position", position, "title", title, "start", TOMORROW + "T" + start, "end", TOMORROW + "T" + end, "location", "");
+	}
+
+	@SafeVarargs
+	private JsonNode events(String button, Map<String, Object>... events) {
+		return json(browser.postJson("/api/approvals/" + id + "/" + button,
+				JsonMapper.shared().writeValueAsString(Map.of("events", List.of(events)))).body());
+	}
+
+	@Test
+	void createsTheEventAsItWasOnTheScreen(CapturedOutput output) {
+		anEventWaits();
+		google.events.add(Map.of("id", "e1", "status", "confirmed", "summary", "Design review", "start",
+				Map.of("dateTime", TOMORROW + "T11:30:00+07:00"), "end", Map.of("dateTime", TOMORROW + "T12:30:00+07:00")));
+
+		JsonNode check = events("check", event(1, "Alpha wombat", "11:00", "12:00")).path("events").get(0);
+		assertThat(check.path("checked").asBoolean()).isTrue();
+		assertThat(check.path("problem").isNull()).isTrue();
+		assertThat(check.at("/overlaps/0/title").asString()).isEqualTo("Design review");
+		assertThat(google.createRequests).isEmpty();
+
+		JsonNode card = events("approve", event(1, "Alpha walk", "11:00", "12:00"));
+		assertThat(card.path("state").asString()).isEqualTo("SENT");
+		assertThat(card.at("/events/0/state").asString()).isEqualTo("DONE");
+		assertThat(card.at("/events/0/title").asString()).isEqualTo("Alpha walk");
+		assertThat(google.created).singleElement().satisfies(event -> assertThat(event.path("summary").asString()).isEqualTo("Alpha walk"));
+		assertThat(events("approve", event(1, "Other", "11:00", "12:00")).at("/events/0/title").asString()).isEqualTo("Alpha walk");
+		assertThat(google.createRequests).hasSize(1);
+		assertThat(lastMessage().path("status").asString()).isEqualTo("COMPLETED");
+		assertThat(output.getAll()).doesNotContain("wombat", "Alpha walk", "Design review");
+	}
+
+	@Test
+	void refusesEventsThatCannotBeCreated() {
+		anEventWaits();
+
+		assertThat(events("approve").toString()).isEqualTo("{\"code\":\"INVALID_EVENTS\",\"problems\":[{\"position\":null,\"code\":\"NOTHING_TICKED\"}]}");
+		assertThat(events("approve", event(1, "Alpha", "11:00", "10:00")).at("/problems/0/code").asString()).isEqualTo("END_BEFORE_START");
+		assertThat(events("approve", event(2, "Alpha", "10:00", "11:00")).at("/problems/0/code").asString()).isEqualTo("UNKNOWN_POSITION");
+		assertThat(events("check", event(1, " ", "10:00", "11:00")).at("/events/0/problem").asString()).isEqualTo("TITLE");
+		assertThat(approve(Map.of("text", "I can join.")).body()).isEqualTo("{\"code\":\"INVALID_REQUEST\"}");
+		assertThat(browser.postJson("/api/approvals/" + id + "/approve", "{\"events\":[null]}").statusCode()).isEqualTo(400);
+
+		assertThat(google.createRequests).isEmpty();
+		assertThat(lastMessage().at("/card/state").asString()).isEqualTo("WAITING");
+	}
+
+	@Test
+	void anEmailCardTakesNoEvents() {
+		assertThat(events("approve", event(1, "Alpha", "10:00", "11:00")).toString()).isEqualTo("{\"code\":\"INVALID_REQUEST\"}");
+		assertThat(events("check", event(1, "Alpha", "10:00", "11:00")).toString()).isEqualTo("{\"code\":\"APPROVAL_NOT_FOUND\"}");
+	}
+
+	@Test
+	void theEventsOfSomebodyElseCannotBeCheckedOrCreated() {
+		anEventWaits();
+		jdbc.update("INSERT INTO app_user (id, google_subject, email, created_at) VALUES (gen_random_uuid(), 'other', 'ben@example.com', now())");
+		jdbc.update("UPDATE approval SET user_id = (SELECT id FROM app_user WHERE google_subject = 'other')");
+
+		for (String button : List.of("approve", "check")) {
+			assertThat(browser.send("POST", "/api/approvals/" + id + "/" + button, null, "{\"events\":[]}").statusCode()).isEqualTo(403);
+			assertThat(events(button, event(1, "Alpha", "10:00", "11:00")).path("code").asString()).isEqualTo("APPROVAL_NOT_FOUND");
+		}
+		assertThat(google.createRequests).isEmpty();
+	}
+
 	@Test
 	void denyingSendsNothing() {
 		JsonNode card = json(browser.postJson("/api/approvals/" + id + "/deny", "").body());
@@ -156,11 +244,13 @@ class ApprovalTests extends IntegrationTest {
 	}
 
 	@Test
-	void saysWhetherSendingIsAllowed() {
+	void saysWhetherSendingAndCreatingAreAllowed() {
 		assertThat(browser.connection().path("sending").asString()).isEqualTo("GRANTED");
+		assertThat(browser.connection().path("creating").asString()).isEqualTo("GRANTED");
 
 		browser.signIn(FakeGoogle.ANNA, List.of("openid", "email", "profile", FakeGoogle.GMAIL), "refresh-1");
 		assertThat(browser.connection().path("sending").asString()).isEqualTo("MISSING");
+		assertThat(browser.connection().path("creating").asString()).isEqualTo("MISSING");
 	}
 
 	@Test

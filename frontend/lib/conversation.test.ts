@@ -306,6 +306,8 @@ describe("cards", () => {
     text: "I can join.",
     answers: null,
     warning: null,
+    events: [],
+    fromBrief: false,
     expiresAt: "2026-12-29T08:20:00Z",
     decidedAt: null,
   });
@@ -330,6 +332,21 @@ describe("cards", () => {
     assert.deepEqual(shown(receive(send(first, "Shorter"), reply("a2"))), [["Replaced", "REPLACED"], ["Waiting for approval", "WAITING"]]);
     const sent = reduce(first, { type: "card", card: card("a1", "SENT") });
     assert.equal(shown(receive(send(sent, "Another"), reply("a2")))[0][0], "Sent");
+  });
+
+  test("with events replace only those of an earlier brief, and never an email", () => {
+    const events = (id: string, fromBrief: boolean) => ({ ...reply(id), card: { ...card(id), kind: "EVENTS" as const, fromBrief } });
+    const states = (...runs: ReturnType<typeof reply>[]) =>
+      runs.reduce((state, one) => receive(send(state, "Next"), one), newConversation).messages.flatMap((message) => (message.kind === "reply" ? [message.card?.state] : []));
+    assert.deepEqual(states(events("a1", true), events("a2", true)), ["REPLACED", "WAITING"]);
+    assert.deepEqual(states(events("a1", false), reply("a2"), events("a3", true), events("a4", false)), Array(4).fill("WAITING"));
+  });
+
+  test("below a brief leave its text and add what became of the events", () => {
+    const brief = { ...card("a1"), kind: "EVENTS" as const, fromBrief: true };
+    const state = receive(send(newConversation, "My daily brief"), { ...reply("a1"), reply: "Today: nothing.", card: brief });
+    const denied = reduce(state, { type: "card", card: { ...brief, state: "DENIED" } });
+    assert.equal(denied.messages[1].text, "Today: nothing.\n\nYou denied the card, so your calendar was not changed.");
   });
 
   test("make the page ask again while nobody knows whether the email was sent", () => {

@@ -45,6 +45,9 @@ public final class FakeModel {
 	/** Answer to every plan of an agent. These calls are not in {@link #requests}. Null: like any other call. */
 	public volatile String plan;
 
+	/** Answer to every search for meetings of a brief or an email. These calls are not in {@link #requests}. Null: like any other call. */
+	public volatile String meetings;
+
 	public volatile int status;
 
 	public FakeModel() {
@@ -60,13 +63,14 @@ public final class FakeModel {
 			JsonNode request = JsonMapper.shared().readTree(exchange.getRequestBody().readAllBytes());
 			boolean choosesSkill = skill != null && request.at("/response_format/json_schema/name").asString("").equals("skill_selection");
 			boolean plans = plan != null && request.at("/response_format/json_schema/name").asString("").equals("agent_plan");
-			boolean automatic = choosesSkill || plans;
+			boolean readsMeetings = meetings != null && request.at("/response_format/json_schema/name").asString("").equals("meeting_reading");
+			boolean automatic = choosesSkill || plans || readsMeetings;
 			if (!automatic) {
 				requests.add(request);
 			}
 			Integer failure = automatic ? null : failures.poll();
 			Prepared answer = automatic
-					? new Prepared("stop", plans ? plan : "{\"skill\":\"" + skill + "\"}", List.of())
+					? new Prepared("stop", plans ? plan : readsMeetings ? meetings : "{\"skill\":\"" + skill + "\"}", List.of())
 					: (failure == null) ? next(request) : null;
 			// Without a prepared answer the call fails, so a test cannot pass by accident.
 			int code = (failure != null) ? failure : (status == 200 && answer == null) ? 500 : status;
@@ -121,6 +125,7 @@ public final class FakeModel {
 		requests.clear();
 		status = 200;
 		skill = "none";
+		meetings = "{\"meetings\":[]}";
 		plan = "{\"steps\":[{\"action\":\"SEARCH_EMAIL\",\"done_when\":\"READ_SUCCEEDED\"}]}";
 	}
 

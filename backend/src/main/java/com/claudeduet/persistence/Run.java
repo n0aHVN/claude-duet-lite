@@ -103,6 +103,11 @@ public class Run {
 		this.reply = reply;
 	}
 
+	/** The same for a reply that stays, such as a brief: {@code line} says below it what became of the action. */
+	public void decidedBelow(Status status, String stopReason, String line) {
+		decided(status, stopReason, reply + "\n\n" + line);
+	}
+
 	public UUID getId() {
 		return id;
 	}

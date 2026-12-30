@@ -6,7 +6,7 @@
 
 ## 1. Purpose (Mục đích)
 
-- Tồn tại để: liệt kê sự kiện trong lịch chính của người dùng, chỉ đọc.
+- Tồn tại để: liệt kê sự kiện trong lịch chính của người dùng, và tạo một sự kiện đã được duyệt.
 - Giải quyết: che chi tiết của Calendar API và trả về bằng chứng dạng chung.
 
 ## 2. Responsibilities (Trách nhiệm)
@@ -14,13 +14,16 @@
 1. Lấy sự kiện trong một `CalendarRange`, sớm nhất trước.
 2. Đọc nhiều trang khi cần, tối đa 5 trang.
 3. Bỏ sự kiện đã hủy.
-4. Đổi sự kiện thành `EvidenceRecord`, gồm giờ, múi giờ, địa điểm và người tham dự.
+4. Tạo một sự kiện với mã do app chọn, không có khách mời, không thử lại; tìm sự kiện theo mã đó.
+5. Đổi sự kiện thành `EvidenceRecord`, gồm giờ, múi giờ, địa điểm và người tham dự.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
 | Method | Chức năng |
 |---|---|
 | `list()` | Trả tối đa 20 sự kiện |
+| `create()` | Tạo một `NewEvent`; chỉ gọi Google một lần |
+| `exists()` | Có sự kiện mang mã này chưa, dùng khi câu trả lời của Google bị mất |
 | `record()` | Đổi sự kiện thành bằng chứng |
 | `addAttendees()` | Thêm người tham dự (không tính phòng họp), tối đa 20 tên |
 | `time()` | Ngày cho sự kiện cả ngày, hoặc giờ kèm độ lệch múi giờ |
@@ -47,7 +50,7 @@ Sự kiện không có địa điểm thì không có `location`. Sự kiện kh
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `GoogleCalls`, `HtmlText`, `EvidenceRecord`, `ReadResult`, thư viện Calendar.
+- Uses: `NewEvent`, `GoogleCalls`, `HtmlText`, `EvidenceRecord`, `ReadResult`, thư viện Calendar.
 - Called by: `McpServerConfig`.
 - Collaborates with: `CalendarRange`, `ConnectorException`, `GoogleConnectionService.CALENDAR_SCOPE`.
 
@@ -59,7 +62,7 @@ Sự kiện không có địa điểm thì không có `location`. Sự kiện kh
 
 ## 6. Important Notes
 
-- Business rules: mỗi lần lặp của sự kiện định kỳ là một sự kiện riêng; không tạo, sửa hay xóa.
+- Business rules: mỗi lần lặp của sự kiện định kỳ là một sự kiện riêng; chỉ tạo, không sửa và không xóa sự kiện.
 - Design patterns: Adapter.
 - Things to be careful about: còn trang tiếp mà chưa có sự kiện nào thì báo lỗi, không nói "không có gì". Google tự điền giờ kết thúc cho sự kiện không có giờ kết thúc, nên phải xem `endTimeUnspecified`. Với sự kiện cả ngày, ngày kết thúc không thuộc sự kiện. `updated` là lần thay đổi cuối của bất kỳ điều gì, kể cả câu trả lời của khách mời, nên không có nghĩa là cuộc họp đã bị dời.
 

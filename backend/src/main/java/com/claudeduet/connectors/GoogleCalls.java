@@ -77,7 +77,7 @@ public class GoogleCalls {
 	 */
 	public <T> T change(UUID userId, SourceType source, Set<String> scopes, Function<Session, T> maker) {
 		if (scopes.stream().anyMatch(scope -> connections.findUsable(userId, scope).isEmpty())) {
-			throw ConnectorException.sendingNotAllowed();
+			throw ConnectorException.changeNotAllowed(source);
 		}
 		return maker.apply(new Session(userId, source));
 	}
@@ -136,14 +136,15 @@ public class GoogleCalls {
 				return execute(request);
 			}
 			catch (GoogleAccessException ex) {
-				throw (ex.getReason() == Reason.REAUTH_REQUIRED) ? ConnectorException.sendingNotAllowed() : unavailable();
+				throw (ex.getReason() == Reason.REAUTH_REQUIRED) ? ConnectorException.changeNotAllowed(source) : unavailable();
 			}
 			catch (HttpResponseException ex) {
 				int status = ex.getStatusCode();
 				if (status == 401 || status == 403) {
-					throw ConnectorException.sendingNotAllowed();
+					throw ConnectorException.changeNotAllowed(source);
 				}
-				if (status != 408 && status < 500) {
+				// 409: there is an entry with this ID already, so an earlier request may have made it
+				if (status != 408 && status != 409 && status < 500) {
 					throw permanent(status);
 				}
 			}

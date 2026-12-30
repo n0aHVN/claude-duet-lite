@@ -45,7 +45,7 @@ Kết quả của `connect()`:
 
 - Uses: `AppUserRepository`, `OAuthCredentialRepository`, `KeptEmailRepository`, `ApprovalService`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
 - Called by: `ConnectionController`, `GoogleSignInHandler`, `SecurityConfig`, `GoogleAccessTokens`, `GoogleCalls`, `ToolExecutor`.
-- Collaborates with: `AccountMismatchException`; các connector dùng hằng `GMAIL_SCOPE` và `CALENDAR_SCOPE`.
+- Collaborates with: `AccountMismatchException`; các connector dùng hằng `GMAIL_SCOPE`, `CALENDAR_SCOPE` và `CALENDAR_WRITE_SCOPE`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 
@@ -55,7 +55,7 @@ Kết quả của `connect()`:
 
 ## 6. Important Notes
 
-- Business rules: một kết nối duy nhất; quyền chỉ đọc cho Gmail và lịch, thêm quyền `gmail.send` để gửi thư đã duyệt; không có refresh token mới thì giữ cái cũ, nếu cái cũ còn dùng được.
+- Business rules: một kết nối duy nhất; quyền chỉ đọc cho Gmail và lịch, thêm quyền `gmail.send` để gửi thư đã duyệt và `calendar.events` để tạo sự kiện đã duyệt; không có refresh token mới thì giữ cái cũ, nếu cái cũ còn dùng được.
 - Design patterns: domain service.
 - Things to be careful about: `disconnect` xóa dữ liệu ở máy trước, nên vẫn thành công khi không gọi được Google; giá trị trả về chỉ nói Google có xác nhận không. `requireReauth` không làm gì nếu người dùng đã đăng nhập lại sau thời điểm `asOf`.
 

@@ -32,10 +32,10 @@ public class ConnectorException extends RuntimeException {
 				source.label() + " may not be read. Sign in with Google again and allow the access");
 	}
 
-	/** The user is not connected, or did not allow sending. */
-	public static ConnectorException sendingNotAllowed() {
-		return new ConnectorException(Code.PERMISSION_DENIED, SourceType.GMAIL,
-				"Sending is not allowed. Sign in with Google again and allow it");
+	/** The user is not connected, or did not allow to send or to create events. */
+	public static ConnectorException changeNotAllowed(SourceType source) {
+		return new ConnectorException(Code.PERMISSION_DENIED, source,
+				((source == SourceType.GMAIL) ? "Sending" : "Creating events") + " is not allowed. Sign in with Google again and allow it");
 	}
 
 	public Code getCode() {

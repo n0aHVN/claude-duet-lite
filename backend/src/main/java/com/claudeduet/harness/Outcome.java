@@ -2,7 +2,7 @@ package com.claudeduet.harness;
 
 import java.util.List;
 
-import com.claudeduet.approval.Draft;
+import com.claudeduet.approval.Proposal;
 import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.EvidencePassage;
 import com.claudeduet.persistence.Run.Status;
@@ -10,10 +10,10 @@ import com.claudeduet.persistence.Run.Status;
 /**
  * How a path ends a run: what the user reads, and the sources that the reply is based on. The page shows them below the
  * reply, so it does not list them itself. {@code passages} are the proven words in the opened emails among them.
- * {@code draft} is an email that becomes a card when the run ends, otherwise null.
+ * {@code draft} is an email, or events, that becomes a card when the run ends, otherwise null.
  */
 public record Outcome(Status status, String stopReason, String reply, List<Evidence> evidence,
-		List<EvidencePassage> passages, Draft draft) {
+		List<EvidencePassage> passages, Proposal draft) {
 
 	public static final String ANSWERED = "ANSWERED";
 
@@ -54,6 +54,12 @@ public record Outcome(Status status, String stopReason, String reply, List<Evide
 
 	/** Google has not granted the permission to send. */
 	public static final String SENDING_NOT_ALLOWED = "SENDING_NOT_ALLOWED";
+
+	/** Google has not granted the permission to create events. */
+	public static final String CREATING_NOT_ALLOWED = "CREATING_NOT_ALLOWED";
+
+	/** The email announces no meeting that can be put in the calendar. */
+	public static final String NO_EVENT = "NO_EVENT";
 
 	/** The user agreed in the chat. Only the button on the card sends. */
 	public static final String USE_CARD = "USE_CARD";

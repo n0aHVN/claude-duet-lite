@@ -11,6 +11,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.claudeduet.approval.EmailSender;
+import com.claudeduet.approval.EventMaker;
 import com.claudeduet.common.UserClock;
 import com.claudeduet.conversation.ConversationContext.LastReply;
 import com.claudeduet.conversation.ConversationContext.Past;
@@ -46,6 +47,8 @@ public class ConversationService {
 
 	private final EmailSender sender;
 
+	private final EventMaker maker;
+
 	private final ConversationRepository conversations;
 
 	private final RunRepository runs;
@@ -58,11 +61,12 @@ public class ConversationService {
 
 	private final ZoneId zone;
 
-	ConversationService(RunService runService, EmailSender sender, ConversationRepository conversations, RunRepository runs,
-			EvidenceRepository evidence, RouteDecisionRepository routes, TransactionTemplate transaction,
+	ConversationService(RunService runService, EmailSender sender, EventMaker maker, ConversationRepository conversations,
+			RunRepository runs, EvidenceRepository evidence, RouteDecisionRepository routes, TransactionTemplate transaction,
 			@Value("${app.time-zone}") String zone) {
 		this.runService = runService;
 		this.sender = sender;
+		this.maker = maker;
 		this.conversations = conversations;
 		this.runs = runs;
 		this.evidence = evidence;
@@ -81,6 +85,7 @@ public class ConversationService {
 		if (conversationId != null) {
 			// So that the model knows what became of a card
 			sender.settle(conversationId);
+			maker.settle(conversationId);
 		}
 		Loaded loaded = load(conversationId, Instant.MAX);
 		// Ends before the model is called, so that no connection to the database waits for the model.
@@ -144,6 +149,7 @@ public class ConversationService {
 	public Optional<Latest> latest(UUID userId) {
 		return conversations.findFirstByUserIdOrderByLastMessageAtDesc(userId).map(conversation -> {
 			sender.settle(conversation.getId());
+			maker.settle(conversation.getId());
 			List<Run> messages = runs.findTop50ByConversationIdOrderByStartedAtDesc(conversation.getId()).reversed();
 			Map<UUID, RouteDecision> decisions = routes.findAllById(messages.stream().map(Run::getId).toList())
 				.stream()

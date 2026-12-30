@@ -287,6 +287,20 @@
           "visibility": "public"
         }
       ]
+    },
+    {
+      "id": "event",
+      "label": "EventWorkflow",
+      "kind": "class",
+      "sublabel": "Event from an email, up to its card",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "run, before, named, budget",
+          "returns": "Outcome",
+          "visibility": "public"
+        }
+      ]
     }
   ],
   "relationships": [
@@ -376,6 +390,13 @@
       "to": "newemail",
       "kind": "association",
       "label": "new email"
+    },
+    {
+      "id": "run-event",
+      "from": "run",
+      "to": "event",
+      "kind": "association",
+      "label": "event"
     }
   ],
   "cards": [

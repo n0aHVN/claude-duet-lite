@@ -45,7 +45,7 @@ tools.call(runId, "gmail_search_messages", Map.of("max_results", 3))
 ## 4. Dependencies
 
 - Uses: `ApprovalRepository`, `Fingerprint`, `RunStepRepository` (the key that stops a second sending), `ToolPolicy`, `ToolDefinitions`, `McpToolClient`, `AuditTrail`, `RunRepository`, `GoogleConnectionService`.
-- Called by: `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `Worker`, `ReplyWorkflow`, `EmailSender`, `SourceController`.
+- Called by: `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `Worker`, `ReplyWorkflow`, `EmailSender`, `EventCalendar`, `EventMaker`, `SourceController`.
 - Collaborates with: `McpServerConfig`, behind the client.
 
 ## 5. Position in Workflow

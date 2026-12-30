@@ -28,7 +28,7 @@ new Draft("18f2a", "thread-1", "lan@example.com", "Lan", "Re: Alpha", "I can joi
 
 ## 4. Dependencies
 
-- Uses: `Approval.Action`.
+- Uses: `Approval.Action`. It is one of the two kinds of `Proposal`.
 - Called by: `ReplyWorkflow`, `ApprovalService`, `EmailSender`, `CardResponse`.
 - Collaborates with: `Outcome`, which carries it to the end of the run.
 

@@ -20,7 +20,7 @@
 | Method | Chức năng |
 |---|---|
 | `notAllowed()` | Tạo lỗi `PERMISSION_DENIED` cho một nguồn chưa được phép đọc |
-| `sendingNotAllowed()` | Tạo lỗi `PERMISSION_DENIED` khi chưa có quyền gửi |
+| `changeNotAllowed()` | Tạo lỗi `PERMISSION_DENIED` khi chưa có quyền gửi email hoặc tạo sự kiện |
 | `getCode()` | Mã lỗi |
 | `getSource()` | Nguồn; `null` khi lỗi không thuộc nguồn nào |
 | `isRetryable()` | Chỉ đúng với `CONNECTOR_UNAVAILABLE` |

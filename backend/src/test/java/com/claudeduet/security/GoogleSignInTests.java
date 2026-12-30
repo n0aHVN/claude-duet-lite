@@ -31,7 +31,7 @@ class GoogleSignInTests extends IntegrationTest {
 		assertThat(request).contains("access_type=offline", "prompt=consent", "code_challenge=",
 				"code_challenge_method=S256");
 		assertThat(request).contains("scope=openid email profile " + FakeGoogle.GMAIL + " " + FakeGoogle.GMAIL_SEND + " "
-				+ FakeGoogle.CALENDAR + "&");
+				+ FakeGoogle.CALENDAR + " " + FakeGoogle.CALENDAR_WRITE + "&");
 	}
 
 	@Test

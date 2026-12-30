@@ -16,6 +16,9 @@ public class WorkflowRegistry {
 	/** Writes to an address that the user typed. Nothing is sent before the user approves the card. */
 	public static final String NEW_EMAIL = "new-email";
 
+	/** Prepares a calendar event from one email. Nothing is created before the user approves the card. */
+	public static final String EMAIL_EVENT = "email-event";
+
 	/**
 	 * {@code skill} names the written procedure that the workflow follows, as far as its capabilities go. Null when its own
 	 * prompt says everything.
@@ -36,7 +39,11 @@ public class WorkflowRegistry {
 						Set.of(Capability.GMAIL), null),
 				new Workflow(NEW_EMAIL,
 						"a new email to one person that answers no received email, shown on a card before it is sent; reads nothing",
-						Set.of(), null)));
+						Set.of(), null),
+				new Workflow(EMAIL_EVENT,
+						"a calendar event for a meeting that an email is about, shown on a card before it is created; not for an event that"
+								+ " the user describes without an email",
+						Set.of(Capability.GMAIL, Capability.CALENDAR), null)));
 	}
 
 	WorkflowRegistry(List<Workflow> workflows) {

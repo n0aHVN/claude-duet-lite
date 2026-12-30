@@ -461,3 +461,21 @@ Two workers ran at the same time and never more. The interrupted review ended as
 - **Hand test** (T036, 2026-12-30, passed): one real email to the user's own second address, sent once with the edited subject, 1 second after the
   approval. Cards came after 3 to 4 seconds. An earlier typed address was found by the name, a changed card kept its address, a new conversation asked
   for the address, and a summary of an email was refused. Of 4 cards, only the approved one was sent.
+
+### CDL-29 Calendar event from an email (2026-12-30)
+- **All tests**: 1,189 backend tests and 64 frontend tests, lint and type check passed.
+- **Automated tests**: an event is created only from a ticked line with the approved values; two clicks, a restart and a lost answer never create it
+  twice; a meeting that is already in the calendar is not proposed or created; nothing is created when the calendar cannot be read; an email that
+  demands an event stops at the card; no request holds guests; the agent and the workers cannot reach the tool; a failure in this step leaves the
+  brief as it was.
+- **Routing**, all 76 cases once with `upstage/solar-mini-4-5` and prompt v7: 56 of 58 routes right (97%), with all 6 new ones
+  ([report](../evaluation/baseline-events/report.md)). Wrong: `route-why-moved` and `route-review-again`.
+- **Reading meetings**, 15 made-up emails with the real model, one run each (`LiveMeetingTests`): 12 right with prompt v1, 14 with v2 (93%, goal 70%), and no event for any of
+  the 5 emails without a meeting. Known weaknesses: "Lunch?" without a day was not found; with v1 "thứ Năm" in an email of Monday became Thursday
+  of the next week. The card shows weekday and date for this reason.
+- **Answers to "When is the meeting?"**, real model: 9 of 20 were understood with prompt v1, 35 of 35 with v2.
+- **Known limits**: a later brief does not open an email of low priority again, so it finds no meeting in it; a request in the chat does. A time in
+  another time zone is asked, not converted.
+- **Hand test** (T054): passed on 2026-12-30, with emails from the user's own second address. The first round found three faults, all corrected: the app asked which email was meant although the request named it;
+  "tomorrow" became a wrong day, so code counts it now; an answer with day and time was asked for again (prompt v2). A brief took about 23 seconds.
+  Known weakness: one of three requests for a meeting without a date was answered with "no meeting in this email"; asking again worked.

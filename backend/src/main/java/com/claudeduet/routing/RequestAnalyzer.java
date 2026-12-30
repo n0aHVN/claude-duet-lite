@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.claudeduet.conversation.ConversationContext;
@@ -32,7 +33,7 @@ public class RequestAnalyzer {
 
 	private static final int MAX_SUBTASKS = 5;
 
-	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v6");
+	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v7");
 
 	private final OutputValidator<RequestAnalysis> validator = new OutputValidator<>(template.schema(),
 			RequestAnalysis.class);
@@ -48,11 +49,11 @@ public class RequestAnalyzer {
 
 	/** For calls that belong to no run. */
 	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, ModelCallListener listener) {
-		return analyze(request, context, null, listener, RunBudgets.defaults());
+		return analyze(request, context, Set.of(), listener, RunBudgets.defaults());
 	}
 
-	/** {@code waiting} is what the card of the conversation would do that waits for the user, or null. */
-	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, Action waiting,
+	/** {@code waiting} is what the cards of the conversation would do that wait for the user. */
+	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, Set<Action> waiting,
 			ModelCallListener listener, RunBudget budget) {
 		Map<String, String> values = Map.of("capabilities", capabilities(), "workflows", workflows(),
 				"last_reply", context.lastReply().name().toLowerCase(Locale.ROOT), "conversation",
@@ -60,12 +61,12 @@ public class RequestAnalyzer {
 		return call.run(values, analysis -> check(analysis, context), listener, budget);
 	}
 
-	private static String waitingCard(Action waiting) {
-		return switch (waiting) {
-			case null -> NONE;
+	private static String waitingCard(Set<Action> waiting) {
+		return waiting.isEmpty() ? NONE : waiting.stream().sorted().map(action -> switch (action) {
 			case SEND_REPLY -> "reply";
 			case SEND_NEW_EMAIL -> "new email";
-		};
+			case CHANGE_CALENDAR -> "events";
+		}).collect(Collectors.joining(" and "));
 	}
 
 	/** Checks an answer again without calling the model. */

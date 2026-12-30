@@ -176,6 +176,26 @@ class PersistenceTests extends IntegrationTest {
 			.isThrownBy(() -> jdbc.update("UPDATE email SET priority = 'HIGH'"));
 	}
 
+	@Test
+	void databaseRefusesWrongEventsOfACard() {
+		AppUser anna = users.save(new AppUser("a", "anna@example.com"));
+		Run run = runs.save(new Run(anna.getId(), "Brief"));
+		String approval = "INSERT INTO approval (id, run_id, user_id, action, fingerprint, state, created_at, expires_at, from_brief)"
+				+ " VALUES (gen_random_uuid(), ?, ?, ?, repeat('a', 64), 'WAITING', now(), now() + interval '1 minute', true)";
+		assertThatExceptionOfType(DataIntegrityViolationException.class).as("an email has no brief")
+			.isThrownBy(() -> jdbc.update(approval, run.getId(), anna.getId(), "SEND_REPLY"));
+		jdbc.update(approval, run.getId(), anna.getId(), "CHANGE_CALENDAR");
+		String event = "INSERT INTO calendar_change SELECT id, ?, 'm1', 'x', repeat('a', 64), ?, ?, ? FROM approval";
+		jdbc.update(event, 1, true, "PROPOSED", null);
+
+		for (Object[] wrong : new Object[][] { { 1, true, "PROPOSED", null }, { 6, true, "PROPOSED", null },
+				{ 2, true, "NOT_DONE", null }, { 2, true, "DONE", "REFUSED" }, { 2, false, "DONE", null } }) {
+			assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> jdbc.update(event, wrong));
+		}
+		runs.deleteById(run.getId());
+		assertThat(count("calendar_change")).isZero();
+	}
+
 	private static KeptEmail email(AppUser user) {
 		return new KeptEmail(user.getId(), "m1", "t1", null, null, Instant.now(), new byte[] { 1 }, null, false);
 	}

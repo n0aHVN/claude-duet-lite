@@ -9,6 +9,7 @@ import {
   type Worker,
 } from "./conversation";
 import { type Card, cardProblemFrom, type CardResult } from "./card";
+import type { EventCheck, EventInput, EventProblem } from "./events";
 import { type OpenedSource, type SourceResult } from "./source";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
@@ -40,6 +41,7 @@ export type Connection =
       gmail: Access;
       sending: Access;
       calendar: Access;
+      creating: Access;
       csrf: { header: string; token: string };
     };
 
@@ -158,11 +160,25 @@ function workersOf(workers: Worker[] | undefined): Worker[] {
   }));
 }
 
-/** A backend from before CDL-55 sends no card. */
+/** A backend from before CDL-55 sends no card, and one from before CDL-29 no events. */
 function cardOf(card: Card | null | undefined): Card | null {
   if (!card) return null;
-  const { id, kind, state, recipient, recipientName, subject, text, answers, warning, expiresAt, decidedAt } = card;
-  return { id, kind, state, recipient, recipientName, subject, text, answers, warning, expiresAt, decidedAt };
+  const { id, kind, state, recipient, recipientName, subject, text, answers, warning, events, fromBrief, expiresAt, decidedAt } = card;
+  return {
+    id,
+    kind,
+    state,
+    recipient,
+    recipientName,
+    subject,
+    text,
+    answers,
+    warning,
+    events: events ?? [],
+    fromBrief: fromBrief ?? false,
+    expiresAt,
+    decidedAt,
+  };
 }
 
 /** A backend from before CDL-18 sends no sources. */
@@ -194,13 +210,32 @@ export async function resumeRun(runId: string): Promise<SendResult> {
   return waitForRun(`/api/runs/${runId}/resume`);
 }
 
-/** Sends the email of a card with exactly this text. */
-/** {@code subject} is null for a reply, whose subject cannot be changed. */
+/** Sends the email of a card with exactly this text. {@code subject} is null for a reply, whose subject cannot be changed. */
 export async function approveEmail(id: string, text: string, subject: string | null): Promise<CardResult> {
   return decide(`/api/approvals/${id}/approve`, JSON.stringify(subject === null ? { text } : { text, subject }));
 }
 
-export async function denyEmail(id: string): Promise<CardResult> {
+/** Creates exactly these events of a card. */
+export async function approveEvents(id: string, events: EventInput[]): Promise<CardResult> {
+  return decide(`/api/approvals/${id}/approve`, JSON.stringify({ events }));
+}
+
+/** Looks for problems and overlaps of changed events. Null when the app could not find out. */
+export async function checkEvents(id: string, events: EventInput[]): Promise<EventCheck[] | null> {
+  const connection = await getConnection();
+  if (!connection?.signedIn) return null;
+  try {
+    const init = post(connection.csrf, JSON.stringify({ events }));
+    const res = await callWithSession(`/api/approvals/${id}/check`, init, SOURCE_TIMEOUT_MS);
+    if (!res.ok) return null;
+    const body: { events: EventCheck[] } = await res.json();
+    return body.events.map(({ position, problem, checked, overlaps }) => ({ position, problem, checked, overlaps }));
+  } catch {
+    return null;
+  }
+}
+
+export async function denyCard(id: string): Promise<CardResult> {
   return decide(`/api/approvals/${id}/deny`);
 }
 
@@ -214,9 +249,10 @@ async function decide(path: string, body?: string): Promise<CardResult> {
       const card = cardOf(await res.json());
       return card ? { card } : { problem: "NO_REPLY" };
     }
-    // The email may have been sent before the error
+    // The email may have been sent, or an event created, before the error
     if (res.status >= 500) return { problem: "NO_REPLY" };
-    const error: { code?: string } | null = await res.json().catch(() => null);
+    const error: { code?: string; problems?: EventProblem[] } | null = await res.json().catch(() => null);
+    if (error?.code === "INVALID_EVENTS") return { problem: "INVALID_EVENTS", events: error.problems ?? [] };
     return { problem: cardProblemFrom(res.status, error?.code) };
   } catch {
     return { problem: "NO_REPLY" };

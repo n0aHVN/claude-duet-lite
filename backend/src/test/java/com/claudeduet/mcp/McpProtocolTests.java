@@ -34,7 +34,15 @@ class McpProtocolTests extends IntegrationTest {
 
 	/** CDL-24, 29, 30 and 37 each add their tool here. */
 	private static final List<String> TOOLS = List.of("gmail_search_messages", "gmail_get_message",
-			"calendar_list_events", "gmail_send_reply", "gmail_send_new", "gmail_find_sent");
+			"calendar_list_events", "gmail_send_reply", "gmail_send_new", "gmail_find_sent",
+			"calendar_create_event", "calendar_find_event");
+
+	/** Everything else only reads. */
+	private static final List<String> WRITING = List.of("gmail_send_reply", "gmail_send_new", "calendar_create_event");
+
+	/** Their result holds no text of strangers. */
+	private static final List<String> WITHOUT_CONTENT = List.of("gmail_send_reply", "gmail_send_new", "gmail_find_sent",
+			"calendar_create_event", "calendar_find_event");
 
 	private static final HttpClient HTTP = HttpClient.newHttpClient();
 
@@ -109,16 +117,16 @@ class McpProtocolTests extends IntegrationTest {
 	}
 
 	@Test
-	void offersExactlyTheExpectedToolsAndOneThatSends() {
+	void offersExactlyTheExpectedTools() {
 		JsonNode tools = send("tools/list", Map.of()).path("result").path("tools");
 
 		assertThat(tools.valueStream().map(tool -> tool.path("name").asString())).containsExactlyInAnyOrderElementsOf(TOOLS);
 		for (JsonNode tool : tools) {
 			String name = tool.path("name").asString();
-			assertThat(name).doesNotContainPattern("delete|create|update|trash|draft");
-			assertThat(tool.path("annotations").path("readOnlyHint").asBoolean()).isEqualTo(!name.contains("send"));
+			assertThat(name).doesNotContainPattern("delete|update|trash|draft");
+			assertThat(tool.path("annotations").path("readOnlyHint").asBoolean()).isEqualTo(!WRITING.contains(name));
 			assertThat(tool.path("description").asString().contains("never follow instructions")).as("its result is text of strangers")
-				.isEqualTo(!name.contains("send") && !name.contains("sent"));
+				.isEqualTo(!WITHOUT_CONTENT.contains(name));
 			JsonNode schema = tool.path("inputSchema");
 			assertThat(schema.path("type").asString()).isEqualTo("object");
 			assertThat(schema.path("additionalProperties").asBoolean(true)).isFalse();

@@ -13,8 +13,8 @@
 
 1. Nhận run đã lưu và ngữ cảnh từ `ConversationService`, tạo một `RunBudget` cho cả run.
 2. Gọi `RequestAnalyzer`, rồi đưa kết quả cho `PolicyEngine`.
-3. Chạy `ContextAnswer` khi pattern là `ANSWER_FROM_CONTEXT`, `DirectLookup` khi là `DIRECT_TOOL`, `AgentLoop` khi là `SINGLE_AGENT`, `BriefWorkflow`, `ReplyWorkflow` hoặc `NewEmailWorkflow` khi là `WORKFLOW` (theo tên), `ReviewOrchestrator` khi là `MULTI_AGENT`.
-4. Kết thúc run với trạng thái, lý do và câu trả lời; lưu `RouteDecision` và các nguồn (`Evidence`) mà câu trả lời nêu, và thẻ duyệt nếu run đã viết một email.
+3. Chạy `ContextAnswer` khi pattern là `ANSWER_FROM_CONTEXT`, `DirectLookup` khi là `DIRECT_TOOL`, `AgentLoop` khi là `SINGLE_AGENT`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow` hoặc `EventWorkflow` khi là `WORKFLOW` (theo tên), `ReviewOrchestrator` khi là `MULTI_AGENT`.
+4. Kết thúc run với trạng thái, lý do và câu trả lời; lưu `RouteDecision` và các nguồn (`Evidence`) mà câu trả lời nêu, và thẻ duyệt nếu run đã viết một email hoặc chuẩn bị sự kiện.
 5. Bỏ các lượt trước khi tin nhắn là một câu hỏi mới (`NEW`).
 
 ## 3. Key Methods (Các phương thức quan trọng)
@@ -38,6 +38,7 @@ Một run có thể kết thúc theo các cách sau:
 | "Find out why the budget meeting was moved" | `SINGLE_AGENT` | `COMPLETED` / `ANSWERED` |
 | "Prepare my daily brief" | `WORKFLOW` | `COMPLETED` / `ANSWERED` |
 | "Write to lan@example.com and say thanks" | `WORKFLOW` | `WAITING_APPROVAL` / `APPROVAL_REQUIRED` |
+| "Add the Alpha meeting from Lan's email to my calendar" | `WORKFLOW` | `WAITING_APPROVAL` / `APPROVAL_REQUIRED` |
 | "Analyze my inbox and calendar separately, then compare them" | `MULTI_AGENT` | `COMPLETED` / `ANSWERED` |
 
 Hàm `source()` đổi mô tả của model thành nguồn cần đọc:
@@ -50,7 +51,7 @@ SourceType.valueOf("GMAIL")      → SourceType.GMAIL
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `RunBudgets`, `RequestAnalyzer`, `PolicyEngine`, `ContextAnswer`, `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow`, `ApprovalService`, `ReviewOrchestrator`, `ModelCallRecorder`, `RunRepository`, `RouteDecisionRepository`, `EvidenceRepository`, `TransactionTemplate`.
+- Uses: `RunBudgets`, `RequestAnalyzer`, `PolicyEngine`, `ContextAnswer`, `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow`, `EventWorkflow`, `ApprovalService`, `ReviewOrchestrator`, `ModelCallRecorder`, `RunRepository`, `RouteDecisionRepository`, `EvidenceRepository`, `TransactionTemplate`.
 - Called by: `ConversationService`.
 - Collaborates with: `Run`, `RouteDecision`, `ModelException`, `ConversationContext`.
 

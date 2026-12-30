@@ -22,6 +22,7 @@
 |---|---|
 | `end()` | Kết thúc run; lỗi nếu đã kết thúc |
 | `decided()` | Ghi kết quả của một thẻ duyệt; chỉ được từ `WAITING_APPROVAL` |
+| `decidedBelow()` | Như trên, nhưng giữ câu trả lời (bản tin hằng ngày) và ghi kết quả ở bên dưới |
 | `getStatus()` | Trạng thái cuối; `null` khi đang chạy |
 | `getStopReason()` | Mã lý do, ví dụ `CLARIFICATION_ASKED` |
 | `getConversationId()` | Hội thoại chứa tin nhắn này |

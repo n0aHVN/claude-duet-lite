@@ -33,6 +33,11 @@ public class GoogleConnectionService {
 
 	public static final String CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
 
+	/** To create events. Google allows more with it, but {@code CalendarConnector} has no way to delete one. */
+	public static final String CALENDAR_WRITE_SCOPE = "https://www.googleapis.com/auth/calendar.events";
+
+	private static final Set<String> ALL_SCOPES = Set.of(GMAIL_SCOPE, GMAIL_SEND_SCOPE, CALENDAR_SCOPE, CALENDAR_WRITE_SCOPE);
+
 	private static final Logger log = LoggerFactory.getLogger(GoogleConnectionService.class);
 
 	private final AppUserRepository users;
@@ -83,7 +88,7 @@ public class GoogleConnectionService {
 	/** Google sends a refresh token only with consent, so ask for it when the stored one will not do. */
 	public boolean needsConsent() {
 		return current().filter((credential) -> credential.getStatus() == Status.ACTIVE)
-			.filter((credential) -> credential.getGrantedScopes().containsAll(Set.of(GMAIL_SCOPE, GMAIL_SEND_SCOPE, CALENDAR_SCOPE)))
+			.filter((credential) -> credential.getGrantedScopes().containsAll(ALL_SCOPES))
 			.flatMap(this::refreshToken)
 			.isEmpty();
 	}

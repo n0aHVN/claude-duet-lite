@@ -7,11 +7,11 @@
 ## 1. Purpose
 
 - Exists to: take the two buttons of a card.
-- Solves: sending must start only with a click of the signed-in user, never from a chat message or a model.
+- Solves: sending an email or creating an event must start only with a click of the signed-in user, never from a chat message or a model.
 
 ## 2. Responsibilities
 
-1. Pass text and subject from the screen to `EmailSender`.
+1. Pass text and subject from the screen to `EmailSender`, or the ticked events to `EventMaker`.
 2. Pass a denial to `ApprovalService`.
 3. Turn errors into short codes.
 
@@ -20,6 +20,7 @@
 | Method | What it does |
 |---|---|
 | `approve()` | `POST /api/approvals/{id}/approve`; answers after the result is known |
+| `check()` | `POST /api/approvals/{id}/check`: overlaps for changed times; saves nothing |
 | `deny()` | `POST /api/approvals/{id}/deny` |
 
 ### Example
@@ -31,7 +32,7 @@ POST /api/approvals/5c1e…/approve   { "text": "I can join at 22:15." }
 
 ## 4. Dependencies
 
-- Uses: `EmailSender`, `ApprovalService`, `RunRepository`, `EvidenceRepository`.
+- Uses: `EmailSender`, `EventMaker`, `EventInput`, `ApprovalService`, `RunRepository`, `EvidenceRepository`.
 - Called by: the chat page, on the server side of Next.js.
 - Collaborates with: `SecurityConfig`: session and CSRF token.
 
@@ -43,7 +44,7 @@ POST /api/approvals/5c1e…/approve   { "text": "I can join at 22:15." }
 
 ## 6. Important Notes
 
-- Business rules: a card of another user gives the same 404 as an unknown one.
+- Business rules: a card of another user gives the same 404 as an unknown one. A body that does not fit the kind of the card is refused.
 - Design patterns: thin controller.
 - Things to be careful about: the standard error of Spring can repeat the text, so only a code is returned.
 

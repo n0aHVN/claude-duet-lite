@@ -16,7 +16,8 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
 | `GET /api/runs/{id}/evidence/{position}` | One source of an answer with exactly the passages that support it ([contract](../specs/004-daily-brief-skills/contracts/open-source.md)) | Built |
-| `POST /api/approvals/{id}/approve` or `/deny` | Decide about a card; `approve` takes the text on the screen, for a new email also the subject, sends once and answers with the result ([contract](../specs/005-approval-send-reply/contracts/rest-api.md)) | Built for replies and new emails (CDL-55, CDL-56); planned for events (CDL-29) |
+| `POST /api/approvals/{id}/approve` or `/deny` | Decide about a card; `approve` takes the text on the screen, for a new email also the subject, for events the ticked ones with their values; sends or creates once and answers with the result ([contract](../specs/005-approval-send-reply/contracts/rest-api.md)) | Built (CDL-55, CDL-56, CDL-29) |
+| `POST /api/approvals/{id}/check` | Overlaps of events after the user changed a time on the card; saves and changes nothing | Built (CDL-29) |
 | `POST /api/runs/{id}/resume` | Continue an interrupted run ([contract](../specs/003-harness-agent/contracts/rest-api.md)); 404 `RUN_NOT_FOUND`, 409 `RUN_ACTIVE` | Built |
 | `POST /api/runs/{id}/feedback` | Rate a result | Planned (CDL-35) |
 | `GET /api/costs` | Cost per run and per day | Planned (CDL-35) |
@@ -34,13 +35,14 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `gmail_send_reply` | email to answer, thread, recipient, subject, text, approval; all filled in by code from the approved card | ASK, only for the approval step |
 | `gmail_find_sent` | approval, since | ALLOW, only for the approval step |
 | `gmail_send_new` | recipient, subject, text, approval; all filled in by code from the approved card, the recipient is an address that the user typed | ASK, only for the approval step |
-| `calendar_create_event` (CDL-29) | title, start, end, time zone, location, description | ASK |
+| `calendar_create_event` | title, start, end, time zone, location, description and an ID; all filled in by code from the approved card, no field for guests | ASK, only for the approval step |
+| `calendar_find_event` | ID of an event that the app created | ALLOW, only for the approval step |
 | `calendar_move_event` (CDL-57) | event, new start, new end | ASK |
 | `docs_search` (idea, CDL-30) | query, max_results | ALLOW |
 | `memory_save_sender` (CDL-37) | sender, note | ASK |
 | `day_review_list` (idea, CDL-48) | from, to | ALLOW |
 
-The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply`, `gmail_send_new` and `gmail_find_sent` are built (CDL-55 and CDL-56, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email or events. The only calendar writes are creating an approved event (CDL-29) and moving one (CDL-57), both planned.
+The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply`, `gmail_send_new`, `gmail_find_sent`, `calendar_create_event` and `calendar_find_event` are built (CDL-55, CDL-56 and CDL-29, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email or events. The only calendar writes are creating an approved event (CDL-29, built) and moving one (CDL-57, planned).
 Writes carry an idempotency key of run and step.
 
 ## Run statuses

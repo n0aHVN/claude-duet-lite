@@ -42,7 +42,7 @@ class ModelSettingsTests {
 	/** The client finds the model by these names, so renaming a prompt must fail here. */
 	@Test
 	void thePromptsOfTheLookupExist() {
-		for (String prompt : new String[] { "request-analysis", "skill-selection", "email-analysis", "reply-writing" }) {
+		for (String prompt : new String[] { "request-analysis", "skill-selection", "email-analysis", "reply-writing", "meeting-reading" }) {
 			assertThat(PromptTemplate.load(prompt, "v1").name()).isEqualTo(prompt);
 		}
 	}

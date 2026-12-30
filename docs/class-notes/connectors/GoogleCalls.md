@@ -24,7 +24,7 @@
 | `read()` | Chạy một lần đọc, gồm một hoặc nhiều request |
 | `Session.send()` | Gửi một request chỉ đọc, thử lại khi được |
 | `change()` | Như `read()`, nhưng cho một thay đổi; kết quả vẫn được tính nếu người dùng vừa ngắt kết nối |
-| `Session.sendOnce()` | Gửi một lần; câu trả lời không rõ thành `RESULT_UNKNOWN` |
+| `Session.sendOnce()` | Gửi một lần; câu trả lời không rõ, hoặc 409 (mã đã có sẵn), thành `RESULT_UNKNOWN` |
 | `Session.pause()` | Chờ trước khi thử lại, có kiểm tra giới hạn |
 | `temporary()` | Lỗi này có nên thử lại không |
 

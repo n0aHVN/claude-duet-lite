@@ -17,7 +17,9 @@
 
 | Method | What it does |
 |---|---|
-| `of()` | Returns the SHA-256 value as text |
+| `of()` | Returns the SHA-256 value of an email as text |
+| `ofEvent()` | The same for one event of a card: title, times, zone, place, description and its position |
+| `ofCard()` | One value for all ticked events of a card, in their order |
 
 ### Example
 
@@ -29,7 +31,7 @@ of(user, run, "gmail_send_reply", "18f2a", "lan@example.com", "Re: Alpha", "I ca
 ## 4. Dependencies
 
 - Uses: the hash function of Java.
-- Called by: `ApprovalService`, `ToolExecutor`.
+- Called by: `ApprovalService`, `ToolExecutor`, for events as well as emails.
 - Collaborates with: `Approval`, which stores the value.
 
 ## 5. Position in Workflow

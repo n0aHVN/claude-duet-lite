@@ -2,7 +2,9 @@ package com.claudeduet.mcp;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -11,14 +13,19 @@ import java.util.function.Supplier;
 import com.claudeduet.approval.Fingerprint;
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ConnectorException.Code;
+import com.claudeduet.connectors.SourceType;
+import com.claudeduet.connectors.calendar.CalendarConnector;
 import com.claudeduet.mcp.ToolDefinitions.Definition;
 import com.claudeduet.mcp.ToolPolicy.Caller;
 import com.claudeduet.mcp.ToolPolicy.Permission;
 import com.claudeduet.mcp.ToolPolicy.Rule;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.AuditTrail.ToolCall;
+import com.claudeduet.persistence.Approval;
 import com.claudeduet.persistence.Approval.State;
 import com.claudeduet.persistence.ApprovalRepository;
+import com.claudeduet.persistence.CalendarChange;
+import com.claudeduet.persistence.CalendarChangeRepository;
 import com.claudeduet.persistence.Run;
 import com.claudeduet.persistence.RunRepository;
 import com.claudeduet.persistence.RunStep;
@@ -44,6 +51,9 @@ public class ToolExecutor {
 	/** Key of the sending in the steps of its run. It is there once, so nothing is sent twice. */
 	static final String SEND_EMAIL = "send-email";
 
+	/** The same for each event, followed by its position on the card. */
+	static final String CREATE_EVENT = "create-event-";
+
 	/** Between the press of the button and the sending. */
 	private static final Duration APPROVAL_LASTS = Duration.ofSeconds(60);
 
@@ -63,11 +73,13 @@ public class ToolExecutor {
 
 	private final ApprovalRepository approvals;
 
+	private final CalendarChangeRepository changes;
+
 	private final RunStepRepository steps;
 
 	public ToolExecutor(ToolPolicy policy, ToolDefinitions definitions, RunRepository runs, GoogleConnectionService connections,
 			McpToolClient client, AuditTrail audit, SavedReads saved, ApprovalRepository approvals,
-			RunStepRepository steps) {
+			CalendarChangeRepository changes, RunStepRepository steps) {
 		this.policy = policy;
 		this.definitions = definitions;
 		this.runs = runs;
@@ -76,6 +88,7 @@ public class ToolExecutor {
 		this.audit = audit;
 		this.saved = saved;
 		this.approvals = approvals;
+		this.changes = changes;
 		this.steps = steps;
 	}
 
@@ -108,9 +121,21 @@ public class ToolExecutor {
 				Map.of("approval_id", approvalId.toString(), "since", since.truncatedTo(ChronoUnit.SECONDS).toString()), null, true);
 	}
 
+	/** Looks whether an approved event was created, after its run has ended. */
+	public ToolResult findEvent(UUID runId, UUID approvalId, int position) {
+		return call(runId, Caller.APPROVAL, ToolDefinitions.CALENDAR_FIND,
+				Map.of("approval_id", approvalId.toString(), "position", position), null, true);
+	}
+
+	/** Reads the calendar for the checks of a card. The run may have ended, and nothing is saved for a continued run. */
+	public ToolResult listEvents(UUID runId, OffsetDateTime from, OffsetDateTime to) {
+		return call(runId, Caller.APPROVAL, ToolDefinitions.CALENDAR_LIST, Map.of("from", from.toString(), "to", to.toString(),
+				"max_results", CalendarConnector.MAX_RESULTS), null, true);
+	}
+
 	/**
-	 * The only way to run a tool that needs approval, and only one time for each run. The arguments must be exactly what the
-	 * user approved a moment ago. Nothing was sent when the error is {@code PERMISSION_DENIED}, {@code INVALID_ARGUMENTS}
+	 * The only way to run a tool that needs approval, and only one time for each email or event. The arguments must be exactly what the
+	 * user approved a moment ago. Nothing was sent or created when the error is {@code PERMISSION_DENIED}, {@code INVALID_ARGUMENTS}
 	 * or {@code NOT_FOUND}.
 	 */
 	public ToolResult callApproved(UUID runId, String tool, Map<String, Object> arguments) {
@@ -129,16 +154,19 @@ public class ToolExecutor {
 				throw new ConnectorException(Code.PERMISSION_DENIED, definition.source(), "The user did not approve exactly this");
 			}
 			if (connections.findUsable(run.getUserId(), definition.scope()).isEmpty()
-					|| connections.findUsable(run.getUserId(), GoogleConnectionService.GMAIL_SCOPE).isEmpty()) {
-				throw ConnectorException.sendingNotAllowed();
+					|| connections.findUsable(run.getUserId(), readScope(definition.source())).isEmpty()) {
+				throw ConnectorException.changeNotAllowed(definition.source());
 			}
-			if (steps.startChange(runId, SEND_EMAIL, Instant.now()) == 0) {
+			String key = stepKey(tool, arguments);
+			if (steps.startChange(runId, key, Instant.now()) == 0) {
 				throw new ConnectorException(Code.RESULT_UNKNOWN, definition.source(), "It was tried before");
 			}
 			decision = Decision.ALLOW;
 			result = client.call(run.getUserId(), tool, arguments);
 			if (!result.error()) {
-				steps.save(RunStep.change(runId, SEND_EMAIL, Map.of("id", result.content().path("id").asString())));
+				// The ID of an event follows from the approval, so it is not saved
+				steps.save(RunStep.change(runId, key, result.content().has("id") ? Map.of("id", result.content().path("id").asString())
+						: Map.of("done", true)));
 			}
 		}
 		catch (ConnectorException ex) {
@@ -154,10 +182,36 @@ public class ToolExecutor {
 			.filter(approval -> approval.getRunId().equals(run.getId()) && approval.getState() == State.SENDING)
 			.filter(approval -> approval.getDecidedAt().isBefore(approval.getExpiresAt())
 					&& approval.getDecidedAt().isAfter(now.minus(APPROVAL_LASTS)))
-			.filter(approval -> approval.getFingerprint()
-				.equals(Fingerprint.of(run.getUserId(), run.getId(), tool, (String) arguments.get("message_id"),
-						(String) arguments.get("to"), (String) arguments.get("subject"), (String) arguments.get("text"))))
+			.filter(approval -> tool.equals(ToolDefinitions.CALENDAR_CREATE) ? isApprovedEvent(run, approval, arguments)
+					: approval.getFingerprint()
+						.equals(Fingerprint.of(run.getUserId(), run.getId(), tool, (String) arguments.get("message_id"),
+								(String) arguments.get("to"), (String) arguments.get("subject"), (String) arguments.get("text"))))
 			.isPresent();
+	}
+
+	/** The event is ticked and has exactly these values, and the ticked events are together those that were approved. */
+	private boolean isApprovedEvent(Run run, Approval approval, Map<String, Object> arguments) {
+		int position = ((Number) arguments.get("position")).intValue();
+		List<CalendarChange> ticked = changes.findByKeyApprovalIdOrderByKeyPosition(approval.getId())
+			.stream()
+			.filter(CalendarChange::isTicked)
+			.toList();
+		String card = Fingerprint.ofCard(run.getUserId(), run.getId(), ticked.stream().map(CalendarChange::getFingerprint).toList());
+		return approval.getFingerprint().equals(card) && ticked.stream()
+			.filter(event -> event.getKey().position() == position)
+			.anyMatch(event -> event.getFingerprint()
+				.equals(Fingerprint.ofEvent(run.getUserId(), run.getId(), ToolDefinitions.CALENDAR_CREATE, position,
+						event.getSourceMessageId(), (String) arguments.get("title"), (String) arguments.get("start"),
+						(String) arguments.get("end"), (String) arguments.get("time_zone"), (String) arguments.get("location"),
+						(String) arguments.get("description"))));
+	}
+
+	private static String stepKey(String tool, Map<String, Object> arguments) {
+		return tool.equals(ToolDefinitions.CALENDAR_CREATE) ? CREATE_EVENT + arguments.get("position") : SEND_EMAIL;
+	}
+
+	private static String readScope(SourceType source) {
+		return (source == SourceType.GMAIL) ? GoogleConnectionService.GMAIL_SCOPE : GoogleConnectionService.CALENDAR_SCOPE;
 	}
 
 	private ToolResult call(UUID runId, Caller caller, String tool, Map<String, Object> arguments, Integer step,

@@ -20,7 +20,7 @@
 |---|---|
 | `Outcome(status, stopReason, reply)` | A result without sources |
 | `evidence()` | The rows to save with the run |
-| `draft()` | An email that becomes a card when the run ends, otherwise null |
+| `draft()` | An email, or events, that becomes a card when the run ends, otherwise null |
 | `passages()` | Where in the opened emails the words are that prove the answer |
 
 ### Example
@@ -33,10 +33,11 @@
 | The agent used all its steps | `LIMIT_REACHED` | `STEP_LIMIT` | what it found so far |
 | One helper of a review failed | `PARTIAL` | `WORKER_FAILED` | what the other one found |
 | An action needs approval | `WAITING_APPROVAL` | `APPROVAL_REQUIRED` | none |
+| The email announces no meeting | `COMPLETED` | `NO_EVENT` | the email |
 
 ## 4. Dependencies
 
-- Uses: `Draft`, `Run.Status`, `Evidence`, `EvidencePassage`.
+- Uses: `Proposal`, `Run.Status`, `Evidence`, `EvidencePassage`.
 - Called by: `DirectLookup`, `ContextAnswer`, `AgentLoop`, `BriefWorkflow`, `ReplyWorkflow`, `ReviewOrchestrator`.
 - Collaborates with: `RunService`, which saves it.
 

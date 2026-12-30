@@ -34,9 +34,10 @@ class ConnectionController {
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record ConnectionResponse(boolean signedIn, String email, OAuthCredential.Status status, Access gmail,
-			Access sending, Access calendar, Csrf csrf) {
+			Access sending, Access calendar, Access creating, Csrf csrf) {
 
-		static final ConnectionResponse SIGNED_OUT = new ConnectionResponse(false, null, null, null, null, null, null);
+		static final ConnectionResponse SIGNED_OUT = new ConnectionResponse(false, null, null, null, null, null, null,
+				null);
 
 	}
 
@@ -59,6 +60,7 @@ class ConnectionController {
 					access(connection.getGrantedScopes(), GoogleConnectionService.GMAIL_SCOPE),
 					access(connection.getGrantedScopes(), GoogleConnectionService.GMAIL_SEND_SCOPE),
 					access(connection.getGrantedScopes(), GoogleConnectionService.CALENDAR_SCOPE),
+					access(connection.getGrantedScopes(), GoogleConnectionService.CALENDAR_WRITE_SCOPE),
 					new Csrf(csrf.getHeaderName(), csrf.getToken())))
 			.orElse(ConnectionResponse.SIGNED_OUT);
 	}

@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Hold what the user must see before approving: recipient, subject, text, answered email, warning, time limit.
+1. Hold what the user must see before approving: recipient, subject, text, answered email, warning, time limit; for events each value, its source, overlaps and result.
 
 ## 3. Key Methods
 
@@ -27,9 +27,9 @@
 
 ## 4. Dependencies
 
-- Uses: `Card`, `FoundEntries.sourceLine()`.
+- Uses: `Card`, `EventsDraft`, `FoundEntries.sourceLine()`.
 - Called by: `RunController`, `ConversationController`, `ApprovalController`.
-- Collaborates with: `frontend/lib/card.ts`.
+- Collaborates with: `frontend/lib/card.ts` and `frontend/lib/events.ts`.
 
 ## 5. Position in Workflow
 

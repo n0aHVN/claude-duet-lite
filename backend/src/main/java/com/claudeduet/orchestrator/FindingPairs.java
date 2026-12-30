@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 
 import com.claudeduet.agent.Finding.Checked;
 import com.claudeduet.agent.WorkerResult;
+import com.claudeduet.common.TitleWords;
 import com.claudeduet.llm.CheckedCall;
 import com.claudeduet.llm.ModelCallListener;
 import com.claudeduet.llm.ModelClient;
@@ -37,13 +38,6 @@ import tools.jackson.databind.node.ObjectNode;
 class FindingPairs {
 
 	private static final int MAX_PAIRS = 10;
-
-	private static final Pattern NO_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
-
-	/** Words of a title that many meetings share. */
-	private static final Set<String> COMMON = Set.of("meeting", "meet", "call", "sync", "review", "demo", "session", "event",
-			"weekly", "daily", "monthly", "team", "with", "the", "and", "for", "about", "họp", "cuộc", "buổi", "lịch", "gặp", "với",
-			"về", "và", "của", "tuần", "tháng", "ngày", "hàng", "nhóm");
 
 	enum Relation {
 
@@ -121,12 +115,10 @@ class FindingPairs {
 	}
 
 	private static boolean namesTitle(String email, String title) {
-		Set<String> words = NO_WORD.splitAsStream(title)
-			.filter(word -> word.length() > 1 && !COMMON.contains(word) && !word.chars().allMatch(Character::isDigit))
-			.collect(Collectors.toSet());
+		Set<String> words = TitleWords.of(title);
 		// Such as "Weekly review": then only the whole title says which meeting it is
 		return words.isEmpty() ? !title.isBlank() && email.contains(title.strip())
-				: NO_WORD.splitAsStream(email).anyMatch(words::contains);
+				: TitleWords.all(email).anyMatch(words::contains);
 	}
 
 	/** {@code start} begins with the day, such as 2027-01-11. */

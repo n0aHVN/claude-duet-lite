@@ -107,7 +107,7 @@ public class OpenRouterClient implements ModelClient {
 	public String modelId(String schemaName) {
 		String own = switch (schemaName) {
 			case "request_analysis", "skill_selection", "lookup_arguments", "lookup_answer", "review_scope",
-					"reply_writing", "email_writing" -> routingModel;
+					"reply_writing", "email_writing", "meeting_reading" -> routingModel;
 			case "email_analysis" -> emailModel;
 			case "agent_plan", "agent_step", "agent_summary", "agent_answer", "email_ranking", "brief_writing", "worker_step",
 					"worker_findings", "review_pairs" -> agentModel;

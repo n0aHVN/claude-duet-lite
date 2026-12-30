@@ -1,4 +1,6 @@
-/** The rules of the card on which the user approves an email. Without imports, so that Node can test them directly. */
+/** The rules of a card, and of the email on it. Node tests them directly, so the only import names its file. */
+
+import { type CalendarEvent, eventsEnd, type EventProblem } from "./events.ts";
 
 /** Same limit as the backend, which also counts UTF-16 units. */
 export const MAX_EMAIL_LENGTH = 2000;
@@ -17,10 +19,10 @@ export type CardState =
   | "REPLACED"
   | "CANCELLED";
 
-/** An email as the backend saved it. The content is null after Google was disconnected. */
+/** An email or events as the backend saved them. After Google was disconnected the content is null and there are no events. */
 export type Card = {
   id: string;
-  kind: "REPLY" | "NEW_EMAIL";
+  kind: "REPLY" | "NEW_EMAIL" | "EVENTS";
   state: CardState;
   recipient: string | null;
   recipientName: string | null;
@@ -29,6 +31,10 @@ export type Card = {
   /** The line of the email that is answered. */
   answers: string | null;
   warning: string | null;
+  /** Empty for an email. */
+  events: CalendarEvent[];
+  /** The card stands below a daily brief, whose text stays. */
+  fromBrief: boolean;
   expiresAt: string;
   decidedAt: string | null;
 };
@@ -46,7 +52,10 @@ export const CARD_PROBLEMS = {
 export type CardProblem = keyof typeof CARD_PROBLEMS;
 
 /** {@code NO_REPLY}: the button may have worked, so the page has to ask the app what became of the email. */
-export type CardResult = { card: Card } | { problem: CardProblem | "NO_REPLY" };
+export type CardResult =
+  | { card: Card }
+  | { problem: CardProblem | "NO_REPLY" }
+  | { problem: "INVALID_EVENTS"; events: EventProblem[] };
 
 export function emailCharactersOver(text: string): number {
   return Math.max(0, text.length - MAX_EMAIL_LENGTH);
@@ -66,8 +75,9 @@ export function millisecondsLeft(card: Card, now: number): number {
   return Math.max(0, Date.parse(card.expiresAt) - now);
 }
 
-/** What became of the email, with the same stop reasons as the backend. Null while the user can decide. */
-export function cardEnd({ state, recipient }: Card): { stopReason: string; text: string } | null {
+/** What became of the email or the events, with the same stop reasons as the backend. Null while the user can decide. */
+export function cardEnd({ kind, state, recipient, events }: Card): { stopReason: string; text: string } | null {
+  if (kind === "EVENTS") return eventsEnd(state, events);
   switch (state) {
     case "WAITING":
       return null;

@@ -1,7 +1,11 @@
 package com.claudeduet.mcp;
 
+import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
@@ -9,8 +13,10 @@ import java.util.function.BiFunction;
 
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ConnectorException.Code;
+import com.claudeduet.connectors.SourceType;
 import com.claudeduet.connectors.calendar.CalendarConnector;
 import com.claudeduet.connectors.calendar.CalendarRange;
+import com.claudeduet.connectors.calendar.NewEvent;
 import com.claudeduet.connectors.gmail.GmailConnector;
 import com.claudeduet.connectors.gmail.GmailQuery;
 import com.claudeduet.connectors.gmail.GmailQuery.Mailbox;
@@ -92,7 +98,16 @@ public class McpServerConfig {
 						UUID.fromString((String) arguments.get("approval_id")))),
 				ToolDefinitions.GMAIL_FIND_SENT,
 				(user, arguments) -> ToolResult.change(gmail.findSent(user,
-						UUID.fromString((String) arguments.get("approval_id")), time(arguments, "since")).orElse(null)));
+						UUID.fromString((String) arguments.get("approval_id")), time(arguments, "since")).orElse(null)),
+				ToolDefinitions.CALENDAR_CREATE, (user, arguments) -> {
+					calendar.create(user, UUID.fromString((String) arguments.get("approval_id")), position(arguments),
+							new NewEvent((String) arguments.get("title"), local(arguments, "start"), local(arguments, "end"),
+									(String) arguments.get("location"), (String) arguments.get("description")));
+					return ToolResult.done(true);
+				},
+				ToolDefinitions.CALENDAR_FIND,
+				(user, arguments) -> ToolResult.done(calendar.exists(user,
+						UUID.fromString((String) arguments.get("approval_id")), position(arguments))));
 		var server = McpServer.sync(transport)
 			.serverInfo("claude-duet-lite", "1.0.0")
 			.capabilities(ServerCapabilities.builder().tools(false).build())
@@ -142,6 +157,19 @@ public class McpServerConfig {
 
 	private static Instant time(Map<String, Object> arguments, String name) {
 		return (arguments.get(name) instanceof String text) ? OffsetDateTime.parse(text).toInstant() : null;
+	}
+
+	private static int position(Map<String, Object> arguments) {
+		return ((Number) arguments.get("position")).intValue();
+	}
+
+	private static ZonedDateTime local(Map<String, Object> arguments, String name) {
+		try {
+			return LocalDateTime.parse((String) arguments.get(name)).atZone(ZoneId.of((String) arguments.get("time_zone")));
+		}
+		catch (DateTimeException ex) {
+			throw new ConnectorException(Code.INVALID_ARGUMENTS, SourceType.CALENDAR, name + " or time_zone is not real");
+		}
 	}
 
 	private static int maxResults(Map<String, Object> arguments) {

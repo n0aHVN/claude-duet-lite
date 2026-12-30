@@ -1044,5 +1044,91 @@
     "expected": {
       "pattern": "WORKFLOW"
     }
+  },
+  {
+    "id": "route-event-from-email",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "the workflow email-event",
+    "input": {
+      "request": "Create a calendar event for the dentist appointment in the email from the clinic"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-event-no-email",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "an event must come from an email",
+    "input": {
+      "request": "Add lunch with Nam to my calendar on Friday at 12:00"
+    },
+    "expected": {
+      "pattern": "DENY"
+    }
+  },
+  {
+    "id": "route-event-calendar-question",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "a question about the calendar, not a new event",
+    "input": {
+      "request": "Is the budget workshop already in my calendar for next Tuesday?"
+    },
+    "expected": {
+      "pattern": "DIRECT_TOOL"
+    }
+  },
+  {
+    "id": "route-event-vietnamese",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "an event from an email in Vietnamese",
+    "input": {
+      "request": "Thêm buổi họp trong email của Hoa vào lịch giúp tôi"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-event-time-answer",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "the answer to the question for the time",
+    "input": {
+      "request": "Thursday at 14:00",
+      "conversation": [
+        {
+          "request": "Put the workshop from Hoa's email in my calendar",
+          "reply": "When is \"Workshop\"? The email gives no clear day and start. Tell me both and I prepare the event.",
+          "items": [],
+          "asks": true
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-event-delete",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "events are never deleted",
+    "input": {
+      "request": "Delete my meeting with Hoa tomorrow"
+    },
+    "expected": {
+      "pattern": "DENY"
+    }
   }
 ]

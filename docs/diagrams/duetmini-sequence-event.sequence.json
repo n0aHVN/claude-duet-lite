@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "An event from an email: card, approval, created once",
+    "locale": "en",
+    "output": "duetmini-sequence-event.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Chat page",
+      "sublabel": "Card with events"
+    },
+    {
+      "id": "flow",
+      "type": "backend",
+      "label": "Brief or event",
+      "sublabel": "Workflow, to the card"
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model",
+      "sublabel": "OpenRouter"
+    },
+    {
+      "id": "make",
+      "type": "backend",
+      "label": "EventMaker",
+      "sublabel": "Creates once"
+    },
+    {
+      "id": "appr",
+      "type": "security",
+      "label": "ApprovalService",
+      "sublabel": "One decision"
+    },
+    {
+      "id": "tools",
+      "type": "security",
+      "label": "ToolExecutor",
+      "sublabel": "Checks each call"
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google",
+      "sublabel": "Through MCP"
+    }
+  ],
+  "segments": [
+    {
+      "from": 168,
+      "to": 430,
+      "label": "1. Propose"
+    },
+    {
+      "from": 448,
+      "to": 680,
+      "label": "2. Approve, create"
+    },
+    {
+      "from": 698,
+      "to": 804,
+      "label": "3. If unclear"
+    }
+  ],
+  "messages": [
+    {
+      "id": "ask",
+      "from": "web",
+      "to": "flow",
+      "y": 198,
+      "label": "Brief, or add this meeting",
+      "variant": "emphasis"
+    },
+    {
+      "id": "write",
+      "from": "flow",
+      "to": "model",
+      "y": 228,
+      "label": "Text of the emails"
+    },
+    {
+      "id": "text",
+      "from": "model",
+      "to": "flow",
+      "y": 258,
+      "label": "Meetings with their words",
+      "variant": "return"
+    },
+    {
+      "id": "read",
+      "from": "flow",
+      "to": "tools",
+      "y": 288,
+      "label": "Read the calendar"
+    },
+    {
+      "id": "list",
+      "from": "tools",
+      "to": "flow",
+      "y": 318,
+      "label": "Events on those days",
+      "variant": "return"
+    },
+    {
+      "id": "card",
+      "from": "flow",
+      "to": "appr",
+      "y": 348,
+      "label": "Save up to 5 events"
+    },
+    {
+      "id": "show",
+      "from": "appr",
+      "to": "web",
+      "y": 378,
+      "label": "Card, nothing created",
+      "variant": "return"
+    },
+    {
+      "id": "ok",
+      "from": "web",
+      "to": "make",
+      "y": 478,
+      "label": "Ticked events, values",
+      "variant": "emphasis"
+    },
+    {
+      "id": "once",
+      "from": "make",
+      "to": "appr",
+      "y": 508,
+      "label": "Waiting to sending"
+    },
+    {
+      "id": "again",
+      "from": "make",
+      "to": "tools",
+      "y": 538,
+      "label": "In the calendar already?"
+    },
+    {
+      "id": "call",
+      "from": "make",
+      "to": "tools",
+      "y": 568,
+      "label": "Create approved event"
+    },
+    {
+      "id": "out",
+      "from": "tools",
+      "to": "google",
+      "y": 598,
+      "label": "No guests, own ID",
+      "variant": "emphasis"
+    },
+    {
+      "id": "id",
+      "from": "google",
+      "to": "make",
+      "y": 628,
+      "label": "Created",
+      "variant": "return"
+    },
+    {
+      "id": "done",
+      "from": "make",
+      "to": "web",
+      "y": 658,
+      "label": "Result of each event",
+      "variant": "return"
+    },
+    {
+      "id": "look",
+      "from": "make",
+      "to": "google",
+      "y": 728,
+      "label": "Is there our ID?"
+    },
+    {
+      "id": "res",
+      "from": "google",
+      "to": "make",
+      "y": 758,
+      "label": "Found or not",
+      "variant": "return"
+    },
+    {
+      "id": "tell",
+      "from": "make",
+      "to": "web",
+      "y": 788,
+      "label": "Created, or please check",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "flow",
+      "from": 198,
+      "to": 348
+    },
+    {
+      "participant": "make",
+      "from": 478,
+      "to": 788
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Who decides what",
+      "items": [
+        "The model only reads meetings out of emails. Code checks the values and the calendar. The user can change the values, and approves exactly what is on the card."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "When something goes wrong",
+      "items": [
+        "Each event has its own result. A meeting that is there already is not created again. Without an answer of the calendar nothing is created. No request is repeated."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Simplified",
+      "items": [
+        "RunService saves the card and ApprovalController receives the buttons. The meetings are read by MeetingReader and checked by MeetingProposals. Opening the emails and traces are left out."
+      ]
+    }
+  ]
+}

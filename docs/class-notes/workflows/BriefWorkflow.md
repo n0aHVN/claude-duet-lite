@@ -15,6 +15,7 @@
 2. Run the stages facts, rank, write and check in order, and stop at the first one that fails.
 3. Record each stage without content.
 4. Decide with `CompletionCheck` how the run ends.
+5. For the daily brief only: look for meetings in the opened emails and add a card with events below the text.
 
 ## 3. Key Methods
 
@@ -37,7 +38,7 @@ If rank fails: FAILED, STAGE_FAILED, "one step failed: ranking the emails". Noth
 
 ## 4. Dependencies
 
-- Uses: `EmailRanker`, `BriefWriter`, `BriefFacts`, `BriefText`, `ToolExecutor`, `SkillService`, `KeptEmails`, `AuditTrail`.
+- Uses: `MeetingReader`, `MeetingProposals`, `EventText`, `EmailRanker`, `BriefWriter`, `BriefFacts`, `BriefText`, `ToolExecutor`, `SkillService`, `KeptEmails`, `AuditTrail`.
 - Called by: `RunService` for the pattern `WORKFLOW`.
 - Collaborates with: `WorkflowRegistry`, which says which Skill belongs to it.
 
@@ -51,7 +52,7 @@ If rank fails: FAILED, STAGE_FAILED, "one step failed: ranking the emails". Noth
 
 - Business rules: one missing source gives `PARTIAL`, two give `FAILED`. A ranking counts for one day, because "due today" changes overnight.
 - Design patterns: pipeline with a check after each stage.
-- Things to be careful about: it only reads. Without a new email the stage `rank` is `SKIPPED`.
+- Things to be careful about: it only reads; a problem with the events adds one line and never changes the brief. An email that a later brief does not open again is not searched for a meeting. Without a new email the stage `rank` is `SKIPPED`.
 
 ## 7. My Understanding
 

@@ -3,6 +3,7 @@
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useReducer, useRef } from "react";
 import { latestConversationAction, resumeAction, sendRequestAction } from "@/app/actions";
 import { EmailCard } from "@/components/EmailCard";
+import { EventsCard } from "@/components/EventsCard";
 import { Sources } from "@/components/Sources";
 import type { Card } from "@/lib/card";
 import {
@@ -135,7 +136,17 @@ export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedCo
               )}
               {message.kind === "reply" && message.card && (
                 <div className="mt-3 max-w-xl">
-                  <EmailCard key={message.card.id} card={message.card} signInUrl={signInUrl} onChange={changeCard} />
+                  {message.card.kind === "EVENTS" ? (
+                    <EventsCard
+                      key={message.card.id}
+                      card={message.card}
+                      runId={message.runId}
+                      signInUrl={signInUrl}
+                      onChange={changeCard}
+                    />
+                  ) : (
+                    <EmailCard key={message.card.id} card={message.card} signInUrl={signInUrl} onChange={changeCard} />
+                  )}
                 </div>
               )}
             </li>

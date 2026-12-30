@@ -30,7 +30,7 @@ flowchart TD
   K & X & W & S & M --> V[Evidence validation and completion gate]
   V --> O[Result with citations]
 ```
-Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool, daily brief workflow, single agent, review by two workers, approved replies and approved new emails.
+Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool, daily brief workflow, single agent, review by two workers, approved replies, approved new emails and approved calendar events.
 
 ## Diagrams
 Open the HTML files in a browser. In the module, class and sequence diagrams, a click on a box leads to its source code on GitHub.
@@ -45,6 +45,7 @@ Open the HTML files in a browser. In the module, class and sequence diagrams, a 
 | How does the agent work, and what happens after an interruption? | [Sequence: agent](diagrams/duetmini-sequence-agent.html) |
 | How do two workers review emails and calendar? | [Sequence: review](diagrams/duetmini-sequence-review.html) |
 | How is a reply approved and sent once? | [Sequence: approval](diagrams/duetmini-sequence-approval.html) |
+| How does a meeting in an email become an event? | [Sequence: event](diagrams/duetmini-sequence-event.html) |
 | Which stages has the daily brief? | [Daily brief workflow](diagrams/daily-brief-workflow.md) |
 
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
@@ -70,7 +71,9 @@ flowchart LR
   A -->|approve| G[Create event once]
   A -->|deny or expire| X[No event]
 ```
-Everything up to the approval card is automatic. The email's text can never skip the card. One card can list up to 5 meetings. When an email says that a meeting was moved, code finds the event and the card shows its old and new time (CDL-57).
+Everything up to the approval card is automatic. The email's text can never skip the card. One card can list up to 5 meetings. When an email says that a meeting was moved, code finds the event and the card shows its old and new time (CDL-57, planned; until then the app only names both times).
+
+The model only reads the meeting out of the email (`MeetingReader`), and each date, time and title must stand in the email or in the user's message. Code checks the values, reads the calendar and leaves out what is there already (`MeetingProposals`). After the approval code reads the calendar once more and creates each event with an ID that it chose itself, so a second request cannot create it twice (`EventMaker`). An event that the user describes without an email is declined.
 
 ## Daily brief (CDL-16)
 Five fixed stages: read, facts, rank, write, check. Code does the facts and the check; the model ranks and writes. Picture with all
@@ -118,8 +121,8 @@ Packages under `com.claudeduet`:
 | `workflows`, `agent`, `orchestrator` | runtime patterns | call Google APIs directly |
 | `harness` | decide `ALLOW`, `ASK` or `DENY`, run tools through `mcp`, enforce limits | be bypassed |
 | `mcp` | the tools and the one checked way to call them (`ToolExecutor`) | be bypassed, or let a model choose the user |
-| `approval` | keep the cards that wait for the user, send an approved email once | choose a recipient, call a model or send again |
-| `connectors.*` | read from Google, send an approved reply | be called except by a tool |
+| `approval` | keep the cards that wait for the user, send an approved email or create approved events once | choose a recipient, call a model, send or create again |
+| `connectors.*` | read from Google, send an approved email, create an approved event | be called except by a tool |
 | `rag` (idea, CDL-30) | split, index and search project documents | answer questions or call Google |
 | `memory` (new, CDL-37) | important senders per user | be written from email text alone |
 | `llm` | model calls; settings choose the model for each kind of work ([ADR 0009](adr/0009-model-per-task.md)) | run tools |

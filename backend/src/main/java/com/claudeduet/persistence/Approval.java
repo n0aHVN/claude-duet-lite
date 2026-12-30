@@ -20,7 +20,7 @@ public class Approval {
 
 	public enum Action {
 
-		SEND_REPLY, SEND_NEW_EMAIL
+		SEND_REPLY, SEND_NEW_EMAIL, CHANGE_CALENDAR
 
 	}
 
@@ -61,6 +61,14 @@ public class Approval {
 	/** Null while the card waits. */
 	private Instant decidedAt;
 
+	/** The card stands below a daily brief. Only for events. */
+	@Column(nullable = false, updatable = false)
+	private boolean fromBrief;
+
+	/** This brief could not read a source, so its run stays PARTIAL whatever the user decides. */
+	@Column(nullable = false, updatable = false)
+	private boolean sourceMissing;
+
 	protected Approval() {
 	}
 
@@ -73,6 +81,13 @@ public class Approval {
 		this.state = State.WAITING;
 		this.createdAt = createdAt;
 		this.expiresAt = expiresAt;
+	}
+
+	/** For events that a daily brief found. */
+	public Approval ofBrief(boolean sourceMissing) {
+		this.fromBrief = true;
+		this.sourceMissing = sourceMissing;
+		return this;
 	}
 
 	public UUID getId() {
@@ -109,6 +124,14 @@ public class Approval {
 
 	public Instant getDecidedAt() {
 		return decidedAt;
+	}
+
+	public boolean isFromBrief() {
+		return fromBrief;
+	}
+
+	public boolean isSourceMissing() {
+		return sourceMissing;
 	}
 
 }

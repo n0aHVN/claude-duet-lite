@@ -1,6 +1,7 @@
 package com.claudeduet.workflows;
 
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -23,6 +24,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.claudeduet.approval.EventsDraft;
 import com.claudeduet.common.UserClock;
 import com.claudeduet.connectors.ConnectorException.Code;
 import com.claudeduet.connectors.SourceType;
@@ -48,6 +50,7 @@ import com.claudeduet.persistence.EvidencePassage;
 import com.claudeduet.persistence.KeptEmail.Priority;
 import com.claudeduet.persistence.Run;
 import com.claudeduet.persistence.Run.Status;
+import com.claudeduet.security.GoogleConnectionService;
 import com.claudeduet.skills.SkillService;
 import com.claudeduet.skills.SkillSession;
 import com.claudeduet.workflows.BriefFacts.Mail;
@@ -55,6 +58,11 @@ import com.claudeduet.workflows.BriefFacts.Meeting;
 import com.claudeduet.workflows.BriefFacts.Period;
 import com.claudeduet.workflows.BriefText.Content;
 import com.claudeduet.workflows.BriefWriter.Written;
+import com.claudeduet.workflows.MeetingProposals.Kind;
+import com.claudeduet.workflows.MeetingProposals.Note;
+import com.claudeduet.workflows.MeetingProposals.Proposals;
+import com.claudeduet.workflows.MeetingReader.Asked;
+import com.claudeduet.workflows.MeetingReader.Source;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -78,6 +86,9 @@ public class BriefWorkflow {
 
 	/** The most that the tools return. */
 	private static final int MAX_RESULTS = 20;
+
+	/** Meetings that need nothing from the user. */
+	private static final Set<Kind> NOT_IN_BRIEF = EnumSet.of(Kind.ALREADY_THERE, Kind.OVER, Kind.NOT_POSSIBLE);
 
 	private static final Set<Reason> LIMITS = EnumSet.of(Reason.OUT_OF_TIME, Reason.STEP_LIMIT, Reason.TOKEN_LIMIT,
 			Reason.COST_LIMIT);
@@ -119,6 +130,12 @@ public class BriefWorkflow {
 
 	private final KeptEmails kept;
 
+	private final MeetingReader meetingReader;
+
+	private final MeetingProposals proposals;
+
+	private final GoogleConnectionService connections;
+
 	private final ModelCallRecorder recorder;
 
 	private final AuditTrail audit;
@@ -130,13 +147,16 @@ public class BriefWorkflow {
 
 	@Autowired
 	BriefWorkflow(EmailRanker ranker, BriefWriter writer, ToolExecutor tools, SkillService skills, KeptEmails kept,
-			ModelCallRecorder recorder, AuditTrail audit, @Value("${app.mcp.timeout}") Duration longestRead,
+			MeetingReader meetingReader, MeetingProposals proposals, GoogleConnectionService connections, ModelCallRecorder recorder, AuditTrail audit, @Value("${app.mcp.timeout}") Duration longestRead,
 			@Value("${app.time-zone}") String zone) {
 		this.ranker = ranker;
 		this.writer = writer;
 		this.tools = tools;
 		this.skills = skills;
 		this.kept = kept;
+		this.meetingReader = meetingReader;
+		this.proposals = proposals;
+		this.connections = connections;
 		this.recorder = recorder;
 		this.audit = audit;
 		this.longestRead = longestRead;
@@ -217,8 +237,84 @@ public class BriefWorkflow {
 			List<Mail> emails = rank(facts, rubric, version);
 			Written written = stage(Stage.WRITE, () -> write(facts, emails, procedure + "\n" + format, sources.missing()),
 					text -> Map.of("emails", text.emails().size(), "actions", text.nextActions().size()));
-			return stage(Stage.CHECK, () -> check(sources, facts, emails, written),
+			Outcome brief = stage(Stage.CHECK, () -> check(sources, facts, emails, written),
 					outcome -> Map.of("sources", outcome.evidence().size()));
+			return task.withCalendar() ? withEvents(brief, sources, emails, EventText.of(written.language())) : brief;
+		}
+
+		/** Looks for meetings after the brief is ready. A problem adds one line below it and changes nothing else. */
+		private Outcome withEvents(Outcome brief, Sources sources, List<Mail> emails, EventText text) {
+			// Nobody should be led to an event that a suspicious email wants
+			List<Mail> read = emails.stream().filter(mail -> mail.opened() && !mail.ranking().suspicious()).toList();
+			if (read.isEmpty()) {
+				return brief;
+			}
+			long start = System.nanoTime();
+			if (connections.findUsable(userId, GoogleConnectionService.CALENDAR_WRITE_SCOPE).isEmpty()) {
+				event("SKIPPED", Outcome.CREATING_NOT_ALLOWED, 0, start);
+				return below(brief, text, List.of(text.notAllowed()));
+			}
+			Proposals prepared;
+			try {
+				List<MeetingReader.Found> found = meetingReader
+					.read(read.stream().map(Execution::source).toList(), Asked.NOTHING, now, zone, listener, budget)
+					.orElse(null);
+				if (found == null) {
+					event("FAILED", "INVALID_OUTPUT", 0, start);
+					return below(brief, text, List.of(text.failed()));
+				}
+				prepared = proposals.prepare(runId, userId, found, true, now, budget);
+			}
+			catch (ModelException ex) {
+				event("FAILED", ex.getReason().name(), 0, start);
+				return below(brief, text, List.of(text.failed()));
+			}
+			event("DONE", null, prepared.events().size(), start);
+			return withEvents(brief, sources, prepared, text);
+		}
+
+		private void event(String outcome, String errorCode, int proposed, long start) {
+			audit.stage(runId, "events", outcome, errorCode, Map.of("proposed", proposed), Duration.ofNanos(System.nanoTime() - start));
+		}
+
+		private Outcome withEvents(Outcome brief, Sources sources, Proposals prepared, EventText text) {
+			List<Evidence> evidence = new ArrayList<>(brief.evidence());
+			List<String> lines = new ArrayList<>();
+			if (!prepared.events().isEmpty()) {
+				lines.add(text.proposed(prepared.events().size()));
+				// The card names its source emails
+				prepared.events().forEach(event -> number(event.messageId(), sources, evidence));
+			}
+			for (Note note : prepared.notes()) {
+				if (!NOT_IN_BRIEF.contains(note.kind())) {
+					lines.add(text.line(note) + " [" + number(note.meeting().email().messageId(), sources, evidence) + "]");
+				}
+			}
+			Outcome told = below(brief, text, lines);
+			boolean card = !prepared.events().isEmpty();
+			return new Outcome(card ? Status.WAITING_APPROVAL : told.status(), card ? Outcome.APPROVAL_REQUIRED : told.stopReason(),
+					told.reply(), evidence, told.passages(),
+					card ? new EventsDraft(true, brief.status() == Status.PARTIAL, prepared.events()) : null);
+		}
+
+		/** The number of this email among the sources. It gets a new one when the brief did not name it. */
+		private int number(String messageId, Sources sources, List<Evidence> evidence) {
+			for (Evidence source : evidence) {
+				if (source.getSourceType() == SourceType.GMAIL && source.getProviderId().equals(messageId)) {
+					return source.getKey().position();
+				}
+			}
+			evidence.add(sources.emails().evidence(runId, evidence.size() + 1, "gmail:" + messageId));
+			return evidence.size();
+		}
+
+		private static Outcome below(Outcome brief, EventText text, List<String> lines) {
+			return lines.isEmpty() ? brief : new Outcome(brief.status(), brief.stopReason(), brief.reply() + "\n\n" + text.heading()
+					+ lines.stream().map(line -> "\n- " + line).collect(Collectors.joining()), brief.evidence(), brief.passages());
+		}
+
+		private static Source source(Mail mail) {
+			return new Source(mail.label(), mail.messageId(), mail.sender(), mail.subject(), instant(mail.date()), mail.shownText());
 		}
 
 		private <T> T stage(Stage stage, Supplier<T> work, Function<T, Map<String, Object>> counts) {
@@ -396,6 +492,15 @@ public class BriefWorkflow {
 
 	private static String text(JsonNode details, String name) {
 		return details.has(name) ? details.path(name).asString() : null;
+	}
+
+	private static Instant instant(String date) {
+		try {
+			return (date != null) ? OffsetDateTime.parse(date).toInstant() : null;
+		}
+		catch (DateTimeException ex) {
+			return null;
+		}
 	}
 
 	private static String iso(OffsetDateTime time) {

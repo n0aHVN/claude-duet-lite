@@ -70,7 +70,7 @@ Từ `v3`, prompt có thêm 5 ví dụ mẫu, để câu trống nghĩa tự n�
 | Một email | "Do I have a meeting with Nam on Friday?" | `NEW`, không dính email trước |
 | Một email | "What is my booking code for the hotel?" | `NEW`, `source_clear: false`, hỏi tìm ở đâu |
 
-Từ `v6`, prompt biết workflow `new-email` và có thêm ví dụ: người dùng chỉ gõ một địa chỉ để trả lời câu hỏi của app.
+Từ `v6`, prompt biết workflow `new-email` và có thêm ví dụ: người dùng chỉ gõ một địa chỉ để trả lời câu hỏi của app. Từ `v7`, prompt biết workflow `email-event`, ý định `EMAIL_EVENT` (sự kiện từ một email) và `OWN_EVENT` (sự kiện người dùng tự kể, app từ chối).
 
 ## 4. Dependencies (Phụ thuộc)
 

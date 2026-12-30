@@ -37,10 +37,13 @@ Status: Draft. Controls are planned unless marked as in place.
 - `/mcp` accepts only a random secret that is made at each start; a browser session does not open it.
 - `ToolPolicy` holds the list of actions in code: `ALLOW`, `ASK`, and everything else is forbidden. `ToolExecutor` asks it first,
   then checks arguments, run and Google access, and records every call, also refused ones (CDL-17, in place).
-- An `ASK` action does not run for a model. The only ones are `gmail_send_reply` and `gmail_send_new` (CDL-55 and CDL-56, in place): they run through `ToolExecutor.callApproved`
+- An `ASK` action does not run for a model. The only ones are `gmail_send_reply`, `gmail_send_new` and `calendar_create_event` (CDL-55, CDL-56 and CDL-29, in place): they run through `ToolExecutor.callApproved`
   after the user pressed the button, and no model sees them.
 - The recipient of a new email is selected by code (`TypedAddresses`) from the messages of the user, and checked again before the sending. The
   model that writes it gets no email, event or answer of the app; a test searches its prompt for marked mailbox text (CDL-56, in place).
+- An event (CDL-29, in place) starts from text of an email, so its values are shown in full on the card with the email they come from. Code
+  checks them, creates only what is ticked, never adds guests (`calendar_create_event` has no field for them) and never tells anyone. An email
+  that a model marked as suspicious gives no event. The brief needs no new permission: without `calendar.events` it only says so.
 - `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
 - Each worker of a review has its own tools: the Email Worker the two of Gmail, the Calendar Worker the one of the calendar. A tool of the

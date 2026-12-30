@@ -12,7 +12,7 @@
 ## 2. Responsibilities
 
 1. Check the permission to send first.
-2. Find the email: named in the chat, on the waiting card, or by one search.
+2. Let `EmailTarget` find the email: named in the chat, on the waiting card, or by one search.
 3. Open it and take recipient and subject from it.
 4. Let `ReplyWriter` write, then hand over a `Draft`.
 
@@ -21,8 +21,6 @@
 | Method | What it does |
 |---|---|
 | `run()` | All stages; returns an `Outcome` |
-| `target()` | Which email is meant, or how the run ends without one |
-| `whichOne()` | Asks with at most five emails |
 | `subject()` | `Re: …`, without line breaks |
 | `sendingNotAllowed()` | How a run ends without the permission; `NewEmailWorkflow` uses it too |
 
@@ -38,7 +36,7 @@
 
 ## 4. Dependencies
 
-- Uses: `ReplyWriter`, `SearchValues`, `ToolExecutor`, `ApprovalService`, `KeptEmails`, `OutgoingMessage`, `GoogleConnectionService`.
+- Uses: `ReplyWriter`, `EmailTarget`, `ToolExecutor`, `ApprovalService`, `KeptEmails`, `OutgoingMessage`, `GoogleConnectionService`.
 - Called by: `RunService`.
 - Collaborates with: `EmailSender`, which sends later and separately.
 

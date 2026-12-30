@@ -56,7 +56,7 @@ public class EmailSender {
 		if (card == null) {
 			return Optional.empty();
 		}
-		if (card.state() == State.WAITING && card.email() != null) {
+		if (card.state() == State.WAITING && card.email() != null && !card.hasEvents()) {
 			check(card, text, subject);
 			running.add(id);
 			try {
@@ -117,7 +117,7 @@ public class EmailSender {
 	public void settle(UUID conversationId) {
 		approvals.expire(conversationId);
 		for (Card card : approvals.sending(conversationId)) {
-			if (running.contains(card.id()) || card.decidedAt().isAfter(Instant.now().minus(LONGEST))) {
+			if (card.hasEvents() || running.contains(card.id()) || card.decidedAt().isAfter(Instant.now().minus(LONGEST))) {
 				continue;
 			}
 			ToolResult found = look(card);

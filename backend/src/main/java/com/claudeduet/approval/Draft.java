@@ -7,7 +7,7 @@ import com.claudeduet.persistence.Approval.Action;
  * both are null for a new email. {@code recipientName} can be null.
  */
 public record Draft(String messageId, String threadId, String recipient, String recipientName, String subject,
-		String text) {
+		String text) implements Proposal {
 
 	public Action action() {
 		return (messageId != null) ? Action.SEND_REPLY : Action.SEND_NEW_EMAIL;

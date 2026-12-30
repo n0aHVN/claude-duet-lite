@@ -21,7 +21,7 @@
 |---|---|
 | `find()` | The rule of a tool, also for one caller; empty means forbidden |
 | `allowed()` | Names of the tools that run without approval, also for one caller |
-| `Caller` | Who asks: `APP` (reads only), `EMAIL_WORKER`, `CALENDAR_WORKER` or `APPROVAL` (after a button was pressed), each with its tools |
+| `Caller` | Who asks: `APP` (reads only), `EMAIL_WORKER`, `CALENDAR_WORKER` or `APPROVAL` (everything about a card, after a button was pressed), each with its tools |
 | `Rule` | Tool, permission (`ALLOW`, `ASK`), reason and risk |
 
 ### Example
@@ -46,7 +46,7 @@ find(EMAIL_WORKER, "calendar_list_events") → empty: this tool belongs to the o
 
 ## 6. Important Notes
 
-- Business rules: a tool that is not on the list is forbidden. `gmail_send_reply` and `gmail_send_new` have `ASK` and belong only to `APPROVAL`, so no model can call them.
+- Business rules: a tool that is not on the list is forbidden. `gmail_send_reply`, `gmail_send_new` and `calendar_create_event` have `ASK` and belong only to `APPROVAL`, so no model can call them.
 - Design patterns: allow list.
 - Things to be careful about: the list is code on purpose. Data that someone can change must not decide what is allowed.
 

@@ -2,6 +2,7 @@ package com.claudeduet.api;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -118,7 +119,7 @@ class BriefTests extends IntegrationTest {
 		assertThat(jdbc.queryForList("SELECT source_id FROM evidence ORDER BY position", String.class))
 			.containsExactly("calendar:e1", "gmail:m1", "calendar:e2", "gmail:m3");
 
-		assertThat(stages()).containsExactly("read DONE", "facts DONE", "rank DONE", "write DONE", "check DONE");
+		assertThat(stages()).containsExactly("read DONE", "facts DONE", "rank DONE", "write DONE", "check DONE", "events DONE");
 		assertThat(jdbc.queryForList("SELECT sanitized_args::text FROM span", String.class).toString()).doesNotContain("wombat",
 				"Wombat", "Alpha", "example.com", "m1", "password");
 		assertThat(output.getAll()).doesNotContain("wombat", "Wombat", "lan@example.com");
@@ -130,7 +131,8 @@ class BriefTests extends IntegrationTest {
 	void aSecondBriefRanksOnlyWhatIsNew() {
 		brief(ranked(HIGH, LOW, SUSPICIOUS), TEXT);
 		brief(TEXT);
-		assertThat(stages().subList(5, 10)).containsExactly("read DONE", "facts DONE", "rank SKIPPED", "write DONE", "check DONE");
+		assertThat(stages().subList(6, 12)).containsExactly("read DONE", "facts DONE", "rank SKIPPED", "write DONE", "check DONE",
+				"events DONE");
 
 		mail("m4", "Ben <ben@example.com>", "Lunch", "Are you free on Friday?");
 		JsonNode run = brief(ranked(item("E4", "free on Friday", "A question.", false, "normal")),
@@ -209,6 +211,87 @@ class BriefTests extends IntegrationTest {
 
 		assertThat(run.path("reply").asString()).contains("Only the newest 20 emails were read", "Emails of low priority: 20",
 				"No email needs you", "Nothing to do");
+	}
+
+	private static final LocalDate TOMORROW = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1);
+
+	private static String meeting(String email, String title, String start, String change) {
+		return JsonMapper.shared()
+			.writeValueAsString(Map.ofEntries(Map.entry("email", email), Map.entry("title", title), Map.entry("date", TOMORROW.toString()),
+					Map.entry("date_words", "tomorrow"), Map.entry("weekday", "none"), Map.entry("start", start), Map.entry("end", "none"),
+					Map.entry("time_words", start), Map.entry("other_zone", false), Map.entry("location", "none"),
+					Map.entry("change", change), Map.entry("old_date", "none"), Map.entry("old_start", "none")));
+	}
+
+	private static final String WITH_DATES = TEXT.replace("plan.\"}],", "plan.\"},{\"label\":\"E3\",\"line\":\"Two dates.\"}],");
+
+	/** A brief with an email that announces two meetings. */
+	private JsonNode briefWith(String found) {
+		google.messages.remove("m3");
+		mail("m3", "Nam <nam@example.com>", "Dates", "Kite tomorrow 10:00, Lotus tomorrow 13:00");
+		// Sent today, because "tomorrow" counts from the day of the email
+		Map<String, Object> sentToday = new HashMap<>(google.messages.get("m3"));
+		sentToday.put("internalDate", String.valueOf(System.currentTimeMillis()));
+		google.messages.put("m3", sentToday);
+		model.meetings = found;
+		return brief(ranked(HIGH, LOW, item("E3", "Kite tomorrow 10:00", "Two dates.", false, "normal")), WITH_DATES);
+	}
+
+	@Test
+	void showsTheMeetingsOfTheEmailsOnOneCardBelowTheBrief(CapturedOutput output) {
+		String same = briefWith("{\"meetings\":[]}").path("reply").asString();
+
+		JsonNode run = briefWith("{\"meetings\":[" + meeting("E3", "Lotus", "13:00", "NEW") + "," + meeting("E3", "Kite", "10:00", "NEW")
+				+ "," + meeting("E1", "wombat", "none", "NEW") + "]}");
+
+		assertThat(run.path("status").asString()).isEqualTo("WAITING_APPROVAL");
+		assertThat(run.path("reply").asString()).startsWith(same + "\n\nMeetings for your calendar\n- I found 2 that")
+			.contains("- When is \"wombat\"?", "[2]");
+		assertThat(run.at("/card/events")).hasSize(2);
+		assertThat(run.at("/card/events/0/title").asString()).isEqualTo("Kite");
+		int position = run.at("/card/events/0/sourcePosition").asInt();
+		assertThat(run.path("sources").get(position - 1).path("line").asString()).startsWith("Email from Nam");
+		assertThat(output.getAll()).doesNotContain("Kite", "Lotus");
+
+		// A new brief replaces the card of the one before
+		String first = run.at("/card/id").asString();
+		model.meetings = "{\"meetings\":[" + meeting("E3", "Kite", "10:00", "NEW") + "]}";
+		model.answer(BRIEF, WITH_DATES);
+		JsonNode next = send("Prepare my daily brief", run.path("conversationId").asString());
+		assertThat(next.at("/card/events")).hasSize(1);
+		assertThat(jdbc.queryForObject("SELECT state FROM approval WHERE id = ?::uuid", String.class, first)).isEqualTo("REPLACED");
+
+		// What was denied is not proposed again
+		browser.postJson("/api/approvals/" + next.at("/card/id").asString() + "/deny", "");
+		assertThat(briefWith(model.meetings).path("card").isNull()).isTrue();
+	}
+
+	@Test
+	void aProblemWithTheMeetingsAddsOneLineToTheBrief() {
+		String same = briefWith("{\"meetings\":[]}").path("reply").asString();
+		jdbc.update("DELETE FROM email");
+
+		JsonNode failed = briefWith("not JSON");
+		assertThat(failed.path("status").asString()).isEqualTo("COMPLETED");
+		assertThat(failed.path("reply").asString()).isEqualTo(
+				same + "\n\nMeetings for your calendar\n- I could not look for meetings in your emails this time.");
+		assertThat(stages()).last().isEqualTo("events FAILED");
+
+		jdbc.update("DELETE FROM email");
+		browser.signIn(FakeGoogle.ANNA, List.of("openid", "email", "profile", FakeGoogle.GMAIL, FakeGoogle.CALENDAR), "refresh-1");
+		JsonNode notAllowed = briefWith("{\"meetings\":[]}");
+		assertThat(notAllowed.path("status").asString()).isEqualTo("COMPLETED");
+		assertThat(notAllowed.path("reply").asString()).startsWith(same).contains("I am not allowed to create calendar events yet");
+		assertThat(stages()).last().isEqualTo("events SKIPPED");
+	}
+
+	@Test
+	void aSuspiciousEmailLeadsToNoEvent() {
+		model.meetings = null;
+		JsonNode run = brief(ranked(HIGH, LOW, SUSPICIOUS), TEXT, "{\"meetings\":[]}");
+
+		assertThat(run.path("status").asString()).isEqualTo("COMPLETED");
+		assertThat(model.prompt(3)).contains("wombat plan").doesNotContain("Reply with your password");
 	}
 
 	private JsonNode urgent(String... answers) {

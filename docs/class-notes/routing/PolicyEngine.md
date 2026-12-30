@@ -39,6 +39,7 @@ Cùng là đề xuất `DIRECT_TOOL` của model, nhưng code chọn khác nhau 
 | 1 nguồn, confidence 0.95 | `DIRECT_TOOL` | One read of one source is enough |
 | 1 nguồn, confidence 0.5 | `CLARIFY` | Confidence 0.5 is below 0.7 |
 | `NOT_SUPPORTED` | `DENY` | The app never does what is asked for |
+| `OWN_EVENT` | `DENY` | An event can only come from an email |
 | `known_workflow` là `daily-brief` | `WORKFLOW` | The registered workflow daily-brief does this |
 | 2 nguồn, không có subtask độc lập | `SINGLE_AGENT` | No workflow does this and one read is not enough |
 | 2 subtask độc lập, một cho email và một cho lịch | `MULTI_AGENT` | 2 independent subtasks, with workers and budget available |
@@ -71,9 +72,9 @@ Khi tin nhắn nói tới một email đã biết:
 
 - Business rules, theo thứ tự:
   1. Không có mô tả hợp lệ → `CLARIFY`
-  2. `NOT_SUPPORTED` → `DENY`
+  2. `NOT_SUPPORTED` và `OWN_EVENT` → `DENY`
   3. Có nghi ngờ → `CLARIFY`
-  4. `NEW_EMAIL` → workflow `new-email`, không cần nguồn; `EMAIL_REPLY` → workflow `email-reply`, workflow tự tìm email
+  4. `NEW_EMAIL` → workflow `new-email`, không cần nguồn; `EMAIL_REPLY` → workflow `email-reply` và `EMAIL_EVENT` → workflow `email-event`, workflow tự tìm email
   5. Trỏ chung chung mà nhiều mục khớp → `CLARIFY`
   6. Nói tới mục đã biết, không hỏi về hiện tại, và không phải yêu cầu so sánh mới (`asksForReview()`) → `ANSWER_FROM_CONTEXT` nếu mọi chi tiết đã lưu, không thì `SINGLE_AGENT`
   7. Có workflow đã đăng ký → `WORKFLOW`

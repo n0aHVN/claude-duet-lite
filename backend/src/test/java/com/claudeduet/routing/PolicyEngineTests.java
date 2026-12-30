@@ -219,6 +219,25 @@ class PolicyEngineTests {
 		send.confidence = 0.1;
 
 		assertThat(select(send, ALL_WORKERS).selected()).isEqualTo(RoutePattern.DENY);
+
+		send.intent = Intent.OWN_EVENT;
+		Route own = select(send, ALL_WORKERS);
+		assertThat(own.selected()).isEqualTo(RoutePattern.DENY);
+		assertThat(own.reason()).isEqualTo("An event can only come from an email");
+	}
+
+	@Test
+	void anEventFromAnEmailIsAWorkflowAlsoWhenSeveralEmailsFit() {
+		Description event = lookup();
+		event.intent = Intent.EMAIL_EVENT;
+
+		assertThat(select(event, ALL_WORKERS).workflow()).isEqualTo("email-event");
+		assertThat(select(event, List.of(EMAIL, EVENT), ALL_WORKERS).workflow()).isEqualTo("email-event");
+	}
+
+	@Test
+	void aQuestionAboutTheCalendarStaysAQuestion() {
+		assertThat(select(lookup(), ALL_WORKERS).selected()).isEqualTo(RoutePattern.DIRECT_TOOL);
 	}
 
 	@ParameterizedTest

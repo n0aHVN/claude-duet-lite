@@ -16,7 +16,7 @@ class WorkflowRegistryTests {
 		SkillLibrary library = new SkillLibrary();
 
 		for (Workflow workflow : new WorkflowRegistry().all()) {
-			if (Set.of(WorkflowRegistry.EMAIL_REPLY, WorkflowRegistry.NEW_EMAIL).contains(workflow.name())) {
+			if (Set.of(WorkflowRegistry.EMAIL_REPLY, WorkflowRegistry.NEW_EMAIL, WorkflowRegistry.EMAIL_EVENT).contains(workflow.name())) {
 				assertThat(workflow.skill()).isNull();
 				continue;
 			}

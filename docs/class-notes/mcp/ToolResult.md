@@ -21,6 +21,7 @@
 |---|---|
 | `of()` | A successful answer |
 | `change()` | A change that succeeded, with the ID of what was made |
+| `done()` | `OK` when something was created or found, `EMPTY` when nothing was found |
 | `failure()` | An error with `code`, `message`, `source`, `retryable` |
 | `refusal()` | An error for a call that code did not run |
 | `toMcp() / fromMcp()` | Convert to and from `CallToolResult` |

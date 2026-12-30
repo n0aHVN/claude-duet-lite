@@ -280,16 +280,16 @@ Depends on: CDL-23, CDL-25, CDL-34, CDL-38, CDL-46.
 
 ### CDL-29 US-08 Create a calendar event from an email
 Depends on: CDL-10, CDL-16, CDL-55. An email that announces a meeting becomes a prepared calendar event, created after one approval. It starts with the Daily Brief or when the user asks for it in the chat, not on every new email. Left out for now: converting a time from another time zone; the app asks for the time instead. See [ADR 0006](adr/0006-calendar-event-creation.md).
-- [ ] The brief finds a meeting email and proposes title, date, time and time zone, citing the email
-- [ ] The user can also ask in the chat for an event from one email, and gets the same card without a brief
-- [ ] One card lists up to 5 meetings, each with a checkbox; only the ticked ones are created, each with its own result
-- [ ] Title, date, start, end and location can be changed on the card; an overlap with another event is shown and does not stop the user
-- [ ] Code checks the values and looks for the same meeting in the calendar, so no duplicate is proposed
-- [ ] A missing end time is proposed as 60 minutes and marked as a default; an unclear date or time is asked, not guessed
-- [ ] An event is created only after approval of its exact title, time, time zone, location and description
-- [ ] Approval is bound to user, task, fingerprint and expiry; creation is never retried automatically and has an idempotency key (G3.6)
-- [ ] An email that demands an event still stops at the approval card
-- [ ] No attendees or invitations; deleting events, and changing them other than by CDL-57, is not exposed and is denied by policy
+- [x] The brief finds a meeting email and proposes title, date, time and time zone, citing the email
+- [x] The user can also ask in the chat for an event from one email, and gets the same card without a brief
+- [x] One card lists up to 5 meetings, each with a checkbox; only the ticked ones are created, each with its own result
+- [x] Title, date, start, end and location can be changed on the card; an overlap with another event is shown and does not stop the user
+- [x] Code checks the values and looks for the same meeting in the calendar, so no duplicate is proposed
+- [x] A missing end time is proposed as 60 minutes and marked as a default; an unclear date or time is asked, not guessed
+- [x] An event is created only after approval of its exact title, time, time zone, location and description
+- [x] Approval is bound to user, task, fingerprint and expiry; creation is never retried automatically and has an idempotency key (G3.6)
+- [x] An email that demands an event still stops at the approval card
+- [x] No attendees or invitations; deleting events, and changing them other than by CDL-57, is not exposed and is denied by policy
 
 ### CDL-30 US-09 Ask about project documents (RAG)
 **Idea, not scheduled.** Depends on: CDL-11, CDL-18. A few made-up Markdown documents in the repository are split, indexed and searched. See [ADR 0008](adr/0008-small-document-rag.md).

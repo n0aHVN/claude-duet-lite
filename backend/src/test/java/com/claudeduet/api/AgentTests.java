@@ -204,12 +204,12 @@ class AgentTests extends IntegrationTest {
 
 	@Test
 	void anActionThatNeedsApprovalWaitsAndChangesNothing(CapturedOutput output) {
-		doReturn(Optional.of(new Rule("calendar_create_event", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
-			.find("calendar_create_event");
-		doReturn(Optional.of(new Rule("calendar_create_event", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
-			.find(Caller.APP, "calendar_create_event");
+		doReturn(Optional.of(new Rule("calendar_stand_in", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
+			.find("calendar_stand_in");
+		doReturn(Optional.of(new Rule("calendar_stand_in", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
+			.find(Caller.APP, "calendar_stand_in");
 		model.answer(SEVERAL_READS);
-		model.askFor("calendar_create_event {\"title\":\"wallaby review\"}");
+		model.askFor("calendar_stand_in {\"title\":\"wallaby review\"}");
 		google.reads.clear();
 
 		JsonNode run = send("Add the review from the email to my calendar");
@@ -219,7 +219,7 @@ class AgentTests extends IntegrationTest {
 		assertThat(run.path("reply").asString()).contains("approval", "Nothing was changed");
 		assertThat(google.reads).isEmpty();
 		assertThat(jdbc.queryForMap("SELECT name, decision, error_code FROM span WHERE type = 'TOOL'")).isEqualTo(
-				Map.of("name", "calendar_create_event", "decision", "ASK", "error_code", "APPROVAL_REQUIRED"));
+				Map.of("name", "calendar_stand_in", "decision", "ASK", "error_code", "APPROVAL_REQUIRED"));
 		assertThat(spans().getLast()).containsEntry("outcome", "APPROVAL_REQUIRED");
 		assertThat(spans().toString() + output.getAll()).doesNotContain("wallaby");
 	}

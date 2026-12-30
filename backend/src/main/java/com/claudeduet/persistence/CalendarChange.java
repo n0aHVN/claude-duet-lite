@@ -1,0 +1,104 @@
+package com.claudeduet.persistence;
+
+import java.io.Serializable;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+
+/** One event on a card. Its values are encrypted before they get here. It changes only through its repository. */
+@Entity
+@Table(name = "calendar_change")
+public class CalendarChange {
+
+	/** An event that was not ticked stays {@code PROPOSED}. {@code STARTED} is saved before the request goes out. */
+	public enum State {
+
+		PROPOSED, STARTED, DONE, NOT_DONE, UNKNOWN
+
+	}
+
+	/** Why an event was certainly not created. */
+	public enum Reason {
+
+		ALREADY_THERE, REFUSED, NO_PERMISSION, CALENDAR_UNREADABLE, TOO_LATE
+
+	}
+
+	/** {@code position} starts at 1, in the order of the start. */
+	@Embeddable
+	public record Key(@Column(nullable = false) UUID approvalId, @Column(nullable = false) int position)
+			implements Serializable {
+	}
+
+	@EmbeddedId
+	private Key key;
+
+	/** Gmail ID of the email that announces the event. */
+	@Column(nullable = false, updatable = false)
+	private String sourceMessageId;
+
+	@Column(nullable = false)
+	private byte[] encryptedValues;
+
+	/** Of the exact values. Another one is saved when the user edited them and approved them. */
+	@Column(nullable = false)
+	private String fingerprint;
+
+	@Column(nullable = false)
+	private boolean ticked;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private State state;
+
+	/** Only for {@code NOT_DONE}. */
+	@Enumerated(EnumType.STRING)
+	private Reason reason;
+
+	protected CalendarChange() {
+	}
+
+	public CalendarChange(UUID approvalId, int position, String sourceMessageId, byte[] encryptedValues, String fingerprint) {
+		this.key = new Key(approvalId, position);
+		this.sourceMessageId = sourceMessageId;
+		this.encryptedValues = encryptedValues;
+		this.fingerprint = fingerprint;
+		this.ticked = true;
+		this.state = State.PROPOSED;
+	}
+
+	public Key getKey() {
+		return key;
+	}
+
+	public String getSourceMessageId() {
+		return sourceMessageId;
+	}
+
+	public byte[] getEncryptedValues() {
+		return encryptedValues;
+	}
+
+	public String getFingerprint() {
+		return fingerprint;
+	}
+
+	public boolean isTicked() {
+		return ticked;
+	}
+
+	public State getState() {
+		return state;
+	}
+
+	public Reason getReason() {
+		return reason;
+	}
+
+}

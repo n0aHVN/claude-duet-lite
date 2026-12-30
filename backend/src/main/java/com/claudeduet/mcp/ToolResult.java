@@ -27,6 +27,11 @@ public record ToolResult(boolean error, JsonNode content) {
 				JsonMapper.shared().valueToTree((id != null) ? Map.of("status", "OK", "id", id) : Map.of("status", "EMPTY")));
 	}
 
+	/** Something was created or found. {@code false} when nothing was found. */
+	static ToolResult done(boolean done) {
+		return new ToolResult(false, JsonMapper.shared().valueToTree(Map.of("status", done ? "OK" : "EMPTY")));
+	}
+
 	public static ToolResult failure(ConnectorException ex) {
 		Map<String, Object> error = new LinkedHashMap<>();
 		error.put("code", ex.getCode());

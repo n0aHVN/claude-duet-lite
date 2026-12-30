@@ -52,6 +52,7 @@ export async function ConnectionCard({ searchParams }: Props) {
             <AccessLine name="Gmail" what="read access" access={connection.gmail} />
             <AccessLine name="Sending email" what="only after you approve it" access={connection.sending} />
             <AccessLine name="Calendar" what="read access" access={connection.calendar} />
+            <AccessLine name="Creating events" what="only after you approve them" access={connection.creating} />
           </ul>
           {connection.status === "REAUTH_REQUIRED" && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
@@ -65,7 +66,8 @@ export async function ConnectionCard({ searchParams }: Props) {
             {(connection.status === "REAUTH_REQUIRED" ||
               connection.gmail === "MISSING" ||
               connection.sending === "MISSING" ||
-              connection.calendar === "MISSING") && (
+              connection.calendar === "MISSING" ||
+              connection.creating === "MISSING") && (
               <a href={SIGN_IN_URL} className={button}>
                 Sign in again
               </a>
@@ -84,8 +86,8 @@ export async function ConnectionCard({ searchParams }: Props) {
       ) : (
         <>
           <p className="text-sm opacity-70">
-            The app reads Gmail and Calendar. It sends an email only after you approve its recipient and text, and it
-            never deletes or changes anything.
+            The app reads Gmail and Calendar. It sends an email or creates an event only after you approve exactly
+            that, and it never deletes anything.
           </p>
           <a href={SIGN_IN_URL} className={`${button} text-center`}>
             Sign in with Google
