@@ -130,11 +130,11 @@ class RunTests extends IntegrationTest {
 	void declinesWhatTheAppNeverDoes() {
 		model.answer(SEND_MAIL);
 
-		JsonNode run = start("Send Lan an email saying yes", null);
+		JsonNode run = start("Delete the email from Lan", null);
 
 		assertThat(run.path("status").asString()).isEqualTo("COMPLETED");
 		assertThat(run.path("stopReason").asString()).isEqualTo("DECLINED");
-		assertThat(run.path("reply").asString()).contains("never send");
+		assertThat(run.path("reply").asString()).contains("never forward");
 		assertThat(run.at("/route/selectedPattern").asString()).isEqualTo("DENY");
 	}
 

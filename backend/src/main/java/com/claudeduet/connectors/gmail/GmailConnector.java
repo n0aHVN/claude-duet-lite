@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,14 +31,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * Reads the mail of the connected user, without Spam and Trash. It cannot send, change or delete anything in Gmail. What
- * it has read is kept in {@link KeptEmails}, so that the same email is not loaded twice. Gmail always says which emails
+ * Reads the mail of the connected user, without Spam and Trash, and sends an approved reply. It cannot change or delete
+ * anything in Gmail. What it has read is kept in {@link KeptEmails}, so that the same email is not loaded twice. Gmail always says which emails
  * match a search and whether an email still exists.
  */
 @Component
 public class GmailConnector {
 
 	public static final int MAX_RESULTS = 20;
+
+	private static final int MOST_SENT = 10;
 
 	private static final String ME = "me";
 
@@ -76,11 +79,7 @@ public class GmailConnector {
 					continue;
 				}
 				try {
-					Message message = session.send(gmail.users()
-						.messages()
-						.get(ME, id)
-						.setFormat("metadata")
-						.setMetadataHeaders(List.of("From", "Subject")));
+					Message message = session.send(headers(id, List.of("From", "Subject")));
 					if (readable(message)) {
 						Email email = email(message);
 						loaded.add(email);
@@ -147,6 +146,65 @@ public class GmailConnector {
 		}
 		loaded.forEach(email -> kept.keep(userId, email));
 		return result;
+	}
+
+	/**
+	 * Answers the sender of one email, once. The email is read again just before, so that the reply can only go to its
+	 * sender.
+	 * @return the Gmail ID of the sent email
+	 */
+	public String sendReply(UUID userId, String messageId, String threadId, String to, String subject, String text,
+			UUID approvalId) {
+		return calls.change(userId, SourceType.GMAIL,
+				Set.of(GoogleConnectionService.GMAIL_SEND_SCOPE, GoogleConnectionService.GMAIL_SCOPE), session -> {
+					try {
+						Message answered = session.send(headers(messageId, List.of("From", "Message-ID", "References")));
+						boolean toItsSender = OutgoingMessage.address(header(answered.getPayload(), "From"))
+							.filter(sender -> sender.address().equalsIgnoreCase(to))
+							.isPresent();
+						if (!readable(answered) || !toItsSender || !threadId.equals(answered.getThreadId())) {
+							throw new ConnectorException(Code.NOT_FOUND, SourceType.GMAIL,
+									"The answered email is gone, or it is not from this address");
+						}
+						Message reply = new Message().setThreadId(threadId)
+							.setRaw(OutgoingMessage.raw(to, subject, text, approvalId, header(answered.getPayload(), "Message-ID"),
+									header(answered.getPayload(), "References")));
+						return id(session.sendOnce(gmail.users().messages().send(ME, reply).setFields("id")));
+					}
+					catch (IOException ex) {
+						throw new UncheckedIOException(ex);
+					}
+				});
+	}
+
+	/** Gmail always names what it sent. Without a name the email has to be looked for. */
+	private static String id(Message sent) {
+		if (sent.getId() == null) {
+			throw new ConnectorException(Code.RESULT_UNKNOWN, SourceType.GMAIL, "Gmail did not name the sent email");
+		}
+		return sent.getId();
+	}
+
+	/** The email with the mark of this approval, among the newest 10 that were sent since then. */
+	public Optional<String> findSent(UUID userId, UUID approvalId, Instant since) {
+		return calls.read(userId, SourceType.GMAIL, GoogleConnectionService.GMAIL_SCOPE, session -> {
+			try {
+				for (String id : ids(session.send(list("in:sent after:" + since.getEpochSecond(), MOST_SENT)))) {
+					Message sent = session.send(headers(id, List.of(OutgoingMessage.MARK)));
+					if (header(sent.getPayload(), OutgoingMessage.MARK).strip().equals(approvalId.toString())) {
+						return Optional.of(id);
+					}
+				}
+				return Optional.<String>empty();
+			}
+			catch (IOException ex) {
+				throw new UncheckedIOException(ex);
+			}
+		});
+	}
+
+	private Gmail.Users.Messages.Get headers(String messageId, List<String> names) throws IOException {
+		return gmail.users().messages().get(ME, messageId).setFormat("metadata").setMetadataHeaders(names);
 	}
 
 	/** One read of several requests. */

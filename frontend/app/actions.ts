@@ -3,6 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
+  approveEmail,
+  denyEmail,
   disconnectGoogle,
   getLatestConversation,
   openSource,
@@ -11,6 +13,7 @@ import {
   signOut,
   startRun,
 } from "@/lib/api";
+import { type CardResult, isSendableText } from "@/lib/card";
 import { isAllowed, type SavedConversation, type SendResult } from "@/lib/conversation";
 import type { SourceResult } from "@/lib/source";
 
@@ -56,6 +59,18 @@ export async function sendRequestAction(request: unknown, conversationId: unknow
 export async function resumeAction(runId: unknown): Promise<SendResult> {
   if (typeof runId !== "string" || !UUID.test(runId)) return { problem: "BACKEND_FAILED" };
   return resumeRun(runId);
+}
+
+/** Can be called without the page, so it checks its input again. The backend checks that the card belongs to the user. */
+export async function approveEmailAction(id: unknown, text: unknown): Promise<CardResult> {
+  if (typeof id !== "string" || !UUID.test(id)) return { problem: "NOT_FOUND" };
+  if (typeof text !== "string" || !isSendableText(text)) return { problem: "INVALID_TEXT" };
+  return approveEmail(id, text);
+}
+
+export async function denyEmailAction(id: unknown): Promise<CardResult> {
+  if (typeof id !== "string" || !UUID.test(id)) return { problem: "NOT_FOUND" };
+  return denyEmail(id);
 }
 
 export async function latestConversationAction(): Promise<SavedConversation | null | "FAILED"> {

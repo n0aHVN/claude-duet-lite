@@ -27,6 +27,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -41,6 +42,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Local stand-in for Google's sign-in, token and revoke endpoints, Gmail and Calendar. Synthetic data only. */
@@ -48,9 +50,11 @@ public final class FakeGoogle {
 
 	public static final String GMAIL = "https://www.googleapis.com/auth/gmail.readonly";
 
+	public static final String GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send";
+
 	public static final String CALENDAR = "https://www.googleapis.com/auth/calendar.events.readonly";
 
-	public static final List<String> ALL_SCOPES = List.of("openid", "email", "profile", GMAIL, CALENDAR);
+	public static final List<String> ALL_SCOPES = List.of("openid", "email", "profile", GMAIL, GMAIL_SEND, CALENDAR);
 
 	public record Account(String subject, String email) {
 	}
@@ -60,6 +64,16 @@ public final class FakeGoogle {
 	public static final Account BEN = new Account("subject-ben", "ben@example.com");
 
 	private record Grant(Account account, List<String> scopes, String refreshToken, String nonce) {
+	}
+
+	public enum Sending {
+
+		WORKS,
+		/** The email is sent, but the app gets no answer. */
+		ANSWER_LOST,
+		/** The email is not sent, and the app gets no answer. */
+		REQUEST_LOST
+
 	}
 
 	private final JsonMapper json = new JsonMapper();
@@ -102,6 +116,23 @@ public final class FakeGoogle {
 
 	/** Gmail messages by ID, in the order of a search result. A null value is a message that is gone. */
 	public final Map<String, Map<String, Object>> messages = Collections.synchronizedMap(new LinkedHashMap<>());
+
+	/** The text of every email that was sent, by its new ID, newest last. */
+	public final Map<String, String> sent = Collections.synchronizedMap(new LinkedHashMap<>());
+
+	/** The thread that each sending named. */
+	public final List<String> sentThreads = new CopyOnWriteArrayList<>();
+
+	/** Every request to send, also one that failed. */
+	public final AtomicInteger sendRequests = new AtomicInteger();
+
+	public volatile Sending sending;
+
+	/** Answer to the next sending, which does not happen. Null: none. */
+	public volatile Failure sendFailure;
+
+	/** Runs before an email is sent. */
+	public volatile Runnable duringSend;
 
 	/** Whether a search looks at the time and the words. Only for messages added with a time. */
 	public volatile boolean searches;
@@ -164,6 +195,13 @@ public final class FakeGoogle {
 		readFailures.clear();
 		reads.clear();
 		messages.clear();
+		sent.clear();
+		sentThreads.clear();
+		sendRequests.set(0);
+		sending = Sending.WORKS;
+		sendFailure = null;
+		duringSend = () -> {
+		};
 		searchable.clear();
 		searches = false;
 		events.clear();
@@ -365,18 +403,27 @@ public final class FakeGoogle {
 	 * always knows is:unread.
 	 */
 	private void gmail(HttpExchange exchange) throws IOException {
+		if (exchange.getRequestURI().getPath().endsWith("/messages/send")) {
+			send(exchange);
+			return;
+		}
 		if (!accepted(exchange)) {
 			return;
 		}
 		URI uri = exchange.getRequestURI();
 		String id = uri.getPath().replaceFirst(".*/messages/?", "");
 		if (!id.isEmpty()) {
-			Map<String, Object> message = messages.get(id);
+			Map<String, Object> message = sent.containsKey(id) ? sentMessage(id) : messages.get(id);
 			reply(exchange, (message != null) ? 200 : 404, (message != null) ? message : Map.of());
 			return;
 		}
 		MultiValueMap<String, String> query = UriComponentsBuilder.fromUri(uri).build().getQueryParams();
 		int most = Integer.parseInt(query.getFirst("maxResults"));
+		if (decode(query.getFirst("q")).matches("in:sent after:\\d+")) {
+			reply(exchange, 200, Map.of("messages",
+					List.copyOf(sent.keySet()).reversed().stream().limit(most).map(found -> Map.of("id", found)).toList()));
+			return;
+		}
 		boolean unreadOnly = decode(query.getFirst("q")).contains("is:unread");
 		List<String> ids = matching(decode(query.getFirst("q")))
 			.stream()
@@ -396,6 +443,41 @@ public final class FakeGoogle {
 			return;
 		}
 		reply(exchange, 200, body);
+	}
+
+	private void send(HttpExchange exchange) throws IOException {
+		JsonNode body = json.readTree(new GZIPInputStream(exchange.getRequestBody()).readAllBytes());
+		sendRequests.incrementAndGet();
+		duringSend.run();
+		String token = String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")).replace("Bearer ", "");
+		if (!exchange.getRequestMethod().equals("POST") || !issuedTokens.contains(token)) {
+			reply(exchange, 401, Map.of());
+			return;
+		}
+		if (sendFailure != null) {
+			reply(exchange, sendFailure.status(), Map.of("error", Map.of("code", sendFailure.status())));
+			return;
+		}
+		String id = "sent" + sendRequests.get();
+		if (sending != Sending.REQUEST_LOST) {
+			sent.put(id, new String(Base64.getUrlDecoder().decode(body.path("raw").asString()), StandardCharsets.US_ASCII));
+			sentThreads.add(body.path("threadId").asString(""));
+		}
+		if (sending != Sending.WORKS) {
+			exchange.close();
+			return;
+		}
+		reply(exchange, 200, Map.of("id", id));
+	}
+
+	/** With the headers that the app wrote. */
+	private Map<String, Object> sentMessage(String id) {
+		String head = sent.get(id).split("\r\n\r\n", 2)[0].replace("\r\n ", " ");
+		List<Map<String, String>> headers = head.lines()
+			.map(line -> line.split(": ", 2))
+			.map(header -> Map.of("name", header[0], "value", header[1]))
+			.toList();
+		return Map.of("id", id, "threadId", "t", "labelIds", List.of("SENT"), "payload", Map.of("headers", headers));
 	}
 
 	/** Does not filter by date or state: it returns the events in pages. */

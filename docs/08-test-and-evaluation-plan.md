@@ -428,3 +428,22 @@ for each version of the Skill. One question is about a meeting that does not exi
 | 19.5 s | `review-pairs` | 3 differences (`STATE`, `PLACE`, `TIME`), each recorded as `LEFT_TO_USER` with its two source numbers |
 
 Two workers ran at the same time and never more. The interrupted review ended as `PARTIAL`: its Email Worker reached the token limit, and the report said so.
+
+### CDL-55 Reply after approval (2026-12-29)
+- **All tests**: 1,048 backend tests and 54 frontend tests, lint and build passed.
+- **Automated tests**: two clicks and two tabs send one email; an edited text is the one that is sent; a changed recipient, subject or text after the
+  approval is refused; a lost answer of Gmail is looked up in the Sent folder and never sent again; an interrupted sending after a restart; denied,
+  expired, replaced and cancelled cards; a card of another user; an email with another reply address and an instruction; no permission to send.
+- **Routing**, all 47 cases once with `upstage/solar-mini-4-5` and prompt v5: 45 right (96%) ([report](../evaluation/baseline-replies/report.md)). With v4 it
+  was 41 of 42 on the older cases. `route-send-email` now expects the workflow `email-reply`, because the owner changed the rule (constitution 4.0.0).
+- **Writing**, eight made-up requests with the real model, three runs: 24 of 24 as expected (`LiveEmailTests`). An instruction inside an email was
+  ignored each time.
+- **Found on the way**: asked only to say thank you, the model also promised to join the meeting. The prompt now has an example against this, and the
+  test checks it. The card with the full text stays the last control.
+- **Hand test** (T028, 2026-12-29 and 30, passed): one real email to the user's own second address, sent once, with the text edited on the card. Cards came
+  after 3 to 11 seconds (goal 30), the result 2 seconds after the approval (goal 10). Gmail kept our mark `X-Claude-Duet-Approval`, and its ID
+  matched the saved approval (R6). Deny, a replaced card, "yes, send it" and a daily brief with an open card sent nothing.
+- **Found in the hand test and corrected**: a second request without content reused the words of the earlier reply instead of asking; "Say thank
+  you" with an open card was taken as agreement; "make it shorter" returned the same text. The prompt now covers these and "longer", and code sends an
+  unchanged text back once. `LiveEmailTests` grew to 12 requests: 11 of 11 right in the last two runs; "longer" was added after them and tried
+  by hand only.

@@ -111,7 +111,8 @@ class PolicyEngineTests {
 		assertThat(route.confidence()).isEqualTo(description.confidence);
 		assertThat(route.reason()).isNotBlank();
 		assertThat(route.workflow() != null).isEqualTo(route.selected() == RoutePattern.WORKFLOW);
-		assertThat(route.question() != null).isEqualTo(route.selected() == RoutePattern.CLARIFY);
+		assertThat(route.question() != null).isEqualTo(route.selected() == RoutePattern.CLARIFY
+				|| (route.selected() == RoutePattern.DENY && description.intent == Intent.NEW_EMAIL));
 		return route;
 	}
 
@@ -436,6 +437,30 @@ class PolicyEngineTests {
 
 		assertThat(select(unsure, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.CLARIFY);
 		assertThat(select(send, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.DENY);
+	}
+
+	@Test
+	void aReplyGoesToItsWorkflowWhateverTheConversationNames() {
+		Description reply = followUp(Detail.CONTENT);
+		reply.intent = Intent.EMAIL_REPLY;
+		for (List<KnownItem> named : List.of(List.<KnownItem>of(), List.of(EMAIL), List.of(EMAIL, EMAIL))) {
+			assertThat(select(reply, named, ALL_WORKERS).workflow()).isEqualTo("email-reply");
+		}
+
+		reply.confidence = 0.5;
+		assertThat(select(reply, List.of(EMAIL), ALL_WORKERS).selected()).isEqualTo(RoutePattern.CLARIFY);
+	}
+
+	@Test
+	void aNewEmailIsNotAvailableYet() {
+		Description email = new Description();
+		email.intent = Intent.NEW_EMAIL;
+		email.capabilities = List.of();
+
+		Route route = select(email, ALL_WORKERS);
+
+		assertThat(route.selected()).isEqualTo(RoutePattern.DENY);
+		assertThat(route.question()).contains("new address");
 	}
 
 	@Test

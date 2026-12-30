@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import type { Card, CardState } from "./card.ts";
 import {
   charactersOver,
   type Conversation,
@@ -24,6 +25,7 @@ const run = (changes: Partial<RunReply> = {}): RunReply => ({
   id: "r1",
   sources: [],
   workers: [],
+  card: null,
   conversationId: "c1",
   status: "COMPLETED",
   stopReason: null,
@@ -160,7 +162,7 @@ describe("conversation", () => {
 });
 
 describe("loading the page", () => {
-  const saved = { runId: "r1", sources: [{ position: 1, type: "GMAIL", line: "Email from Lan" }], workers: [], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+  const saved = { runId: "r1", sources: [{ position: 1, type: "GMAIL", line: "Email from Lan" }], workers: [], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
 
   test("without a conversation shows an empty one", () => {
     assert.equal(openConversation(null), newConversation);
@@ -178,7 +180,7 @@ describe("loading the page", () => {
   });
 
   test("shows a message without a reply", () => {
-    const open = { runId: "r2", sources: [], workers: [], request: "two", reply: null, status: null, stopReason: null, route: null, canContinue: false };
+    const open = { runId: "r2", sources: [], workers: [], card: null, request: "two", reply: null, status: null, stopReason: null, route: null, canContinue: false };
     const state = openConversation({ id: "c1", messages: [open, saved, { ...open, runId: "r3" }] });
     assert.deepEqual(
       state.messages.map((message) => (message.kind === "reply" ? message.label : message.kind)),
@@ -190,7 +192,7 @@ describe("loading the page", () => {
 });
 
 describe("an interruption", () => {
-  const done: SavedMessage = { runId: "r1", sources: [], workers: [], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+  const done: SavedMessage = { runId: "r1", sources: [], workers: [], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
   const cut: SavedMessage = { ...done, runId: "r2", request: "two", reply: null, status: null, canContinue: true };
   const load = (state: Conversation, ...messages: SavedMessage[]) => reduce(state, { type: "loaded", saved: { id: "c1", messages } });
   const first = receive(send(newConversation, "one"), run({ reply: "first" }));
@@ -293,6 +295,50 @@ describe("states", () => {
   });
 });
 
+describe("cards", () => {
+  const card = (id: string, state: CardState = "WAITING"): Card => ({
+    id,
+    kind: "REPLY",
+    state,
+    recipient: "lan@example.com",
+    recipientName: "Lan",
+    subject: "Re: Alpha",
+    text: "I can join.",
+    answers: null,
+    warning: null,
+    expiresAt: "2026-12-29T08:20:00Z",
+    decidedAt: null,
+  });
+  const reply = (id: string) => run({ status: "WAITING_APPROVAL", stopReason: "APPROVAL_REQUIRED", reply: "Please check it.", card: card(id) });
+  const shown = (state: Conversation) => state.messages.flatMap((message) => (message.kind === "reply" ? [[message.label, message.card?.state]] : []));
+
+  test("wait below their message and show their result there", () => {
+    const state = receive(send(newConversation, "Reply to Lan"), reply("a1"));
+    assert.deepEqual(shown(state), [["Waiting for approval", "WAITING"]]);
+    const sent = reduce(state, { type: "card", card: card("a1", "SENT") });
+    assert.deepEqual(shown(sent), [["Sent", "SENT"]]);
+    assert.equal(sent.messages[1].text, "Sent to lan@example.com.");
+  });
+
+  test("stay open while the user asks something else", () => {
+    const state = receive(send(receive(send(newConversation, "Reply to Lan"), reply("a1")), "My daily brief"), run());
+    assert.deepEqual(shown(state), [["Waiting for approval", "WAITING"], ["Done", undefined]]);
+  });
+
+  test("are replaced by a newer one, unless they were decided", () => {
+    const first = receive(send(newConversation, "Reply to Lan"), reply("a1"));
+    assert.deepEqual(shown(receive(send(first, "Shorter"), reply("a2"))), [["Replaced", "REPLACED"], ["Waiting for approval", "WAITING"]]);
+    const sent = reduce(first, { type: "card", card: card("a1", "SENT") });
+    assert.equal(shown(receive(send(sent, "Another"), reply("a2")))[0][0], "Sent");
+  });
+
+  test("make the page ask again while nobody knows whether the email was sent", () => {
+    const state = receive(send(newConversation, "Reply to Lan"), reply("a1"));
+    assert.equal(isWaiting(state), false);
+    assert.equal(isWaiting(reduce(state, { type: "card", card: card("a1", "SENDING") })), true);
+  });
+});
+
 describe("helpers of a review", () => {
   const email: Worker = { name: "EMAIL", status: "COMPLETED", reason: null, read: 12, findings: 4, seconds: 9 };
   const calendar: Worker = { name: "CALENDAR", status: "FAILED", reason: "OUT_OF_TIME", read: 0, findings: 0, seconds: 60 };
@@ -311,7 +357,7 @@ describe("helpers of a review", () => {
     const helpers = (state: Conversation) => state.messages.flatMap((message) => (message.kind === "reply" ? message.helpers : []));
     assert.equal(helpers(receive(send(newConversation, "one"), run({ workers: [email, calendar] }))).length, 2);
     assert.deepEqual(helpers(receive(send(newConversation, "one"), run())), []);
-    const saved = { runId: "r1", sources: [], workers: [email], request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+    const saved = { runId: "r1", sources: [], workers: [email], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
     assert.deepEqual(helpers(openConversation({ id: "c1", messages: [saved] })), [workerText(email)]);
   });
 });

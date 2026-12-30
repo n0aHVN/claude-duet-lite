@@ -19,6 +19,7 @@
 | Method | What it does |
 |---|---|
 | `findByKeyRunId()` | All steps of a run |
+| `startChange()` | Saves the key of a sending before it is made; 0 means it was there already |
 | `lastOf()` | When the last step finished |
 | `deleteSteps()` | Deletes saved steps that no longer fit |
 | `deleteProgressOf()` | At the end of a run |
@@ -35,7 +36,7 @@ deleteProgressOf(run) → only create-event is left
 ## 4. Dependencies
 
 - Uses: `RunStep`, `Run`.
-- Called by: `StepLog`, `RunService`, `ResumeService`, `GoogleConnectionService`, `ProgressFile`.
+- Called by: `StepLog`, `ToolExecutor`, `RunService`, `ResumeService`, `GoogleConnectionService`, `ProgressFile`.
 - Collaborates with: PostgreSQL.
 
 ## 5. Position in Workflow

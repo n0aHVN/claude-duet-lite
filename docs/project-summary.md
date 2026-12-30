@@ -11,7 +11,7 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 - **For:** one person who organizes their day through Gmail and Google Calendar.
 - **Main result:** a daily brief that ranks emails, shows meetings and conflicts, and cites a source for every claim.
 - **Main idea:** the model suggests, the backend decides. Model output never grants a permission or raises a limit.
-- **Never:** delete email, change or delete events, or invite people. Sending a reply (planned, CDL-55), sending a new email to an address that the user typed (planned, CDL-56) and creating an event (planned, CDL-29) need the user's approval.
+- **Never:** delete email, change or delete events, or invite people. Sending a reply (CDL-55), sending a new email to an address that the user typed (planned, CDL-56) and creating an event (planned, CDL-29) need the user's approval.
 - **Context:** a training project, run locally only. The demo is on 15/01/2027.
 
 ## What works today
@@ -31,12 +31,13 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Simple lookup: one question, one read of Gmail or Calendar, an answer with sources | Built |
 | Agent: a question that needs several reads, such as a search and then a whole email | Built |
 | Continue an interrupted question with the restart icon in the chat | Built |
-| Gmail connector: search and open emails, read-only | Built. Lookups search, the agent also opens emails |
+| Gmail connector: search and open emails, send an approved reply | Built. Lookups search, the agent also opens emails |
 | Calendar connector: list events, read-only | Built; one live read passed. Used by lookups |
 | MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups and the agent |
-| Workflows | Daily brief (CDL-16) |
+| Workflows | Daily brief (CDL-16), urgent emails (CDL-19), reply to an email (CDL-55) |
 | Review: emails and calendar read separately by two workers, then compared | Built |
-| Approval, creating events, memory, run screens | Not built |
+| Reply to an email: a card with the text, sent once after approval | Built |
+| New emails, creating events, memory, run screens | Not built |
 | Questions about project documents (RAG) | Postponed, an idea in the [backlog](backlog.md#ideas) |
 
 Jira has the current status. This table can be out of date.
@@ -49,7 +50,7 @@ Jira has the current status. This table can be out of date.
 | Database | PostgreSQL 16 in Docker, Flyway migrations |
 | Frontend | Next.js 16.5, React 19, TypeScript 5, Tailwind CSS 4; Node 20.9 or newer |
 | Models | OpenRouter, with structured output checked by `json-schema-validator` |
-| Sign-in | Google OAuth 2.0 with read-only Gmail and Calendar access |
+| Sign-in | Google OAuth 2.0: read Gmail and Calendar, send email |
 | Tests | JUnit, Testcontainers, and fakes for Google and the model |
 | Planning | Jira for status, GitHub Spec Kit for specs |
 
@@ -126,7 +127,8 @@ Two kinds of skills exist. `.claude/skills/` helps agents that develop this proj
 | `routing` | Analyze a request and select the pattern | Built |
 | `llm` | Model calls, prompts and output checks | Built |
 | `skills` | Find, choose and load the app's Skills | Built |
-| `security` | Sign-in, sessions and token encryption; approval comes later | Partly built |
+| `security` | Sign-in, sessions and token encryption | Built |
+| `approval` | Cards that wait for the user; sends an approved email once | Built for replies |
 | `persistence` | Database entities and repositories | Built |
 | `observability` | Record each model call and tool call | Built |
 | `evaluation` | Command-line runners that measure model quality | Built |

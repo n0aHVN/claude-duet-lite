@@ -29,6 +29,8 @@ public class AuditTrail {
 
 	static final String REVIEW = "REVIEW";
 
+	static final String APPROVAL = "APPROVAL";
+
 	/**
 	 * @param known names of the arguments that the tool has
 	 * @param open those whose value may be kept
@@ -91,6 +93,14 @@ public class AuditTrail {
 	public void disagreement(UUID runId, String about, int email, int event) {
 		spans.save(new Span(runId, REVIEW, "disagreement", Map.of("about", about, "email_source", email, "event_source", event),
 				null, "LEFT_TO_USER", null, 0));
+	}
+
+	/**
+	 * A card has a new state. {@code details} holds the length of the text and whether it was edited, never content.
+	 * {@code decision} is null when neither the user nor the app decided whether the action may run.
+	 */
+	public void card(UUID runId, String action, String state, Decision decision, Map<String, Object> details) {
+		spans.save(new Span(runId, APPROVAL, action, details, decision, state, null, 0));
 	}
 
 	/** Which arguments were used, with the value of harmless ones and the length of the others. */

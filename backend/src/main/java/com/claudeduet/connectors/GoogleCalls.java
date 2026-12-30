@@ -26,8 +26,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Every read from Google goes through here: it checks the connection and its permission, limits the time, and is the
- * only place that retries. One read may need several requests; the limits hold for all of them together.
+ * Every call to Google goes through here: it checks the connection and its permission, limits the time, and is the only
+ * place that retries. One read may need several requests; the limits hold for all of them together. Only
+ * {@link Session#sendOnce} changes something, and it never tries again.
  */
 @Component
 public class GoogleCalls {
@@ -68,6 +69,17 @@ public class GoogleCalls {
 			throw ConnectorException.notAllowed(source);
 		}
 		return result;
+	}
+
+	/**
+	 * Makes one change. Unlike a read its result counts also when the user disconnected meanwhile, because it happened.
+	 * @param scopes the permissions that Google must have granted
+	 */
+	public <T> T change(UUID userId, SourceType source, Set<String> scopes, Function<Session, T> maker) {
+		if (scopes.stream().anyMatch(scope -> connections.findUsable(userId, scope).isEmpty())) {
+			throw ConnectorException.sendingNotAllowed();
+		}
+		return maker.apply(new Session(userId, source));
 	}
 
 	private OAuthCredential connection(UUID userId, SourceType source, String scope) {
@@ -113,6 +125,32 @@ public class GoogleCalls {
 				}
 				pause(wait);
 			}
+		}
+
+		/**
+		 * Sends a request that changes something, one time. A clear refusal gives its own code. Everything else gives
+		 * {@code RESULT_UNKNOWN}, because Google may have done it.
+		 */
+		public <R> R sendOnce(AbstractGoogleClientRequest<R> request) {
+			try {
+				return execute(request);
+			}
+			catch (GoogleAccessException ex) {
+				throw (ex.getReason() == Reason.REAUTH_REQUIRED) ? ConnectorException.sendingNotAllowed() : unavailable();
+			}
+			catch (HttpResponseException ex) {
+				int status = ex.getStatusCode();
+				if (status == 401 || status == 403) {
+					throw ConnectorException.sendingNotAllowed();
+				}
+				if (status != 408 && status < 500) {
+					throw permanent(status);
+				}
+			}
+			catch (IOException ex) {
+				// Time limit or connection problem
+			}
+			throw new ConnectorException(Code.RESULT_UNKNOWN, source, source.label() + " did not say whether it was done");
 		}
 
 		private <R> R execute(AbstractGoogleClientRequest<R> request) throws IOException {

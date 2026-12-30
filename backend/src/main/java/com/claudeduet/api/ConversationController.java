@@ -1,5 +1,7 @@
 package com.claudeduet.api;
 
+import com.claudeduet.approval.ApprovalService;
+import com.claudeduet.approval.Card;
 import com.claudeduet.common.UserClock;
 import org.springframework.beans.factory.annotation.Value;
 import java.time.ZoneId;
@@ -33,10 +35,10 @@ class ConversationController {
 	/**
 	 * {@code reply}, {@code status} and {@code stopReason} are null while there is no reply. {@code canContinue} is true for
 	 * the newest interrupted message, as long as {@link RunController} can continue it. {@code workers} is empty except for a
-	 * review.
+	 * review. {@code card} is null unless the message led to an email.
 	 */
 	record MessageResponse(UUID runId, String request, String reply, Run.Status status, String stopReason,
-			RouteResponse route, List<SourceResponse> sources, List<WorkerResponse> workers, boolean canContinue) {
+			RouteResponse route, List<SourceResponse> sources, List<WorkerResponse> workers, CardResponse card, boolean canContinue) {
 	}
 
 	record ConversationResponse(UUID id, List<MessageResponse> messages) {
@@ -46,14 +48,17 @@ class ConversationController {
 
 	private final ResumeService resume;
 
+	private final ApprovalService approvals;
+
 	private final SpanRepository spans;
 
 	private final ZoneId zone;
 
-	ConversationController(ConversationService conversations, ResumeService resume, SpanRepository spans,
-			@Value("${app.time-zone}") String zone) {
+	ConversationController(ConversationService conversations, ResumeService resume, ApprovalService approvals,
+			SpanRepository spans, 			@Value("${app.time-zone}") String zone) {
 		this.conversations = conversations;
 		this.resume = resume;
+		this.approvals = approvals;
 		this.spans = spans;
 		this.zone = UserClock.of(zone).getZone();
 	}
@@ -69,23 +74,26 @@ class ConversationController {
 
 	private ConversationResponse response(Latest latest) {
 		UUID continuable = resume.continuable(latest.messages().stream().map(Result::run).toList()).orElse(null);
-		Map<UUID, List<WorkerResponse>> workers = WorkerResponse.of(spans,
-				latest.messages().stream().map(result -> result.run().getId()).toList());
+		List<UUID> runs = latest.messages().stream().map(result -> result.run().getId()).toList();
+		Map<UUID, List<WorkerResponse>> workers = WorkerResponse.of(spans, runs);
+		Map<UUID, Card> cards = approvals.ofRuns(runs);
 		return new ConversationResponse(latest.id(),
 				latest.messages()
 					.stream()
 					.map(result -> message(result, workers.getOrDefault(result.run().getId(), List.of()),
+							cards.get(result.run().getId()),
 							result.run().getId().equals(continuable)))
 					.toList());
 	}
 
-	private MessageResponse message(Result result, List<WorkerResponse> workers, boolean canContinue) {
+	private MessageResponse message(Result result, List<WorkerResponse> workers, Card card, boolean canContinue) {
 		Run run = result.run();
 		RouteDecision route = result.route();
 		return new MessageResponse(run.getId(), run.getRequest(), run.getReply(), run.getStatus(), run.getStopReason(),
 				(route == null) ? null
 						: new RouteResponse(route.getSelectedPattern(), route.getWorkflow(), route.getReason()),
-				SourceResponse.of(run, result.sources(), zone), workers, canContinue);
+				SourceResponse.of(run, result.sources(), zone), workers,
+				CardResponse.of(card, run, result.sources(), zone), canContinue);
 	}
 
 }

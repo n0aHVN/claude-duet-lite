@@ -22,6 +22,8 @@
 |---|---|
 | `call()` | Validate, authorize, call, audit; returns a `ToolResult`. A worker is named as `Caller`; without one it is the app |
 | `openSource()` | Reads one email again after its run has ended, because the user opens a source; the same checks and records |
+| `callApproved()` | The only way to run a tool that needs approval, once for each run: the arguments must have the fingerprint that the user approved a moment ago |
+| `findSent()` | Looks whether an approved email was sent, after its run has ended |
 | `refuse()` | Records a call that the agent refused itself, such as a third repetition; nothing is run |
 | `authorize()` | Throws `PERMISSION_DENIED` when the call is not allowed |
 
@@ -42,8 +44,8 @@ tools.call(runId, "gmail_search_messages", Map.of("max_results", 3))
 
 ## 4. Dependencies
 
-- Uses: `ToolPolicy`, `ToolDefinitions`, `McpToolClient`, `AuditTrail`, `RunRepository`, `GoogleConnectionService`.
-- Called by: `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `Worker`, `SourceController`.
+- Uses: `ApprovalRepository`, `Fingerprint`, `RunStepRepository` (the key that stops a second sending), `ToolPolicy`, `ToolDefinitions`, `McpToolClient`, `AuditTrail`, `RunRepository`, `GoogleConnectionService`.
+- Called by: `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `Worker`, `ReplyWorkflow`, `EmailSender`, `SourceController`.
 - Collaborates with: `McpServerConfig`, behind the client.
 
 ## 5. Position in Workflow

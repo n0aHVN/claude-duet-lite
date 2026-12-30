@@ -36,7 +36,9 @@ public class PolicyEngine {
 	public record Resources(Set<Capability> workers, boolean budgetForWorkers) {
 	}
 
-	/** {@code workflow} is set only for WORKFLOW and {@code question} only for CLARIFY. */
+	private static final String NO_NEW_EMAIL = "I cannot write to a new address yet. I can answer an email that you received.";
+
+	/** {@code workflow} is set only for WORKFLOW. {@code question} is what CLARIFY asks, or what DENY says instead of its usual text. */
 	public record Route(RoutePattern recommended, RoutePattern selected, String workflow, Double confidence,
 			String reason, String question) {
 	}
@@ -64,6 +66,14 @@ public class PolicyEngine {
 			return new Route(analysis.recommendedPattern(), RoutePattern.CLARIFY, null, analysis.confidence(),
 					doubt.get(), question(analysis));
 		}
+		if (analysis.intent() == Intent.NEW_EMAIL) {
+			return new Route(analysis.recommendedPattern(), RoutePattern.DENY, null, analysis.confidence(),
+					"A new email is not available yet", NO_NEW_EMAIL);
+		}
+		// It finds its email itself, also when the conversation names several.
+		if (analysis.intent() == Intent.EMAIL_REPLY) {
+			return workflow(analysis, WorkflowRegistry.EMAIL_REPLY);
+		}
 		if (analysis.vagueReference() && named.size() > 1 && !analysis.presentState()) {
 			return new Route(analysis.recommendedPattern(), RoutePattern.CLARIFY, null, analysis.confidence(),
 					"Several emails or events of this conversation fit", whichOne(analysis, named));
@@ -76,9 +86,7 @@ public class PolicyEngine {
 		}
 		Optional<Workflow> workflow = workflows.find(analysis.knownWorkflow());
 		if (workflow.isPresent()) {
-			String name = workflow.get().name();
-			return new Route(analysis.recommendedPattern(), RoutePattern.WORKFLOW, name, analysis.confidence(),
-					"The registered workflow " + name + " does this", null);
+			return workflow(analysis, workflow.get().name());
 		}
 		String whyNotMultiAgent = "";
 		List<Subtask> independent = analysis.subtasks().stream().filter(Subtask::independent).toList();
@@ -192,6 +200,11 @@ public class PolicyEngine {
 	private static boolean isSingleRead(RequestAnalysis analysis) {
 		return !analysis.requiresDynamicExecution() && analysis.subtasks().size() <= 1
 				&& Set.copyOf(analysis.requiredCapabilities()).size() == 1;
+	}
+
+	private static Route workflow(RequestAnalysis analysis, String name) {
+		return new Route(analysis.recommendedPattern(), RoutePattern.WORKFLOW, name, analysis.confidence(),
+				"The registered workflow " + name + " does this", null);
 	}
 
 	private static Route route(RequestAnalysis analysis, RoutePattern selected, String reason) {

@@ -20,6 +20,7 @@
 |---|---|
 | `Outcome(status, stopReason, reply)` | A result without sources |
 | `evidence()` | The rows to save with the run |
+| `draft()` | An email that becomes a card when the run ends, otherwise null |
 | `passages()` | Where in the opened emails the words are that prove the answer |
 
 ### Example
@@ -35,8 +36,8 @@
 
 ## 4. Dependencies
 
-- Uses: `Run.Status`, `Evidence`, `EvidencePassage`.
-- Called by: `DirectLookup`, `ContextAnswer`, `AgentLoop`, `BriefWorkflow`, `ReviewOrchestrator`.
+- Uses: `Draft`, `Run.Status`, `Evidence`, `EvidencePassage`.
+- Called by: `DirectLookup`, `ContextAnswer`, `AgentLoop`, `BriefWorkflow`, `ReplyWorkflow`, `ReviewOrchestrator`.
 - Collaborates with: `RunService`, which saves it.
 
 ## 5. Position in Workflow

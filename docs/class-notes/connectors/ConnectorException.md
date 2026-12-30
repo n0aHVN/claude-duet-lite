@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Giữ mã: `INVALID_TOOL`, `INVALID_ARGUMENTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `CONNECTOR_UNAVAILABLE`.
+1. Giữ mã: `INVALID_TOOL`, `INVALID_ARGUMENTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `CONNECTOR_UNAVAILABLE`, và `RESULT_UNKNOWN` (có thể đã gửi, không được gửi lại).
 2. Giữ nguồn gây lỗi.
 3. Cho biết gọi lại sau có ích không.
 
@@ -20,6 +20,7 @@
 | Method | Chức năng |
 |---|---|
 | `notAllowed()` | Tạo lỗi `PERMISSION_DENIED` cho một nguồn chưa được phép đọc |
+| `sendingNotAllowed()` | Tạo lỗi `PERMISSION_DENIED` khi chưa có quyền gửi |
 | `getCode()` | Mã lỗi |
 | `getSource()` | Nguồn; `null` khi lỗi không thuộc nguồn nào |
 | `isRetryable()` | Chỉ đúng với `CONNECTOR_UNAVAILABLE` |

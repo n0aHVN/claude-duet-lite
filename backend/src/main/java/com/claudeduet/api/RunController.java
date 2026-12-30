@@ -1,5 +1,6 @@
 package com.claudeduet.api;
 
+import com.claudeduet.approval.ApprovalService;
 import com.claudeduet.common.UserClock;
 import org.springframework.beans.factory.annotation.Value;
 import java.time.ZoneId;
@@ -47,9 +48,12 @@ class RunController {
 			Double confidence, String reason) {
 	}
 
-	/** {@code route} is null when the model failed before a pattern was selected. {@code workers} is empty except for a review. */
+	/**
+	 * {@code route} is null when the model failed before a pattern was selected. {@code workers} is empty except for a review.
+	 * {@code card} is null unless the run wrote an email.
+	 */
 	record RunResponse(UUID id, UUID conversationId, Run.Status status, String stopReason, String reply, RouteResponse route,
-			List<SourceResponse> sources, List<WorkerResponse> workers) {
+			List<SourceResponse> sources, List<WorkerResponse> workers, CardResponse card) {
 	}
 
 	record ErrorResponse(String code) {
@@ -59,14 +63,17 @@ class RunController {
 
 	private final ResumeService resume;
 
+	private final ApprovalService approvals;
+
 	private final SpanRepository spans;
 
 	private final ZoneId zone;
 
-	RunController(ConversationService conversations, ResumeService resume, SpanRepository spans,
-			@Value("${app.time-zone}") String zone) {
+	RunController(ConversationService conversations, ResumeService resume, ApprovalService approvals,
+			SpanRepository spans, 			@Value("${app.time-zone}") String zone) {
 		this.conversations = conversations;
 		this.resume = resume;
+		this.approvals = approvals;
 		this.spans = spans;
 		this.zone = UserClock.of(zone).getZone();
 	}
@@ -88,7 +95,8 @@ class RunController {
 		Run run = result.run();
 		return new RunResponse(run.getId(), run.getConversationId(), run.getStatus(), run.getStopReason(),
 				run.getReply(), route(result.route()), SourceResponse.of(run, result.sources(), zone),
-				WorkerResponse.of(spans, List.of(run.getId())).getOrDefault(run.getId(), List.of()));
+				WorkerResponse.of(spans, List.of(run.getId())).getOrDefault(run.getId(), List.of()),
+				CardResponse.of(approvals.ofRuns(List.of(run.getId())).get(run.getId()), run, result.sources(), zone));
 	}
 
 	private static RouteResponse route(RouteDecision route) {

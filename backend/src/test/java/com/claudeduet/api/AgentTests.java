@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import com.claudeduet.mcp.ToolPolicy;
+import com.claudeduet.mcp.ToolPolicy.Caller;
 import com.claudeduet.mcp.ToolPolicy.Permission;
 import com.claudeduet.mcp.ToolPolicy.Risk;
 import com.claudeduet.mcp.ToolPolicy.Rule;
@@ -205,6 +206,8 @@ class AgentTests extends IntegrationTest {
 	void anActionThatNeedsApprovalWaitsAndChangesNothing(CapturedOutput output) {
 		doReturn(Optional.of(new Rule("calendar_create_event", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
 			.find("calendar_create_event");
+		doReturn(Optional.of(new Rule("calendar_create_event", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
+			.find(Caller.APP, "calendar_create_event");
 		model.answer(SEVERAL_READS);
 		model.askFor("calendar_create_event {\"title\":\"wallaby review\"}");
 		google.reads.clear();

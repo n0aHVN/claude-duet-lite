@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Built up to CDL-33. Workers, approval, memory and the email watch are planned. Decisions: [adr/](adr/).
+Status: Built up to CDL-55. New emails, calendar events, memory and the email watch are planned. Decisions: [adr/](adr/).
 
 ## Context
 ```mermaid
@@ -24,12 +24,13 @@ flowchart TD
   P --> S[Single agent]
   P --> M[Orchestrator + 2 workers]
   P --> X[Direct tool / clarify / deny]
+  W -->|reply written| H[Card: the user approves] --> D[Send the reply or create the calendar event]
+  D --> T
   W & S & M --> T[Tool executor and MCP]
   K & X & W & S & M --> V[Evidence validation and completion gate]
   V --> O[Result with citations]
-  V -->|reply or event requested| H[User approval] --> D[Send the reply or create the calendar event]
 ```
-Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool, daily brief workflow and single agent.
+Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool, daily brief workflow, single agent, review by two workers and approved replies.
 
 ## Diagrams
 Open the HTML files in a browser. In the module, class and sequence diagrams, a click on a box leads to its source code on GitHub.
@@ -43,6 +44,7 @@ Open the HTML files in a browser. In the module, class and sequence diagrams, a 
 | What happens after a question and its follow-up? | [Sequence: message](diagrams/duetmini-sequence-message.html) |
 | How does the agent work, and what happens after an interruption? | [Sequence: agent](diagrams/duetmini-sequence-agent.html) |
 | How do two workers review emails and calendar? | [Sequence: review](diagrams/duetmini-sequence-review.html) |
+| How is a reply approved and sent once? | [Sequence: approval](diagrams/duetmini-sequence-approval.html) |
 | Which stages has the daily brief? | [Daily brief workflow](diagrams/daily-brief-workflow.md) |
 
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
@@ -107,12 +109,13 @@ Packages under `com.claudeduet`:
 | `workflows`, `agent`, `orchestrator` | runtime patterns | call Google APIs directly |
 | `harness` | decide `ALLOW`, `ASK` or `DENY`, run tools through `mcp`, enforce limits | be bypassed |
 | `mcp` | the tools and the one checked way to call them (`ToolExecutor`) | be bypassed, or let a model choose the user |
-| `connectors.*` | read from Google | be called except by a tool |
+| `approval` | keep the cards that wait for the user, send an approved email once | choose a recipient, call a model or send again |
+| `connectors.*` | read from Google, send an approved reply | be called except by a tool |
 | `rag` (idea, CDL-30) | split, index and search project documents | answer questions or call Google |
 | `memory` (new, CDL-37) | important senders per user | be written from email text alone |
 | `llm` | model calls; settings choose the model for each kind of work ([ADR 0009](adr/0009-model-per-task.md)) | run tools |
 | `skills` | find, check, choose and load written procedures | grant permissions or run tools |
-| `security`, `grounding` | approval, evidence | trust model output |
+| `security`, `grounding` | sign-in and keys, evidence | trust model output |
 | `persistence`, `observability`, `evaluation`, `common` | support | |
 
 ## Routing contract

@@ -19,6 +19,8 @@ import com.claudeduet.llm.ModelClient.Message;
 import com.claudeduet.llm.ModelClient.Reply;
 import com.claudeduet.llm.OutputValidator.Step;
 import com.claudeduet.llm.PromptTemplate;
+import com.claudeduet.llm.RunBudgets;
+import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.RoutePattern;
 import com.claudeduet.routing.RequestAnalysis.Detail;
@@ -169,7 +171,7 @@ class RequestAnalyzerTests {
 
 	@Test
 	void theSchemaListsExactlyWhatIsRegistered() {
-		JsonNode fields = PromptTemplate.load("request-analysis", "v4").schema().path("properties");
+		JsonNode fields = PromptTemplate.load("request-analysis", "v5").schema().path("properties");
 		List<String> capabilities = Arrays.stream(Capability.values()).map(Capability::id).toList();
 		List<String> workflows = Stream
 			.concat(new WorkflowRegistry().all().stream().map(Workflow::name), Stream.of(RequestAnalysis.NONE))
@@ -186,6 +188,14 @@ class RequestAnalyzerTests {
 			.hasSameElementsAs(Arrays.stream(Relation.values()).map(Enum::name).toList());
 		assertThat(names(fields.at("/details/items/enum")))
 			.hasSameElementsAs(Arrays.stream(Detail.values()).map(Enum::name).toList());
+	}
+
+	@Test
+	void tellsTheModelThatACardWaits() {
+		answering(new WorkflowRegistry(), DAILY_BRIEF).analyze("Make it shorter", ConversationContext.NEW, Action.SEND_REPLY,
+				ModelCallListener.NONE, RunBudgets.defaults());
+
+		assertThat(prompt()).contains("<waiting_card>reply</waiting_card>");
 	}
 
 	private static List<String> names(JsonNode list) {
@@ -209,7 +219,7 @@ class RequestAnalyzerTests {
 		answering(new WorkflowRegistry(), DAILY_BRIEF).analyze("Prepare my brief", ConversationContext.NEW, ModelCallListener.NONE);
 
 		assertThat(prompt()).containsSubsequence("<instructions>", "<context>", "- gmail: ", "- calendar: ",
-				"- daily-brief: ", "- urgent-emails: ", "<conversation last_reply=\"none\">\nnone\n", "<request>\nPrepare my brief\n</request>",
+				"- daily-brief: ", "- urgent-emails: ", "- email-reply: ", "<waiting_card>none</waiting_card>", "<conversation last_reply=\"none\">\nnone\n", "<request>\nPrepare my brief\n</request>",
 				"Describe the request above");
 	}
 
@@ -257,7 +267,7 @@ class RequestAnalyzerTests {
 		List<String> examples = Pattern.compile("(?s)<output>\\s*(.*?)\\s*</output>").matcher(prompt()).results()
 			.map(match -> match.group(1)).toList();
 
-		assertThat(examples).hasSize(5);
+		assertThat(examples).hasSize(6);
 		assertThat(examples).allSatisfy(
 				example -> assertThat(analyzer.check(example, conversation(LastReply.ANSWER)).errors()).isEmpty());
 		assertThat(afterTheExamples()).contains("<request>\nWho sent it?\n</request>").doesNotContain("Trip to Hue");

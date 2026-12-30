@@ -46,6 +46,16 @@ class AgentToolsTests {
 	}
 
 	@Test
+	void noModelSeesTheToolThatSends() {
+		list();
+
+		for (Caller caller : List.of(Caller.APP, Caller.EMAIL_WORKER, Caller.CALENDAR_WORKER)) {
+			assertThat(new AgentTools(server, policy).list(caller)).extracting(Tool::name)
+				.doesNotContain("gmail_send_reply", "gmail_find_sent");
+		}
+	}
+
+	@Test
 	void aToolThatIsNotOnTheListNeverReachesTheModel() {
 		when(server.tools()).thenReturn(List.of(
 				io.modelcontextprotocol.spec.McpSchema.Tool.builder("gmail_send", Map.of("type", "object")).build()));

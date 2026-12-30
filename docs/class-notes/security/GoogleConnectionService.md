@@ -14,7 +14,7 @@
 1. Lưu một lần đăng nhập, với refresh token đã mã hóa.
 2. Giữ luật chỉ một tài khoản.
 3. Quyết định có cần hỏi lại sự đồng ý không.
-4. Ngắt kết nối: xóa khóa, xóa mọi email đã lưu, kết thúc mọi session, rồi báo Google.
+4. Ngắt kết nối: xóa khóa, xóa mọi email đã lưu, hủy thẻ đang chờ và xóa nội dung thư đã viết, kết thúc mọi session, rồi báo Google.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -43,7 +43,7 @@ Kết quả của `connect()`:
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `AppUserRepository`, `OAuthCredentialRepository`, `KeptEmailRepository`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
+- Uses: `AppUserRepository`, `OAuthCredentialRepository`, `KeptEmailRepository`, `ApprovalService`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
 - Called by: `ConnectionController`, `GoogleSignInHandler`, `SecurityConfig`, `GoogleAccessTokens`, `GoogleCalls`, `ToolExecutor`.
 - Collaborates with: `AccountMismatchException`; các connector dùng hằng `GMAIL_SCOPE` và `CALENDAR_SCOPE`.
 
@@ -55,7 +55,7 @@ Kết quả của `connect()`:
 
 ## 6. Important Notes
 
-- Business rules: một kết nối duy nhất; hai quyền đều chỉ đọc; không có refresh token mới thì giữ cái cũ, nếu cái cũ còn dùng được.
+- Business rules: một kết nối duy nhất; quyền chỉ đọc cho Gmail và lịch, thêm quyền `gmail.send` để gửi thư đã duyệt; không có refresh token mới thì giữ cái cũ, nếu cái cũ còn dùng được.
 - Design patterns: domain service.
 - Things to be careful about: `disconnect` xóa dữ liệu ở máy trước, nên vẫn thành công khi không gọi được Google; giá trị trả về chỉ nói Google có xác nhận không. `requireReauth` không làm gì nếu người dùng đã đăng nhập lại sau thời điểm `asOf`.
 

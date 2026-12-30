@@ -36,7 +36,7 @@
       "sublabel": "PARTLY BUILT",
       "row": 1,
       "col": 0,
-      "detail": "Chat, cards, history. The chat page is built (CDL-42). Approval card, run history and cost views are planned (CDL-24, CDL-26).",
+      "detail": "Chat, email cards, sources. The chat page (CDL-42) and the card to approve a reply (CDL-55) are built. Run history and cost views are planned (CDL-26).",
       "size": [
         156,
         80
@@ -83,11 +83,11 @@
     {
       "id": "workflow",
       "type": "backend",
-      "label": "Brief workflow",
-      "sublabel": "BUILT CDL-16",
+      "label": "Workflows",
+      "sublabel": "BUILT CDL-16, 55",
       "row": 4,
       "col": 3,
-      "detail": "Five fixed stages: read, facts, rank, write, check. Uses the morning-brief Skill. Also answers which emails are urgent (CDL-19).",
+      "detail": "Daily brief in five fixed stages, also for urgent emails (CDL-19). A reply to one email, up to its card (CDL-55).",
       "size": [
         156,
         80
@@ -161,10 +161,10 @@
       "id": "approval",
       "type": "security",
       "label": "Approval",
-      "sublabel": "PLANNED CDL-24",
+      "sublabel": "BUILT CDL-55",
       "row": 3,
       "col": 4,
-      "detail": "Exact action, expiry. Bound to user, run, exact action and expiry. Needed for a Gmail draft or a new calendar event (CDL-24, CDL-29).",
+      "detail": "Built for a reply: bound to user, run, exact content and expiry; sent once. Planned: new email (CDL-56), new calendar event (CDL-29).",
       "size": [
         156,
         80
@@ -177,7 +177,7 @@
       "sublabel": "PARTLY BUILT",
       "row": 1,
       "col": 5,
-      "detail": "Built: Gmail and Calendar read tools. Planned: memory, Gmail draft, calendar event. No send, delete, change or invite.",
+      "detail": "Built: Gmail and Calendar read tools, sending an approved reply. Planned: new email, calendar event, memory. No delete, change or invite.",
       "size": [
         156,
         80
@@ -475,8 +475,7 @@
       "id": "ask",
       "from": "gate",
       "to": "approval",
-      "label": "Writes",
-      "variant": "dashed"
+      "label": "Writes"
     }
   ],
   "cards": [
@@ -493,7 +492,7 @@
       "title": "Built and planned",
       "items": [
         "Dashed arrows and PLANNED boxes are not built yet; CDL numbers are tickets.",
-        "Next: approval of drafts (CDL-24)."
+        "Next: a new email to an address that the user typed (CDL-56)."
       ]
     },
     {

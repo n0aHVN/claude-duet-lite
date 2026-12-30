@@ -21,6 +21,12 @@ public record ToolResult(boolean error, JsonNode content) {
 		return new ToolResult(false, JsonMapper.shared().valueToTree(result));
 	}
 
+	/** A change was made, or was found. {@code id} is what Google calls it, or null when nothing was found. */
+	static ToolResult change(String id) {
+		return new ToolResult(false,
+				JsonMapper.shared().valueToTree((id != null) ? Map.of("status", "OK", "id", id) : Map.of("status", "EMPTY")));
+	}
+
 	public static ToolResult failure(ConnectorException ex) {
 		Map<String, Object> error = new LinkedHashMap<>();
 		error.put("code", ex.getCode());

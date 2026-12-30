@@ -8,6 +8,7 @@ import {
   type Source,
   type Worker,
 } from "./conversation";
+import { type Card, cardProblemFrom, type CardResult } from "./card";
 import { type OpenedSource, type SourceResult } from "./source";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
@@ -37,6 +38,7 @@ export type Connection =
       email: string;
       status: "ACTIVE" | "REAUTH_REQUIRED";
       gmail: Access;
+      sending: Access;
       calendar: Access;
       csrf: { header: string; token: string };
     };
@@ -52,6 +54,9 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 
 // A run makes at most two model calls of 65 seconds
 const RUN_TIMEOUT_MS = 150_000;
+
+// Sending is limited to 30 seconds, and after an unclear answer the backend looks in the Sent folder
+const APPROVAL_TIMEOUT_MS = 90_000;
 
 // One read of Gmail, which the backend limits itself
 const SOURCE_TIMEOUT_MS = 40_000;
@@ -119,7 +124,7 @@ export async function getLatestConversation(): Promise<SavedConversation | null 
     // Only what the page shows goes to the browser
     return {
       id,
-      messages: messages.map(({ runId, request, reply, status, stopReason, route, sources, workers, canContinue }) => ({
+      messages: messages.map(({ runId, request, reply, status, stopReason, route, sources, workers, card, canContinue }) => ({
         runId,
         request,
         reply,
@@ -128,6 +133,7 @@ export async function getLatestConversation(): Promise<SavedConversation | null 
         route: routeOf(route),
         sources: sourcesOf(sources),
         workers: workersOf(workers),
+        card: cardOf(card),
         canContinue: canContinue ?? false,
       })),
     };
@@ -150,6 +156,13 @@ function workersOf(workers: Worker[] | undefined): Worker[] {
     findings,
     seconds,
   }));
+}
+
+/** A backend from before CDL-55 sends no card. */
+function cardOf(card: Card | null | undefined): Card | null {
+  if (!card) return null;
+  const { id, kind, state, recipient, recipientName, subject, text, answers, warning, expiresAt, decidedAt } = card;
+  return { id, kind, state, recipient, recipientName, subject, text, answers, warning, expiresAt, decidedAt };
 }
 
 /** A backend from before CDL-18 sends no sources. */
@@ -181,23 +194,51 @@ export async function resumeRun(runId: string): Promise<SendResult> {
   return waitForRun(`/api/runs/${runId}/resume`);
 }
 
+/** Sends the email of a card with exactly this text. */
+export async function approveEmail(id: string, text: string): Promise<CardResult> {
+  return decide(`/api/approvals/${id}/approve`, JSON.stringify({ text }));
+}
+
+export async function denyEmail(id: string): Promise<CardResult> {
+  return decide(`/api/approvals/${id}/deny`);
+}
+
+async function decide(path: string, body?: string): Promise<CardResult> {
+  const connection = await getConnection();
+  if (!connection) return { problem: "UNREACHABLE" };
+  if (!connection.signedIn) return { problem: "SIGNED_OUT" };
+  try {
+    const res = await callWithSession(path, post(connection.csrf, body), APPROVAL_TIMEOUT_MS);
+    if (res.ok) {
+      const card = cardOf(await res.json());
+      return card ? { card } : { problem: "NO_REPLY" };
+    }
+    // The email may have been sent before the error
+    if (res.status >= 500) return { problem: "NO_REPLY" };
+    const error: { code?: string } | null = await res.json().catch(() => null);
+    return { problem: cardProblemFrom(res.status, error?.code) };
+  } catch {
+    return { problem: "NO_REPLY" };
+  }
+}
+
+function post(csrf: { header: string; token: string }, body: string | undefined): RequestInit {
+  return {
+    method: "POST",
+    headers: {
+      ...(body !== undefined && { "Content-Type": "application/json" }),
+      [csrf.header]: csrf.token,
+    },
+    body,
+  };
+}
+
 async function waitForRun(path: string, body?: string): Promise<SendResult> {
   const connection = await getConnection();
   if (!connection) return { problem: "UNREACHABLE" };
   if (!connection.signedIn) return { problem: "SIGNED_OUT" };
   try {
-    const res = await callWithSession(
-      path,
-      {
-        method: "POST",
-        headers: {
-          ...(body !== undefined && { "Content-Type": "application/json" }),
-          [connection.csrf.header]: connection.csrf.token,
-        },
-        body,
-      },
-      RUN_TIMEOUT_MS,
-    );
+    const res = await callWithSession(path, post(connection.csrf, body), RUN_TIMEOUT_MS);
     // Another tab lets the same run go on, or the backend is being stopped
     if (res.status === 409 || res.status === 503) return { problem: "NO_REPLY" };
     if (!res.ok) {
@@ -215,6 +256,7 @@ async function waitForRun(path: string, body?: string): Promise<SendResult> {
         route: routeOf(run.route),
         sources: sourcesOf(run.sources),
         workers: workersOf(run.workers),
+        card: cardOf(run.card),
       },
     };
   } catch {

@@ -49,8 +49,9 @@ export async function ConnectionCard({ searchParams }: Props) {
             Connected as <strong>{connection.email}</strong>
           </p>
           <ul className="text-sm">
-            <AccessLine name="Gmail" access={connection.gmail} />
-            <AccessLine name="Calendar" access={connection.calendar} />
+            <AccessLine name="Gmail" what="read access" access={connection.gmail} />
+            <AccessLine name="Sending email" what="only after you approve it" access={connection.sending} />
+            <AccessLine name="Calendar" what="read access" access={connection.calendar} />
           </ul>
           {connection.status === "REAUTH_REQUIRED" && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
@@ -63,6 +64,7 @@ export async function ConnectionCard({ searchParams }: Props) {
             </Link>
             {(connection.status === "REAUTH_REQUIRED" ||
               connection.gmail === "MISSING" ||
+              connection.sending === "MISSING" ||
               connection.calendar === "MISSING") && (
               <a href={SIGN_IN_URL} className={button}>
                 Sign in again
@@ -82,7 +84,8 @@ export async function ConnectionCard({ searchParams }: Props) {
       ) : (
         <>
           <p className="text-sm opacity-70">
-            Read-only access to Gmail and Calendar. The app cannot send, delete or change anything.
+            The app reads Gmail and Calendar. It sends an email only after you approve its recipient and text, and it
+            never deletes or changes anything.
           </p>
           <a href={SIGN_IN_URL} className={`${button} text-center`}>
             Sign in with Google
@@ -93,10 +96,10 @@ export async function ConnectionCard({ searchParams }: Props) {
   );
 }
 
-function AccessLine({ name, access }: { name: string; access: Access }) {
+function AccessLine({ name, what, access }: { name: string; what: string; access: Access }) {
   return (
     <li>
-      {name}: {access === "GRANTED" ? "✔ read access granted" : "✖ missing, sign in again to allow it"}
+      {name}: {access === "GRANTED" ? `✔ allowed, ${what}` : "✖ missing, sign in again to allow it"}
     </li>
   );
 }

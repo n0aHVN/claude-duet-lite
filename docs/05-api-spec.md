@@ -1,6 +1,6 @@
 # API Specification
 
-Status: health, sign-in, connection and run-start endpoints are built; everything else is planned.
+Status: the table says what is built.
 Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 
 ## REST
@@ -16,7 +16,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
 | `GET /api/runs/{id}/evidence/{position}` | One source of an answer with exactly the passages that support it ([contract](../specs/004-daily-brief-skills/contracts/open-source.md)) | Built |
-| `POST /api/approvals/{id}/approve` or `/deny` | Decide an action | Planned (CDL-55, CDL-56, CDL-29) |
+| `POST /api/approvals/{id}/approve` or `/deny` | Decide about a card; `approve` takes the text on the screen, sends once and answers with the result ([contract](../specs/005-approval-send-reply/contracts/rest-api.md)) | Built for replies (CDL-55); planned for new emails and events (CDL-56, CDL-29) |
 | `POST /api/runs/{id}/resume` | Continue an interrupted run ([contract](../specs/003-harness-agent/contracts/rest-api.md)); 404 `RUN_NOT_FOUND`, 409 `RUN_ACTIVE` | Built |
 | `POST /api/runs/{id}/feedback` | Rate a result | Planned (CDL-35) |
 | `GET /api/costs` | Cost per run and per day | Planned (CDL-35) |
@@ -31,14 +31,15 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `gmail_search_messages` | keywords, sender, mailbox (`received`, `sent` or `all`; default `received`), from, to, unread_only, max_results | ALLOW |
 | `gmail_get_message` | message_id | ALLOW |
 | `calendar_list_events` | from, to, max_results | ALLOW |
-| `gmail_send_reply` (CDL-55) | email to answer, subject, text; code adds the recipient | ASK |
+| `gmail_send_reply` | email to answer, thread, recipient, subject, text, approval; all filled in by code from the approved card | ASK, only for the approval step |
+| `gmail_find_sent` | approval, since | ALLOW, only for the approval step |
 | `gmail_send_new` (CDL-56) | subject, text; code adds the address that the user typed | ASK |
 | `calendar_create_event` (CDL-29) | title, start, end, time zone, location, description | ASK |
 | `docs_search` (idea, CDL-30) | query, max_results | ALLOW |
 | `memory_save_sender` (CDL-37) | sender, note | ASK |
 | `day_review_list` (idea, CDL-48) | from, to | ALLOW |
 
-The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md); the others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool sends or deletes email, or changes or deletes events. The only calendar write is creating an approved event.
+The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply` and `gmail_find_sent` are built (CDL-55, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email, or changes or deletes events. The only calendar write is creating an approved event.
 Writes carry an idempotency key of run and step.
 
 ## Run statuses
@@ -71,6 +72,18 @@ The agent (`SINGLE_AGENT`) uses the first four of these, and:
 | `LIMIT_REACHED` | `STEP_LIMIT`, `TOKEN_LIMIT`, `COST_LIMIT`, `OUT_OF_TIME` | Stopped at a limit; `reply` holds what was found so far |
 | `LIMIT_REACHED` | `NO_PROGRESS` | It repeated the same reads without anything new |
 | `FAILED` | `NO_DECISION` | The model neither read anything nor could say why |
+
+A reply (workflow `email-reply`) ends in one of these ways:
+
+| `status` | `stopReason` | Meaning |
+|---|---|---|
+| `WAITING_APPROVAL` | `APPROVAL_REQUIRED` | `card` holds the reply; nothing was sent |
+| `COMPLETED` | `HANDED_OVER` | `reply` asks which email is meant or what to say |
+| `COMPLETED` | `USE_CARD` | The user agreed in the chat; only the button on the card sends |
+| `COMPLETED` | `EMAIL_NOT_POSSIBLE` | Own email, no usable sender, or a wish such as a copy or a later time |
+| `FAILED` | `SENDING_NOT_ALLOWED` | Google has not granted the permission to send; nothing was read |
+
+After the decision about the card the same run ends as `COMPLETED` with `EMAIL_SENT`, `APPROVAL_DENIED`, `APPROVAL_EXPIRED`, `APPROVAL_REPLACED` or `APPROVAL_CANCELLED`, as `FAILED` with `EMAIL_NOT_SENT`, or as `PARTIAL` with `EMAIL_UNKNOWN`.
 
 Every path can also end as:
 

@@ -23,6 +23,8 @@
 |---|---|
 | `search()` | Trả tối đa 20 email với đoạn xem trước |
 | `get()` | Trả một email với phần chữ của nội dung |
+| `sendReply()` | Đọc lại email gốc, kiểm tra người nhận đúng là người gửi, rồi gửi một lần |
+| `findSent()` | Tìm email có dấu của một lần duyệt trong 10 email gửi gần nhất |
 | `record()` | Đổi email thành bằng chứng, ghi trường bị thiếu |
 | `readable()` | Kiểm tra lại nhãn Spam và Trash |
 
@@ -48,7 +50,7 @@ GET messages?q=… is:unread&maxResults=3   → [18f2a]                 trạng 
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `GoogleCalls`, `KeptEmails`, `MessageText`, `EvidenceRecord`, `ReadResult`, thư viện Gmail.
+- Uses: `GoogleCalls`, `OutgoingMessage`, `KeptEmails`, `MessageText`, `EvidenceRecord`, `ReadResult`, thư viện Gmail.
 - Called by: `McpServerConfig`.
 - Collaborates with: `GmailQuery`, `ConnectorException`, `GoogleConnectionService.GMAIL_SCOPE`.
 
@@ -60,10 +62,10 @@ GET messages?q=… is:unread&maxResults=3   → [18f2a]                 trạng 
 
 ## 6. Important Notes
 
-- Business rules: không có hàm gửi, sửa hay xóa; `max_results` từ 1 đến 20.
+- Business rules: chỉ gửi được thư trả lời đã duyệt (`sendReply()`), không có hàm sửa hay xóa; `max_results` từ 1 đến 20.
 - Design patterns: Adapter.
 - Things to be careful about: `search` gửi một request để liệt kê và thêm một request cho mỗi email, tất cả dùng chung giới hạn của `GoogleCalls`. Email bị xóa giữa hai request được bỏ qua. Mở một email đã bị xóa hoặc nằm trong thùng rác thì báo không tìm thấy và xóa luôn bản đã lưu. Email chỉ được lưu sau khi `GoogleCalls` xác nhận kết nối vẫn còn. Đoạn trích của `search` bị cắt còn 500 ký tự, của `get` còn 10.000.
 
 ## 7. My Understanding
 
-Class này dịch giữa "tôi muốn tìm email" và Gmail API. Nó chỉ biết đọc, và mọi email đi ra đều đã thành bằng chứng có nguồn.
+Class này dịch giữa "tôi muốn tìm email" và Gmail API. Nó đọc và gửi thư trả lời đã duyệt, và mọi email đi ra đều đã thành bằng chứng có nguồn.

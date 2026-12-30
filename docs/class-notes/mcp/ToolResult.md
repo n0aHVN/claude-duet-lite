@@ -20,6 +20,7 @@
 | Method | What it does |
 |---|---|
 | `of()` | A successful answer |
+| `change()` | A change that succeeded, with the ID of what was made |
 | `failure()` | An error with `code`, `message`, `source`, `retryable` |
 | `refusal()` | An error for a call that code did not run |
 | `toMcp() / fromMcp()` | Convert to and from `CallToolResult` |

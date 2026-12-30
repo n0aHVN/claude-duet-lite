@@ -14,13 +14,14 @@
 1. Giữ yêu cầu, người dùng, hội thoại và run trước.
 2. Giữ trạng thái cuối, lý do dừng và câu trả lời.
 3. Giữ tổng token, chi phí và thời gian.
-4. Không cho kết thúc hai lần.
+4. Không cho kết thúc hai lần, trừ khi người dùng quyết định về một thẻ duyệt.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
 | Method | Chức năng |
 |---|---|
 | `end()` | Kết thúc run; lỗi nếu đã kết thúc |
+| `decided()` | Ghi kết quả của một thẻ duyệt; chỉ được từ `WAITING_APPROVAL` |
 | `getStatus()` | Trạng thái cuối; `null` khi đang chạy |
 | `getStopReason()` | Mã lý do, ví dụ `CLARIFICATION_ASKED` |
 | `getConversationId()` | Hội thoại chứa tin nhắn này |
@@ -58,4 +59,4 @@ Gọi `end()` lần thứ hai thì lỗi `The run has already ended`.
 
 ## 7. My Understanding
 
-Một run là một dòng trong sổ: câu hỏi vào, kết quả ra. Trạng thái chỉ được ghi một lần, nên lịch sử không bị sửa.
+Một run là một dòng trong sổ: câu hỏi vào, kết quả ra. Trạng thái chỉ được ghi một lần (và một lần nữa khi thẻ duyệt có kết quả), nên lịch sử không bị sửa.

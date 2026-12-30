@@ -36,16 +36,18 @@ Status: Draft. Controls are planned unless marked as in place.
 - `/mcp` accepts only a random secret that is made at each start; a browser session does not open it.
 - `ToolPolicy` holds the list of actions in code: `ALLOW`, `ASK`, and everything else is forbidden. `ToolExecutor` asks it first,
   then checks arguments, run and Google access, and records every call, also refused ones (CDL-17, in place).
-- An `ASK` action does not run. The run ends as `WAITING_APPROVAL`; approving it comes with CDL-55. No such action exists yet.
+- An `ASK` action does not run for a model. The only one is `gmail_send_reply` (CDL-55, in place): it runs through `ToolExecutor.callApproved`
+  after the user pressed the button, and no model sees it.
 - `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
 - Each worker of a review has its own tools: the Email Worker the two of Gmail, the Calendar Worker the one of the calendar. A tool of the
   other one is refused with `PERMISSION_DENIED` and recorded (CDL-21 and CDL-22, in place).
-- A test reads the compiled code and fails if it uses any Gmail or Calendar request other than the three reads.
+- A test reads the compiled code and fails if it uses any Gmail or Calendar request other than the three reads and the one sending in
+  `GmailConnector`.
 
 ## The lethal trifecta
 An agent becomes dangerous when it has three things at once: private data, untrusted content, and a way to send data out.
-Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut. CDL-55 and CDL-56 will open it for two cases only: a reply to the sender, and a new email to an address that the user typed. The user approves each one.
+Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut. CDL-55 (in place) and CDL-56 (planned) open it for two cases only: a reply to the sender, and a new email to an address that the user typed. The user approves each one.
 
 | Leg | In this app | Control |
 |---|---|---|
@@ -91,6 +93,15 @@ a limit.
 
 ## Approval rules
 Bound to user, run, action fingerprint and expiry; any argument change invalidates it; revalidated on the server just before execution; no automatic retry. An idempotency key prevents a second email or event after a restart.
+
+In place for replies (CDL-55):
+- The database changes a card from waiting to sending once, so two clicks or two tabs send one email.
+- The executor compares the fingerprint of what it is about to send with the approved one, and checks user, run and time again.
+- The email is read again just before; the recipient must be its sender. Another reply address in the email is ignored.
+- Each email carries the ID of its approval in a header. After an unclear answer the app looks for it in the Sent folder and never sends again.
+- Recipient and subject are saved as plain text, the text encrypted. All of it is deleted on disconnect.
+- **Remaining risk:** a user who approves without reading; a stranger who wrote first and gets a reply; a promise that the model added and the user
+  did not notice. The card shows the full text for this reason.
 
 ## OAuth scopes
 | Scope | Why |

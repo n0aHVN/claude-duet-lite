@@ -5,6 +5,8 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
+import com.claudeduet.approval.ApprovalService;
+import com.claudeduet.approval.Card;
 import com.claudeduet.connectors.SourceType;
 import com.claudeduet.conversation.ConversationContext;
 import com.claudeduet.conversation.KnownItem;
@@ -22,6 +24,7 @@ import com.claudeduet.mcp.AppStoppingException;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
 import com.claudeduet.orchestrator.ReviewOrchestrator;
+import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.EvidencePassageRepository;
 import com.claudeduet.persistence.EvidenceRepository;
@@ -38,6 +41,7 @@ import com.claudeduet.routing.PolicyEngine.Route;
 import com.claudeduet.routing.RequestAnalysis.Relation;
 import com.claudeduet.routing.WorkflowRegistry.Workflow;
 import com.claudeduet.workflows.BriefWorkflow;
+import com.claudeduet.workflows.ReplyWorkflow;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -79,7 +83,11 @@ public class RunService {
 
 	private final BriefWorkflow brief;
 
+	private final ReplyWorkflow reply;
+
 	private final ReviewOrchestrator review;
+
+	private final ApprovalService approvals;
 
 	private final ModelCallRecorder recorder;
 
@@ -104,8 +112,8 @@ public class RunService {
 	private final TransactionTemplate transaction;
 
 	public RunService(RequestAnalyzer analyzer, PolicyEngine policy, ContextAnswer contextAnswer, DirectLookup lookup,
-			AgentLoop agent, WorkflowRegistry workflows, BriefWorkflow brief, ReviewOrchestrator review,
-			ModelCallRecorder recorder, RunBudgets budgets, RunRepository runs, RouteDecisionRepository routes,
+			AgentLoop agent, WorkflowRegistry workflows, BriefWorkflow brief, ReplyWorkflow reply,
+			ReviewOrchestrator review, ApprovalService approvals, ModelCallRecorder recorder, RunBudgets budgets, RunRepository runs, RouteDecisionRepository routes,
 			EvidenceRepository evidence, EvidencePassageRepository passages, RunStepRepository steps,
 			ProgressFile progress, ActiveRuns active, AuditTrail audit, TransactionTemplate transaction) {
 		this.analyzer = analyzer;
@@ -115,7 +123,9 @@ public class RunService {
 		this.agent = agent;
 		this.workflows = workflows;
 		this.brief = brief;
+		this.reply = reply;
 		this.review = review;
+		this.approvals = approvals;
 		this.recorder = recorder;
 		this.budgets = budgets;
 		this.runs = runs;
@@ -164,7 +174,8 @@ public class RunService {
 		Outcome outcome = null;
 		try {
 			// Null when both answers were invalid; the policy engine then asks the user.
-			RequestAnalysis analysis = analyzer.analyze(request, context, recorder.forRun(run.getId()), budget).value();
+			Action waiting = approvals.waiting(run.getConversationId()).map(Card::action).orElse(null);
+			RequestAnalysis analysis = analyzer.analyze(request, context, waiting, recorder.forRun(run.getId()), budget).value();
 			List<KnownItem> named = (analysis != null) ? analysis.named(context) : List.of();
 			route = policy.select(analysis, named, new Resources(WORKERS, budgets.hasRoomForReview(budget)));
 			// A new subject must not be mixed up with the one before it.
@@ -185,8 +196,9 @@ public class RunService {
 			}
 			else if (route.selected() == RoutePattern.WORKFLOW) {
 				Workflow workflow = workflows.find(route.workflow()).orElseThrow();
-				outcome = brief.run(run, new BriefWorkflow.Task(workflow.name(), workflow.skill(),
-						workflow.capabilities().contains(Capability.CALENDAR)), budget);
+				outcome = workflow.name().equals(WorkflowRegistry.EMAIL_REPLY) ? reply.run(run, before, named, budget)
+						: brief.run(run, new BriefWorkflow.Task(workflow.name(), workflow.skill(),
+								workflow.capabilities().contains(Capability.CALENDAR)), budget);
 			}
 			else if (route.selected() == RoutePattern.MULTI_AGENT) {
 				outcome = review.run(run, earlier, budget);
@@ -213,8 +225,8 @@ public class RunService {
 		return end(run, route, switch (route.selected()) {
 			case ANSWER_FROM_CONTEXT, DIRECT_TOOL, SINGLE_AGENT, WORKFLOW, MULTI_AGENT -> outcome;
 			case CLARIFY -> new Outcome(Status.COMPLETED, CLARIFICATION_ASKED, route.question());
-			case DENY -> new Outcome(Status.COMPLETED, DECLINED,
-					"I cannot do that. I never send or delete emails, change or delete events, or invite people.");
+			case DENY -> new Outcome(Status.COMPLETED, DECLINED, (route.question() != null) ? route.question()
+					: "I cannot do that. I never forward or delete emails, change or delete events, or invite people.");
 		});
 	}
 
@@ -238,6 +250,9 @@ public class RunService {
 			// A question comes from the model, and PostgreSQL cannot store the character NUL.
 			run.end(outcome.status(), outcome.stopReason(), outcome.reply().replace("\0", ""));
 			Run ended = runs.save(run);
+			if (outcome.draft() != null) {
+				approvals.save(ended, outcome.draft());
+			}
 			evidence.saveAll(outcome.evidence());
 			passages.saveAll(outcome.passages());
 			steps.deleteProgressOf(run.getId());

@@ -49,7 +49,7 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 │ Project Alpha meeting                 │
 │ 16/01/2027, 10:00–11:00 (default 1 h) │
 │ Source: email from Lan [E1]           │
-│               [ Approve ]   [ Deny ]  │
+│      [ Approve and send ]   [ Deny ]  │
 └───────────────────────────────────────┘
 ```
 

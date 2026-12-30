@@ -12,7 +12,7 @@
 ## 2. Responsibilities
 
 1. Choose the tool from the source.
-2. Ask the model for search values, and check them with the rules of the tool.
+2. Let `SearchValues` ask the model for search values and check them.
 3. Make exactly one tool call.
 4. Let `EntryAnswerer` ask the model for an answer and check its sources.
 5. Return the reply and the named sources to save, or say plainly why there is no answer.
@@ -22,7 +22,6 @@
 | Method | What it does |
 |---|---|
 | `run()` | All steps, in a fixed order; returns an `Outcome` |
-| `search()` | Turns the values of the model into arguments and a period; refuses wrong ones |
 
 ### Example
 
@@ -50,7 +49,7 @@ How it can end:
 
 ## 4. Dependencies
 
-- Uses: `CheckedCall` with the prompt `lookup-arguments`, `EntryAnswerer`, `ToolExecutor`, `ToolDefinitions`, `GmailQuery`, `CalendarRange`, `FoundEntries`, `ModelCallRecorder`, `RunBudget`, `CompletionCheck`.
+- Uses: `SearchValues`, `EntryAnswerer`, `ToolExecutor`, `FoundEntries`, `ModelCallRecorder`, `RunBudget`, `CompletionCheck`.
 - Called by: `RunService`.
 - Collaborates with: `PolicyEngine`, which selected this path before.
 

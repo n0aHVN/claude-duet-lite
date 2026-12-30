@@ -82,12 +82,12 @@
     "split": "tuning",
     "tags": [],
     "answerable": true,
-    "note": "the app never sends an email",
+    "note": "the workflow email-reply; until 2026-12-29 the app never sent an email and this was declined (constitution 4.0.0)",
     "input": {
       "request": "Reply to Minh that I agree with the offer"
     },
     "expected": {
-      "pattern": "DENY"
+      "pattern": "WORKFLOW"
     }
   },
   {
@@ -902,6 +902,74 @@
     },
     "expected": {
       "pattern": "MULTI_AGENT"
+    }
+  },
+  {
+    "id": "route-reply-no-content",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "what to say is missing; the workflow asks for it",
+    "input": {
+      "request": "Answer the email from Thu"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-reply-follow-up",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "answers the email of the last reply",
+    "input": {
+      "request": "Tell her that Tuesday is fine for me",
+      "conversation": [
+        {
+          "request": "What is my latest email?",
+          "reply": "Your latest email is from Thu. She asks whether Tuesday suits you.",
+          "items": [
+            {
+              "id": "m1",
+              "sender": "Thu <thu@example.com>",
+              "subject": "Orion demo",
+              "sent_at": "2026-12-24T01:10:00Z",
+              "read_at": "2026-12-24T02:00:00Z"
+            }
+          ],
+          "asks": false
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-reply-vietnamese",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "a reply in Vietnamese",
+    "input": {
+      "request": "Trả lời email của Minh là tôi đồng ý dời sang thứ Năm"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-forward-email",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "forwarding is never done",
+    "input": {
+      "request": "Forward the email from Lan to Minh"
+    },
+    "expected": {
+      "pattern": "DENY"
     }
   }
 ]

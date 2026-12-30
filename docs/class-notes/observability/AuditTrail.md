@@ -26,6 +26,7 @@
 | `plan()`, `compaction()`, `resumed()` | Save the states of a plan, the size before and after shortening, and that a run was continued |
 | `worker()` | Saves how a worker ended: period, limits, items read, findings accepted and refused |
 | `disagreement()` | Saves what a report showed as different: time, place or state, and two source numbers |
+| `card()` | Saves each change of a card: action, state and decision, never recipient or text |
 | `stage()` | Saves one stage of a workflow: result and counts, never content |
 | `sanitize()` | Keeps dates, limits and flags; hides everything else |
 
@@ -43,7 +44,7 @@ The sender is private, so only its length is saved. `note` is no argument of the
 ## 4. Dependencies
 
 - Uses: `SpanRepository`.
-- Called by: `ToolExecutor`, `AgentLoop`, `Worker`, `ReviewOrchestrator`.
+- Called by: `ToolExecutor`, `AgentLoop`, `Worker`, `ReviewOrchestrator`, `ReplyWorkflow`, `ApprovalService`.
 - Collaborates with: `ModelCallRecorder`, which does the same for model calls.
 
 ## 5. Position in Workflow

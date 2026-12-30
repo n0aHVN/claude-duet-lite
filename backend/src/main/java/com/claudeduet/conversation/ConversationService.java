@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.claudeduet.approval.EmailSender;
 import com.claudeduet.common.UserClock;
 import com.claudeduet.conversation.ConversationContext.LastReply;
 import com.claudeduet.conversation.ConversationContext.Past;
@@ -43,6 +44,8 @@ public class ConversationService {
 
 	private final RunService runService;
 
+	private final EmailSender sender;
+
 	private final ConversationRepository conversations;
 
 	private final RunRepository runs;
@@ -55,10 +58,11 @@ public class ConversationService {
 
 	private final ZoneId zone;
 
-	ConversationService(RunService runService, ConversationRepository conversations, RunRepository runs,
+	ConversationService(RunService runService, EmailSender sender, ConversationRepository conversations, RunRepository runs,
 			EvidenceRepository evidence, RouteDecisionRepository routes, TransactionTemplate transaction,
 			@Value("${app.time-zone}") String zone) {
 		this.runService = runService;
+		this.sender = sender;
 		this.conversations = conversations;
 		this.runs = runs;
 		this.evidence = evidence;
@@ -74,6 +78,10 @@ public class ConversationService {
 	public Result send(UUID userId, String request, UUID conversationId) {
 		Conversation conversation = (conversationId == null) ? new Conversation(userId)
 				: conversations.findByIdAndUserId(conversationId, userId).orElseThrow(InvalidConversationException::new);
+		if (conversationId != null) {
+			// So that the model knows what became of a card
+			sender.settle(conversationId);
+		}
 		Loaded loaded = load(conversationId, Instant.MAX);
 		// Ends before the model is called, so that no connection to the database waits for the model.
 		Run run = transaction.execute(state -> {
@@ -135,6 +143,7 @@ public class ConversationService {
 	/** For the chat after the page was loaded. Empty when the user has never sent a message. */
 	public Optional<Latest> latest(UUID userId) {
 		return conversations.findFirstByUserIdOrderByLastMessageAtDesc(userId).map(conversation -> {
+			sender.settle(conversation.getId());
 			List<Run> messages = runs.findTop50ByConversationIdOrderByStartedAtDesc(conversation.getId()).reversed();
 			Map<UUID, RouteDecision> decisions = routes.findAllById(messages.stream().map(Run::getId).toList())
 				.stream()

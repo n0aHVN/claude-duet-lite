@@ -12,8 +12,10 @@ import com.claudeduet.mcp.ToolPolicy.Permission;
 import com.claudeduet.mcp.ToolPolicy.Risk;
 import com.claudeduet.mcp.ToolPolicy.Rule;
 import com.claudeduet.observability.AuditTrail;
+import com.claudeduet.persistence.ApprovalRepository;
 import com.claudeduet.persistence.Run;
 import com.claudeduet.persistence.RunRepository;
+import com.claudeduet.persistence.RunStepRepository;
 import com.claudeduet.persistence.Span;
 import com.claudeduet.persistence.Span.Decision;
 import com.claudeduet.persistence.SpanRepository;
@@ -65,6 +67,12 @@ class ToolExecutorTests extends IntegrationTest {
 
 	@Autowired
 	private AuditTrail audit;
+
+	@Autowired
+	private ApprovalRepository approvals;
+
+	@Autowired
+	private RunStepRepository steps;
 
 	private UUID user;
 
@@ -149,6 +157,29 @@ class ToolExecutorTests extends IntegrationTest {
 			.containsExactly("calendar", "calendar", "email", "email");
 	}
 
+	/** An agent, a worker, a lookup or a workflow: whoever names the tool, nothing is sent. */
+	@Test
+	void onlyTheApprovalStepReachesTheToolThatSends() {
+		Map<String, Object> reply = Map.of("message_id", "a1", "thread_id", "t1", "to", "lan@example.com", "subject", "Re: x",
+				"text", "secretvalue", "approval_id", UUID.randomUUID().toString());
+
+		for (Caller caller : List.of(Caller.APP, Caller.EMAIL_WORKER, Caller.CALENDAR_WORKER)) {
+			assertThat(executor.call(run, caller, "gmail_send_reply", reply, 1).errorCode()).isEqualTo("PERMISSION_DENIED");
+			assertThat(executor.call(run, caller, "gmail_find_sent", Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
+		}
+		assertThat(executor.call(run, Caller.APPROVAL, "gmail_send_reply", reply, 1).errorCode()).isEqualTo("APPROVAL_REQUIRED");
+		assertThat(executor.callApproved(run, "gmail_send_reply", reply).errorCode()).as("no such approval")
+			.isEqualTo("PERMISSION_DENIED");
+		assertThat(executor.callApproved(run, SEARCH, Map.of()).errorCode()).isEqualTo("PERMISSION_DENIED");
+
+		assertThat(google.sendRequests.get()).isZero();
+		assertThat(google.reads).isEmpty();
+		assertThat(spans.findByRunIdOrderByCreatedAt(run)).hasSize(9)
+			.allSatisfy(span -> assertThat(span.getDecision()).isNotEqualTo(Decision.ALLOW));
+		assertThat(jdbc.queryForList("SELECT sanitized_args::text FROM span", String.class).toString())
+			.doesNotContain("secretvalue", "lan@");
+	}
+
 	@Test
 	void aWorkerCanUseItsOwnTools() {
 		addMail();
@@ -228,12 +259,15 @@ class ToolExecutorTests extends IntegrationTest {
 		return List.of("gmail_send_message", "calendar_delete_event", "my password is secretvalue", "");
 	}
 
-	/** No action that needs approval exists yet, so one stands in for it. */
+	/** No action of the app itself needs approval yet, so one stands in for it. */
 	private ToolExecutor withAnActionThatNeedsApproval() {
 		ToolPolicy policy = spy(new ToolPolicy());
 		doReturn(Optional.of(new Rule("calendar_create_event", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
+			.find(Caller.APP, "calendar_create_event");
+		doReturn(Optional.of(new Rule("calendar_create_event", Permission.ASK, "stand-in", Risk.HIGH))).when(policy)
 			.find("calendar_create_event");
-		return new ToolExecutor(policy, new ToolDefinitions(), runs, connections, client, audit, (runId, scope, tool, arguments, read) -> read.get());
+		return new ToolExecutor(policy, new ToolDefinitions(), runs, connections, client, audit, (runId, scope, tool, arguments, read) -> read.get(),
+				approvals, steps);
 	}
 
 	@Test

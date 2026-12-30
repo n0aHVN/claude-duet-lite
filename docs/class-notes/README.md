@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 142 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 29/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 158 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 29/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -40,6 +40,8 @@ flowchart TD
   RS -- SINGLE_AGENT --> AL[AgentLoop]
   AL --> TE
   AL --> CC
+  RS -- WORKFLOW email-reply --> RW[ReplyWorkflow] --> TE
+  RW --> CC
   RS -- MULTI_AGENT --> RO[ReviewOrchestrator] --> WK[2 x Worker]
   WK --> TE
   WK --> CC
@@ -48,6 +50,17 @@ flowchart TD
   EA --> CC
   EA --> FE[FoundEntries]
   RS --> DB[(Run, RouteDecision, Evidence)]
+```
+
+## Luồng duyệt và gửi thư trả lời
+
+```mermaid
+flowchart TD
+  RW[ReplyWorkflow] -- Draft --> RS[RunService] --> AS[ApprovalService] --> DB[(Approval, OutgoingEmail)]
+  AC[ApprovalController: nút bấm] --> ES[EmailSender]
+  ES --> AS
+  ES --> TE["ToolExecutor.callApproved()"] --> MC[McpToolClient] --> G["GmailConnector.sendReply()"]
+  ES -. câu trả lời bị mất .-> FS["GmailConnector.findSent()"]
 ```
 
 ## Luồng đăng nhập Google
@@ -143,7 +156,7 @@ Mỗi class một file, thư mục giống package trong code.
 |---|---|
 | [BackendApplication](BackendApplication.md) | Khởi động ứng dụng Spring Boot |
 
-### `api` (6)
+### `api` (8)
 
 | Class | Tồn tại để |
 |---|---|
@@ -153,6 +166,8 @@ Mỗi class một file, thư mục giống package trong code.
 | [SourceResponse](api/SourceResponse.md) | One line below a reply for each source |
 | [WorkerResponse](api/WorkerResponse.md) | Tell the chat page what each helper of a review did |
 | [SourceController](api/SourceController.md) | Open a source and show exactly the words behind the answer |
+| [ApprovalController](api/ApprovalController.md) | Take the two buttons of a card |
+| [CardResponse](api/CardResponse.md) | Describe a card for the page |
 
 ### `conversation` (5)
 
@@ -236,7 +251,7 @@ Các tool MCP gọi chúng. `DirectLookup` và `AgentLoop` dùng chúng.
 | [ConnectorException](connectors/ConnectorException.md) | Báo một lần đọc thất bại, với mã lỗi ổn định |
 | [HtmlText](connectors/HtmlText.md) | Đổi HTML thành chữ thường |
 
-### `connectors.gmail` (4)
+### `connectors.gmail` (5)
 
 | Class | Tồn tại để |
 |---|---|
@@ -244,6 +259,7 @@ Các tool MCP gọi chúng. `DirectLookup` và `AgentLoop` dùng chúng.
 | [KeptEmails](connectors/gmail/KeptEmails.md) | Keep emails that were read, encrypted, with their ranking |
 | [GmailQuery](connectors/gmail/GmailQuery.md) | Mô tả điều kiện tìm email và tạo chuỗi tìm kiếm an toàn |
 | [MessageText](connectors/gmail/MessageText.md) | Tìm phần chữ đọc được trong một email |
+| [OutgoingMessage](connectors/gmail/OutgoingMessage.md) | Build the email that is sent, for exactly one recipient |
 
 ### `connectors.calendar` (2)
 
@@ -267,7 +283,7 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [AppStoppingException](mcp/AppStoppingException.md) | The app is being stopped; the run stays open |
 | [SavedReads](mcp/SavedReads.md) | Let a read of a continued run find the same items as before |
 
-### `harness` (9)
+### `harness` (10)
 
 | Class | Purpose |
 |---|---|
@@ -280,8 +296,9 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [ActiveRuns](harness/ActiveRuns.md) | Knows which runs are being handled right now |
 | [Planner](harness/Planner.md) | Plans the reads; code decides when a step is done |
 | [History](harness/History.md) | Keeps the messages of an agent within a fixed space |
+| [SearchValues](harness/SearchValues.md) | Turn a request into the checked values of one search |
 
-### `workflows` (5)
+### `workflows` (7)
 
 The daily brief. The stages as a picture: [daily brief workflow](../diagrams/daily-brief-workflow.md)
 
@@ -292,6 +309,8 @@ The daily brief. The stages as a picture: [daily brief workflow](../diagrams/dai
 | [EmailRanker](workflows/EmailRanker.md) | Lets the model rank emails and checks its quotes |
 | [BriefWriter](workflows/BriefWriter.md) | Lets the model write the sentences and checks them |
 | [BriefText](workflows/BriefText.md) | Puts the text together and numbers the sources |
+| [ReplyWorkflow](workflows/ReplyWorkflow.md) | From a request for a reply to a card; cannot send |
+| [ReplyWriter](workflows/ReplyWriter.md) | Let the model write the text of a reply |
 
 ### `grounding` (6)
 
@@ -317,7 +336,7 @@ The daily brief. The stages as a picture: [daily brief workflow](../diagrams/dai
 | [Skill](skills/Skill.md) | Chứa phần tóm tắt của một Skill mà không có nội dung |
 | [InvalidSkillChoiceException](skills/InvalidSkillChoiceException.md) | Báo rằng model đã hai lần nêu một Skill không hợp lệ |
 
-### `persistence` (20)
+### `persistence` (24)
 
 Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm hoặc đổi một trường thì phải viết migration mới. Bảng dữ liệu: [data model](../04-data-model.md).
 
@@ -345,6 +364,23 @@ Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm ho�
 | [RunStep](persistence/RunStep.md) | One finished step of a run |
 | [RunStepRepository](persistence/RunStepRepository.md) | Reads, saves and deletes the steps |
 | [ProgressFile](persistence/ProgressFile.md) | Plan and progress of an open run as a file, without private text |
+| [Approval](persistence/Approval.md) | One approval and its state |
+| [ApprovalRepository](persistence/ApprovalRepository.md) | Read approvals and change their state safely |
+| [OutgoingEmail](persistence/OutgoingEmail.md) | The content of a card, with an encrypted text |
+| [OutgoingEmailRepository](persistence/OutgoingEmailRepository.md) | Save, change and delete the content of cards |
+
+### `approval` (6)
+
+The card on which the user approves an email, and its sending. Decisions: [ADR 0013](../adr/0013-send-a-reply-after-approval.md) and [ADR 0014](../adr/0014-send-a-new-email-to-a-typed-address.md).
+
+| Class | Exists to |
+|---|---|
+| [ApprovalService](approval/ApprovalService.md) | Keep the cards and decide which change is allowed |
+| [EmailSender](approval/EmailSender.md) | Send an approved email once, and find out what became of it |
+| [Fingerprint](approval/Fingerprint.md) | One value for everything that was approved |
+| [Draft](approval/Draft.md) | The content of one email |
+| [Card](approval/Card.md) | One view of an approval and its email |
+| [InvalidContentException](approval/InvalidContentException.md) | A text or subject cannot be sent; the card stays open |
 
 ### `agent` (5)
 

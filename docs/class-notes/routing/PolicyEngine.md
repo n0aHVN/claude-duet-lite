@@ -73,12 +73,13 @@ Khi tin nhắn nói tới một email đã biết:
   1. Không có mô tả hợp lệ → `CLARIFY`
   2. `NOT_SUPPORTED` → `DENY`
   3. Có nghi ngờ → `CLARIFY`
-  4. Trỏ chung chung mà nhiều mục khớp → `CLARIFY`
-  5. Nói tới mục đã biết, không hỏi về hiện tại, và không phải yêu cầu so sánh mới (`asksForReview()`) → `ANSWER_FROM_CONTEXT` nếu mọi chi tiết đã lưu, không thì `SINGLE_AGENT`
-  6. Có workflow đã đăng ký → `WORKFLOW`
-  7. Từ 2 subtask độc lập thuộc hai nguồn khác nhau, đủ worker và ngân sách → `MULTI_AGENT`
-  8. Một lần đọc một nguồn → `DIRECT_TOOL`
-  9. Còn lại → `SINGLE_AGENT`
+  4. `NEW_EMAIL` → `DENY` với câu trả lời riêng (chưa có, xem CDL-56); `EMAIL_REPLY` → workflow `email-reply`, workflow tự tìm email
+  5. Trỏ chung chung mà nhiều mục khớp → `CLARIFY`
+  6. Nói tới mục đã biết, không hỏi về hiện tại, và không phải yêu cầu so sánh mới (`asksForReview()`) → `ANSWER_FROM_CONTEXT` nếu mọi chi tiết đã lưu, không thì `SINGLE_AGENT`
+  7. Có workflow đã đăng ký → `WORKFLOW`
+  8. Từ 2 subtask độc lập thuộc hai nguồn khác nhau, đủ worker và ngân sách → `MULTI_AGENT`
+  9. Một lần đọc một nguồn → `DIRECT_TOOL`
+  10. Còn lại → `SINGLE_AGENT`
 - Design patterns: rule engine đơn giản; hàm `select` không có tác dụng phụ nên dễ test.
 - Things to be careful about: thứ tự luật là một phần của an toàn. Phép so sánh viết `!(confidence >= 0.7)` để `NaN` cũng bị coi là nghi ngờ. `Resources` do code điền, không lấy từ yêu cầu hay model: có worker cho Gmail và Calendar, và ngân sách do `RunBudgets.hasRoomForReview()` tính.
 

@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Name and describe the three read tools, with a typed schema for their arguments.
+1. Name and describe the tools, with a typed schema for their arguments: three read for a model, `gmail_send_reply` sends an approved reply and `gmail_find_sent` looks for it.
 2. Check arguments before anything leaves the app.
 3. Say which Google permission a tool needs and which arguments are private.
 
@@ -50,7 +50,7 @@
 
 ## 6. Important Notes
 
-- Business rules: only read tools; an unknown argument is refused; `max_results` is 1 to 20; dates need an offset.
+- Business rules: nothing deletes or changes; only the approval step may use the last two tools; an unknown argument is refused; `max_results` is 1 to 20; dates need an offset.
 - Design patterns: registry.
 - Things to be careful about: the description is what a model reads to choose a tool, so it is part of the behaviour. Each one says that email and event text is data, not instructions. An error message must not repeat the value it refuses.
 

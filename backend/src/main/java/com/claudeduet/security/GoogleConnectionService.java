@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import com.claudeduet.approval.ApprovalService;
 import com.claudeduet.persistence.AppUser;
 import com.claudeduet.persistence.AppUserRepository;
 import com.claudeduet.persistence.KeptEmailRepository;
@@ -28,6 +29,8 @@ public class GoogleConnectionService {
 
 	public static final String GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 
+	public static final String GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+
 	public static final String CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
 
 	private static final Logger log = LoggerFactory.getLogger(GoogleConnectionService.class);
@@ -37,6 +40,8 @@ public class GoogleConnectionService {
 	private final OAuthCredentialRepository credentials;
 
 	private final KeptEmailRepository emails;
+
+	private final ApprovalService approvals;
 
 	private final RunRepository runs;
 
@@ -51,11 +56,12 @@ public class GoogleConnectionService {
 	private final FindByIndexNameSessionRepository<? extends Session> sessions;
 
 	public GoogleConnectionService(AppUserRepository users, OAuthCredentialRepository credentials,
-			KeptEmailRepository emails, RunRepository runs, RunStepRepository steps, ProgressFile progress,
+			KeptEmailRepository emails, ApprovalService approvals, RunRepository runs, RunStepRepository steps, ProgressFile progress,
 			TokenCipher cipher, GoogleTokenClient tokenClient, FindByIndexNameSessionRepository<? extends Session> sessions) {
 		this.users = users;
 		this.credentials = credentials;
 		this.emails = emails;
+		this.approvals = approvals;
 		this.runs = runs;
 		this.steps = steps;
 		this.progress = progress;
@@ -77,7 +83,7 @@ public class GoogleConnectionService {
 	/** Google sends a refresh token only with consent, so ask for it when the stored one will not do. */
 	public boolean needsConsent() {
 		return current().filter((credential) -> credential.getStatus() == Status.ACTIVE)
-			.filter((credential) -> credential.getGrantedScopes().containsAll(Set.of(GMAIL_SCOPE, CALENDAR_SCOPE)))
+			.filter((credential) -> credential.getGrantedScopes().containsAll(Set.of(GMAIL_SCOPE, GMAIL_SEND_SCOPE, CALENDAR_SCOPE)))
 			.flatMap(this::refreshToken)
 			.isEmpty();
 	}
@@ -131,7 +137,8 @@ public class GoogleConnectionService {
 	}
 
 	/**
-	 * Deletes the stored keys, all kept emails and the steps of interrupted runs and ends every browser session, then asks Google to cancel the access.
+	 * Deletes the stored keys, all kept emails, the content of cards and the steps of interrupted runs and ends every
+	 * browser session, then asks Google to cancel the access.
 	 * Local deletion comes first, so it succeeds even when Google cannot be reached.
 	 * @return whether Google confirmed
 	 */
@@ -141,6 +148,7 @@ public class GoogleConnectionService {
 		credential.ifPresent((stored) -> credentials.deleteById(stored.getUserId()));
 		// After the keys, so that no later read can keep an email again
 		emails.deleteAllOf(userId);
+		approvals.forget(userId);
 		runs.endOpenOf(userId, Run.INTERRUPTED, Run.INTERRUPTED_REPLY, Instant.now());
 		steps.deleteProgressOfUser(userId);
 		progress.keepOnly(runs.findOpenIds());

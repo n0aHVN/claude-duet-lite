@@ -40,7 +40,8 @@ Always open the app as `localhost`, not `127.0.0.1`; the sign-in cookie depends 
 ## Google Cloud setup
 Done once, by hand:
 1. Create a project and enable the Gmail API and the Google Calendar API.
-2. Set up the OAuth consent screen in testing mode and add your account as a test user.
+2. Set up the OAuth consent screen in testing mode and add your account as a test user. If it lists scopes, add `gmail.send` (since CDL-55).
+   After an update that needs a new permission, press **Sign in again** on the home page and allow it.
 3. Create an OAuth client of type **Web application** with the redirect URI
    `http://localhost:8080/login/oauth2/code/google`.
 4. Put the client ID and secret in your local settings file yourself. Never paste them into a chat.

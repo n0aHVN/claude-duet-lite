@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Khai báo hai workflow, `daily-brief` và `urgent-emails`: mô tả, khả năng cần dùng và Skill `morning-brief`.
+1. Khai báo ba workflow: `daily-brief` và `urgent-emails` (Skill `morning-brief`), và `email-reply` (không có Skill, vì prompt của nó đã đủ).
 2. Tìm workflow theo tên.
 
 ## 3. Key Methods (Các phương thức quan trọng)

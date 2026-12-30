@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Return the latest conversation of the signed-in user.
+1. Return the latest conversation of the signed-in user, with the cards of its emails.
 2. Answer 204 when there is none.
 
 ## 3. Key Methods
@@ -32,7 +32,7 @@
 
 ## 4. Dependencies
 
-- Uses: `ConversationService`, `WorkerResponse`.
+- Uses: `ConversationService`, `ApprovalService`, `CardResponse`, `WorkerResponse`.
 - Called by: the chat page, on the server side of Next.js.
 - Collaborates with: `RunController`, which takes new messages.
 

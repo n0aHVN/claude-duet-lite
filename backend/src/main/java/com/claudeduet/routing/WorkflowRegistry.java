@@ -10,7 +10,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class WorkflowRegistry {
 
-	/** {@code skill} names the written procedure that the workflow follows, as far as its capabilities go. */
+	/** Answers one email. Nothing is sent before the user approves the card. */
+	public static final String EMAIL_REPLY = "email-reply";
+
+	/**
+	 * {@code skill} names the written procedure that the workflow follows, as far as its capabilities go. Null when its own
+	 * prompt says everything.
+	 */
 	public record Workflow(String name, String description, Set<Capability> capabilities, String skill) {
 	}
 
@@ -22,7 +28,9 @@ public class WorkflowRegistry {
 				Set.of(Capability.GMAIL, Capability.CALENDAR), "morning-brief"),
 				new Workflow("urgent-emails",
 						"which recent emails are urgent, important or need the user, ranked with a reason; not for one certain email",
-						Set.of(Capability.GMAIL), "morning-brief")));
+						Set.of(Capability.GMAIL), "morning-brief"),
+				new Workflow(EMAIL_REPLY, "an answer to one email that the user received, shown on a card before it is sent",
+						Set.of(Capability.GMAIL), null)));
 	}
 
 	WorkflowRegistry(List<Workflow> workflows) {

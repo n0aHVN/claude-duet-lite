@@ -15,6 +15,7 @@
 2. Gắn access token và timeout vào mỗi request.
 3. Thử lại lỗi tạm thời, tối đa 2 lần cho cả lần đọc.
 4. Đổi mọi lỗi thành `ConnectorException`.
+5. Gửi một thay đổi đúng một lần, không bao giờ thử lại.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
@@ -22,6 +23,8 @@
 |---|---|
 | `read()` | Chạy một lần đọc, gồm một hoặc nhiều request |
 | `Session.send()` | Gửi một request chỉ đọc, thử lại khi được |
+| `change()` | Như `read()`, nhưng cho một thay đổi; kết quả vẫn được tính nếu người dùng vừa ngắt kết nối |
+| `Session.sendOnce()` | Gửi một lần; câu trả lời không rõ thành `RESULT_UNKNOWN` |
 | `Session.pause()` | Chờ trước khi thử lại, có kiểm tra giới hạn |
 | `temporary()` | Lỗi này có nên thử lại không |
 

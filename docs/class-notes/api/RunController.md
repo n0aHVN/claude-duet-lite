@@ -52,17 +52,20 @@ Câu trả lời:
   "sources": [
     { "position": 1, "type": "GMAIL", "line": "Email from Lan <lan@example.com>, \"Budget\", 2026-12-25 08:30" }
   ],
-  "workers": []
+  "workers": [],
+  "card": null
 }
 ```
 
 `workers` chỉ có nội dung sau một `MULTI_AGENT`: mỗi worker đã đọc gì, tìm được gì ([WorkerResponse](WorkerResponse.md)).
 
+`card` chỉ có khi run đã viết một email để duyệt ([CardResponse](CardResponse.md)).
+
 Tin nhắn tiếp theo gửi lại `"conversationId": "a90e…"`. `request` để trống thì nhận 400 `{ "code": "INVALID_REQUEST" }`.
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `ConversationService`, `WorkerResponse`, `SessionUser`, `Run`, `RouteDecision`.
+- Uses: `ConversationService`, `ApprovalService`, `CardResponse`, `WorkerResponse`, `SessionUser`, `Run`, `RouteDecision`.
 - Called by: trang chat, qua `startRun` trong `frontend/lib/api.ts`.
 - Collaborates with: `InvalidConversationException`, `SecurityConfig`.
 

@@ -22,29 +22,37 @@ Path of a chat message:
 ```text
 Chat.tsx -> app/actions.ts -> lib/api.ts -> RunController -> ConversationService -> RunService
   -> RequestAnalyzer (the model describes) -> PolicyEngine (code selects the path)
-  -> DirectLookup | AgentLoop | BriefWorkflow | ContextAnswer | ReviewOrchestrator (two Workers)
+  -> DirectLookup | AgentLoop | BriefWorkflow | ReplyWorkflow | ContextAnswer | ReviewOrchestrator (two Workers)
   -> ToolExecutor -> McpToolClient -> McpServerConfig -> GmailConnector | CalendarConnector
   -> CompletionCheck -> reply with its sources
+```
+
+Path of the button **Approve and send**, without a model:
+
+```text
+EmailCard.tsx -> app/actions.ts -> lib/api.ts -> ApprovalController -> EmailSender -> ApprovalService (one decision)
+  -> ToolExecutor.callApproved -> McpToolClient -> McpServerConfig -> GmailConnector.sendReply
 ```
 
 ### Backend: `backend/src/main/java/com/claudeduet/`
 
 | Package | What it does | Open first |
 |---|---|---|
-| `api` | REST endpoints, no business rules | `RunController` (send, resume), `ConversationController`, `SourceController`, `ConnectionController` |
+| `api` | REST endpoints, no business rules | `RunController` (send, resume), `ConversationController`, `SourceController`, `ConnectionController`, `ApprovalController` (buttons of a card) |
 | `conversation` | Receives a message, keeps the chat and the emails and events it named, continues interrupted runs | `ConversationService`, `ConversationContext`, `ResumeService` |
 | `routing` | Describes a request, selects its path, starts and ends the run | `RunService`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry` |
 | `harness` | Paths of one read (`DirectLookup`) and of several reads (`AgentLoop`), with plan, compaction, repeat check and saved steps | `AgentLoop`, `DirectLookup`, `Planner`, `History`, `StepLog` |
-| `workflows` | Daily brief and urgent emails, in five fixed stages | `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
+| `approval` | Cards that wait for the user, and sending an approved email once | `ApprovalService`, `EmailSender`, `Fingerprint` |
+| `workflows` | Daily brief and urgent emails, in five fixed stages; a reply to one email, up to its card | `ReplyWorkflow`, `ReplyWriter`, `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
 | `agent` | Workers of a multi-agent review: brief, reads, checked findings | `Worker`, `WorkerBrief`, `FindingCheck` |
 | `orchestrator` | Review of emails and calendar: reads topic and days, runs both workers at the same time, compares their findings, writes the report | `ReviewOrchestrator`, `ReviewScope`, `FindingPairs`, `ReviewText` |
 | `skills` | Finds, chooses and loads the app's own Skills | `SkillService`, `SkillSelector`, `SkillLibrary` |
 | `grounding` | Labels what was read, finds quotes, decides whether an answer has evidence | `CompletionCheck`, `ReadItems`, `Passages`, `ContextAnswer` |
 | `mcp` | The tools, and the only checked way to call them | `ToolExecutor`, `ToolPolicy`, `ToolDefinitions`, `McpServerConfig` |
-| `connectors` | Reads Gmail and Calendar: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `calendar/CalendarConnector` |
+| `connectors` | Reads Gmail and Calendar, sends an approved reply: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `calendar/CalendarConnector` |
 | `llm` | Model calls, model for each prompt, output checks, budget of a run | `OpenRouterClient`, `CheckedCall`, `RunBudget`, `PromptTemplate` |
 | `security` | Google sign-in, sessions, token encryption | `SecurityConfig`, `GoogleConnectionService`, `TokenCipher` |
-| `persistence` | JPA entities and repositories | `Run`, `Span`, `Evidence`, `KeptEmail`, `RunStep` |
+| `persistence` | JPA entities and repositories | `Run`, `Span`, `Evidence`, `KeptEmail`, `RunStep`, `Approval`, `OutgoingEmail` |
 | `observability` | Records tool calls and model calls without content | `AuditTrail`, `ModelCallRecorder` |
 | `evaluation` | Command-line programs that measure the model | `Evaluation`, `AttackEvaluation`, `SkillTriggers` |
 | `common` | Retry delay and the user's clock | `Backoff`, `UserClock` |
@@ -61,9 +69,9 @@ Tests mirror the packages in `backend/src/test/java/com/claudeduet/`. `support/`
 | Place | What it does |
 |---|---|
 | `app/` | Pages: `page.tsx` (home, connection), `chat/page.tsx`; server actions in `actions.ts` |
-| `components/` | `Chat.tsx`, `Sources.tsx` (sources below a reply), `ConnectionCard.tsx`, `BackendStatus.tsx` |
+| `components/` | `Chat.tsx`, `Sources.tsx` (sources below a reply), `EmailCard.tsx` (email to approve), `ConnectionCard.tsx`, `BackendStatus.tsx` |
 | `lib/api.ts` | The only calls to the backend, on the server side |
-| `lib/conversation.ts`, `lib/source.ts` | Rules and texts of the page, with tests next to them |
+| `lib/conversation.ts`, `lib/source.ts`, `lib/card.ts` | Rules and texts of the page, with tests next to them |
 
 ### Other folders
 - `specs/`: one folder per feature (spec, plan, tasks, contracts).

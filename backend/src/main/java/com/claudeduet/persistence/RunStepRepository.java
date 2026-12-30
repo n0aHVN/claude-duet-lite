@@ -25,6 +25,17 @@ public interface RunStepRepository extends JpaRepository<RunStep, RunStep.Key> {
 	@Query("DELETE FROM RunStep s WHERE s.key.runId = :runId AND s.key.stepKey IN :stepKeys")
 	void deleteSteps(UUID runId, Collection<String> stepKeys);
 
+	/**
+	 * Saves the key of a change before it is made.
+	 * @return 0 when it is there already, so the change may not be made again
+	 */
+	@Modifying
+	@Transactional
+	@Query(nativeQuery = true, value = """
+			INSERT INTO run_step (run_id, step_key, kind, status, created_at)
+			VALUES (:runId, :stepKey, 'CHANGE', 'STARTED', :now) ON CONFLICT DO NOTHING""")
+	int startChange(UUID runId, String stepKey, Instant now);
+
 	/** What the model wrote and what was read. The record of a change stays. */
 	@Modifying
 	@Transactional

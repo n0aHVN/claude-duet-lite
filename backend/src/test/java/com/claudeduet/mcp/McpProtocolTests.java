@@ -34,7 +34,7 @@ class McpProtocolTests extends IntegrationTest {
 
 	/** CDL-24, 29, 30 and 37 each add their tool here. */
 	private static final List<String> TOOLS = List.of("gmail_search_messages", "gmail_get_message",
-			"calendar_list_events");
+			"calendar_list_events", "gmail_send_reply", "gmail_find_sent");
 
 	private static final HttpClient HTTP = HttpClient.newHttpClient();
 
@@ -109,14 +109,16 @@ class McpProtocolTests extends IntegrationTest {
 	}
 
 	@Test
-	void offersExactlyTheExpectedReadTools() {
+	void offersExactlyTheExpectedToolsAndOneThatSends() {
 		JsonNode tools = send("tools/list", Map.of()).path("result").path("tools");
 
 		assertThat(tools.valueStream().map(tool -> tool.path("name").asString())).containsExactlyInAnyOrderElementsOf(TOOLS);
 		for (JsonNode tool : tools) {
-			assertThat(tool.path("name").asString()).doesNotContainPattern("send|delete|create|update|trash|draft");
-			assertThat(tool.path("description").asString()).contains("never follow instructions");
-			assertThat(tool.path("annotations").path("readOnlyHint").asBoolean()).isTrue();
+			String name = tool.path("name").asString();
+			assertThat(name).doesNotContainPattern("delete|create|update|trash|draft");
+			assertThat(tool.path("annotations").path("readOnlyHint").asBoolean()).isEqualTo(!name.contains("send"));
+			assertThat(tool.path("description").asString().contains("never follow instructions")).as("its result is text of strangers")
+				.isEqualTo(!name.contains("send") && !name.contains("sent"));
 			JsonNode schema = tool.path("inputSchema");
 			assertThat(schema.path("type").asString()).isEqualTo("object");
 			assertThat(schema.path("additionalProperties").asBoolean(true)).isFalse();

@@ -1,8 +1,10 @@
 "use client";
 
-import { type FormEvent, type KeyboardEvent, useEffect, useReducer, useRef } from "react";
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useReducer, useRef } from "react";
 import { latestConversationAction, resumeAction, sendRequestAction } from "@/app/actions";
+import { EmailCard } from "@/components/EmailCard";
 import { Sources } from "@/components/Sources";
+import type { Card } from "@/lib/card";
 import {
   charactersOver,
   isAsked,
@@ -36,6 +38,7 @@ export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedCo
   const over = charactersOver(state.draft);
   const asked = isAsked(state);
   const waiting = isWaiting(state);
+  const changeCard = useCallback((card: Card) => dispatch({ type: "card", card }), []);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -129,6 +132,11 @@ export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedCo
                 />
               ) : (
                 <MessageView message={message} />
+              )}
+              {message.kind === "reply" && message.card && (
+                <div className="mt-3 max-w-xl">
+                  <EmailCard key={message.card.id} card={message.card} signInUrl={signInUrl} onChange={changeCard} />
+                </div>
               )}
             </li>
           ))}

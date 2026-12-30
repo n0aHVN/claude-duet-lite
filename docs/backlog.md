@@ -490,13 +490,13 @@ Before this is scheduled: change the constitution, which puts queues out of scop
 
 ### CDL-55 US-19 Send a reply after approval
 Depends on: CDL-17, CDL-31, CDL-53. The app writes a reply to an email that the user chose, shows it on a card and sends it once after approval. It builds the approval step that CDL-29 reuses. Left out: a new email (CDL-56), CC, BCC, attachments and sending at a set time. See [ADR 0013](adr/0013-send-a-reply-after-approval.md).
-- [ ] Nothing is sent without approval of the exact recipient, subject and text; a change needs a new approval
-- [ ] Approval is bound to user, run, fingerprint and expiry, and checked again just before sending
-- [ ] The recipient is the sender of the chosen email, taken by code; text in an email can neither choose a recipient nor start a sending
-- [ ] An idempotency key of run and step prevents a second sending after a restart; sending is never retried automatically (G3.6, G4.14)
-- [ ] An unclear result is checked in the Sent mailbox and shown to the user, never sent again
-- [ ] Denied or expired: nothing is sent and the run says so
-- [ ] Deleting email is not exposed and is denied by policy; a test proves that sending in one place is the only Gmail write
+- [x] Nothing is sent without approval of the exact recipient, subject and text; a change needs a new approval
+- [x] Approval is bound to user, run, fingerprint and expiry, and checked again just before sending
+- [x] The recipient is the sender of the chosen email, taken by code; text in an email can neither choose a recipient nor start a sending
+- [x] An idempotency key of run and step prevents a second sending after a restart; sending is never retried automatically (G3.6, G4.14)
+- [x] An unclear result is checked in the Sent mailbox and shown to the user, never sent again
+- [x] Denied or expired: nothing is sent and the run says so
+- [x] Deleting email is not exposed and is denied by policy; a test proves that sending in one place is the only Gmail write
 
 ### CDL-56 US-20 Send a new email after approval
 Depends on: CDL-55. The app writes a new email to one address that the user typed in the chat, shows it on the same card and sends it once after approval. Left out: finding the address of a name, content from emails or the calendar, CC, BCC, attachments and sending at a set time. See [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md).

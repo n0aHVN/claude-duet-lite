@@ -27,6 +27,12 @@ describe("a reply", () => {
     assert.deepEqual(view.match(/href=\S+/g), ["href={view.gmailUrl}"]);
   });
 
+  test("shows an email as text, and its only link is the sign-in", () => {
+    const view = read("./EmailCard.tsx");
+    assert.deepEqual(view.match(/href=\S+/g), ["href={signInUrl}"]);
+    assert.doesNotMatch(view, /<(img|iframe|object)/);
+  });
+
   test("comes from the saved conversation after a reload", () => {
     assert.match(read("../app/chat/page.tsx"), /<Chat [^>]*latest=\{latest\}/);
     assert.match(read("./Chat.tsx"), /useReducer\(reduce, latest, openConversation\)/);

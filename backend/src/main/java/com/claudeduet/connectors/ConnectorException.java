@@ -1,7 +1,7 @@
 package com.claudeduet.connectors;
 
 /**
- * A failed read. The message can be shown to the user and the model: it never contains a token, a search text or
+ * A failed call. The message can be shown to the user and the model: it never contains a token, a search text or
  * content. For the same reason there is no cause, because Google's errors repeat the address with the search text.
  */
 public class ConnectorException extends RuntimeException {
@@ -9,7 +9,9 @@ public class ConnectorException extends RuntimeException {
 	/** Meanings: specs/001-connectors-mcp/contracts/mcp-tools.md */
 	public enum Code {
 
-		INVALID_TOOL, INVALID_ARGUMENTS, PERMISSION_DENIED, NOT_FOUND, CONNECTOR_UNAVAILABLE
+		INVALID_TOOL, INVALID_ARGUMENTS, PERMISSION_DENIED, NOT_FOUND, CONNECTOR_UNAVAILABLE,
+		/** A change was sent, but nobody knows whether it happened. */
+		RESULT_UNKNOWN
 
 	}
 
@@ -28,6 +30,12 @@ public class ConnectorException extends RuntimeException {
 	public static ConnectorException notAllowed(SourceType source) {
 		return new ConnectorException(Code.PERMISSION_DENIED, source,
 				source.label() + " may not be read. Sign in with Google again and allow the access");
+	}
+
+	/** The user is not connected, or did not allow sending. */
+	public static ConnectorException sendingNotAllowed() {
+		return new ConnectorException(Code.PERMISSION_DENIED, SourceType.GMAIL,
+				"Sending is not allowed. Sign in with Google again and allow it");
 	}
 
 	public Code getCode() {

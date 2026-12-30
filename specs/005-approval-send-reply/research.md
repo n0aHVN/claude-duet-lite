@@ -42,7 +42,7 @@
   list was read and has no mark: `FAILED`, not sent. Google does not answer: `UNKNOWN`.
 - **Not while it still runs**: an attempt, with its time limits, ends within 50 seconds, and none starts later than 60 seconds after the approval. The check
   leaves out a card that this process is still sending, so "not sent" is never said about a request on its way.
-- **To confirm**: Gmail keeps the header. The `Message-ID` is no alternative, because Gmail can replace it. Fallback: thread and time.
+- **Confirmed on 2026-12-30**: Gmail keeps the header. The `Message-ID` is no alternative, because Gmail can replace it. Fallback: thread and time.
 
 ## R7. The message
 - **Decision**: built in our code: `From` is left to Gmail, `To`, `Subject`, `In-Reply-To`, `References`, our mark, and a plain text body in UTF-8,

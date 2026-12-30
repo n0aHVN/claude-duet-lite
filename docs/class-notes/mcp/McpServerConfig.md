@@ -19,7 +19,7 @@
 
 | Method | What it does |
 |---|---|
-| `mcpServer()` | Registers the three tools |
+| `mcpServer()` | Registers the five tools: three reads, one sending, one search for a sent email |
 | `mcpServlet()` | Makes the server answer at `/mcp` |
 | `call()` | Checks the arguments, runs the connector and builds the answer |
 

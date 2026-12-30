@@ -40,7 +40,7 @@ send(user, "Who sent it?", c-of-ben)  → InvalidConversationException, nothing 
 
 ## 4. Dependencies
 
-- Uses: `ConversationRepository`, `RunRepository`, `EvidenceRepository`, `RouteDecisionRepository`.
+- Uses: `EmailSender` (what became of a card, before the chat is read), `ConversationRepository`, `RunRepository`, `EvidenceRepository`, `RouteDecisionRepository`.
 - Called by: `RunController`, `ConversationController`.
 - Collaborates with: `RunService`, which gets the message and its context.
 

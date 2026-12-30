@@ -1,4 +1,6 @@
-/** The rules of the chat page. Without imports, so that Node can test them directly. */
+/** The rules of the chat page. Node tests them directly, so the only import names its file. */
+
+import { type Card, cardEnd } from "./card.ts";
 
 /** Same limit as the backend, which also counts UTF-16 units. */
 export const MAX_REQUEST_LENGTH = 2000;
@@ -31,6 +33,8 @@ export type RunReply = {
   sources: Source[];
   /** Empty except for a review. */
   workers: Worker[];
+  /** An email that waits for the user, or null. */
+  card: Card | null;
 };
 
 /** A message of a loaded conversation. Without a reply, {@code reply} and {@code status} are null. */
@@ -43,6 +47,7 @@ export type SavedMessage = {
   route: Route | null;
   sources: Source[];
   workers: Worker[];
+  card: Card | null;
   /** The app was stopped while it worked on this message, and the user can let it go on. */
   canContinue: boolean;
 };
@@ -79,6 +84,7 @@ export type Message =
       sources: Source[];
       /** One line for each helper of a review. */
       helpers: string[];
+      card: Card | null;
     }
   /** The app may still be working on the message above. {@code runId} is null until the app says that it has the message. */
   | { kind: "waiting"; text: string; runId: string | null }
@@ -102,6 +108,8 @@ export type ConversationEvent =
   | { type: "reply"; run: RunReply }
   | { type: "problem"; code: ProblemCode }
   | { type: "resume"; runId: string }
+  /** The user decided about a card, or its time is over. */
+  | { type: "card"; card: Card }
   | { type: "loaded"; saved: SavedConversation | null }
   | { type: "new" };
 
@@ -129,7 +137,12 @@ export function openConversation(saved: SavedConversation | null): Conversation 
 
 /** Whether the page has to ask the app what became of a message. */
 export function isWaiting(state: Conversation): boolean {
-  return !state.sending && state.messages.some((message) => message.kind === "waiting");
+  return (
+    !state.sending &&
+    state.messages.some(
+      (message) => message.kind === "waiting" || (message.kind === "reply" && message.card?.state === "SENDING"),
+    )
+  );
 }
 
 /** Whether the app waits for an answer. The next message may still ask something else. */
@@ -166,10 +179,12 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
     case "reply":
       return {
         ...state,
-        messages:
+        messages: afterNewCard(
           state.resuming === null
             ? [...state.messages, replyMessage(event.run)]
             : replaceInterrupted(state, replyMessage(event.run)),
+          event.run.card,
+        ),
         conversationId: event.run.conversationId,
         sending: false,
         resuming: null,
@@ -177,6 +192,8 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
     case "resume":
       if (state.sending || !state.messages.some((message) => isInterrupted(message, event.runId))) return state;
       return { ...state, sending: true, resuming: event.runId, problem: null };
+    case "card":
+      return { ...state, messages: withCard(state.messages, event.card) };
     case "loaded":
       return isWaiting(state) ? afterLoading(state, event.saved) : state;
     case "problem": {
@@ -212,6 +229,25 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
 
 const WAITING = "No reply yet. The app may still be working on it, so this page keeps checking.";
 
+/** The message above a card says the same as the card. */
+function withCard(messages: Message[], card: Card): Message[] {
+  const end = cardEnd(card);
+  return messages.map((message) =>
+    message.kind === "reply" && message.card?.id === card.id
+      ? { ...message, card, ...(end && { text: end.text, ...replyLabel("COMPLETED", end.stopReason) }) }
+      : message,
+  );
+}
+
+/** Only one card waits in a conversation, so a new one takes the place of the older one. */
+function afterNewCard(messages: Message[], added: Card | null): Message[] {
+  if (added === null) return messages;
+  return messages
+    .flatMap((message) => (message.kind === "reply" && message.card ? [message.card] : []))
+    .filter((card) => card.id !== added.id && card.state === "WAITING")
+    .reduce((changed, card) => withCard(changed, { ...card, state: "REPLACED" }), messages);
+}
+
 function isInterrupted(message: Message, runId: string | null): boolean {
   return message.kind === "interrupted" && message.runId === runId;
 }
@@ -241,7 +277,7 @@ function afterLoading(state: Conversation, saved: SavedConversation | null): Con
 }
 
 function savedReply(
-  { runId, reply, status, stopReason, route, sources, workers, canContinue }: SavedMessage,
+  { runId, reply, status, stopReason, route, sources, workers, card, canContinue }: SavedMessage,
   last: boolean,
 ): Message {
   if (status === null && canContinue) {
@@ -259,9 +295,10 @@ function savedReply(
       runId,
       sources: [],
       helpers: [],
+      card: null,
     };
   }
-  return replyMessage({ id: runId, status, stopReason, reply: reply ?? "", route, sources, workers });
+  return replyMessage({ id: runId, status, stopReason, reply: reply ?? "", route, sources, workers, card });
 }
 
 function replyMessage(run: Omit<RunReply, "conversationId">): Message {
@@ -274,6 +311,7 @@ function replyMessage(run: Omit<RunReply, "conversationId">): Message {
     runId: run.id,
     sources: run.sources,
     helpers: run.workers.map(workerText),
+    card: run.card,
   };
 }
 
@@ -337,6 +375,28 @@ export function replyLabel(status: string, stopReason: string | null): { label: 
       return { label: "Interrupted", tone: "notice" };
     case "CANNOT_CONTINUE":
       return { label: "Cannot continue", tone: "notice" };
+    case "EMAIL_SENDING":
+      return { label: "Checking the sending", tone: "notice" };
+    case "EMAIL_SENT":
+      return { label: "Sent", tone: "normal" };
+    case "EMAIL_NOT_SENT":
+      return { label: "Not sent", tone: "error" };
+    case "EMAIL_UNKNOWN":
+      return { label: "Not known whether sent", tone: "error" };
+    case "APPROVAL_DENIED":
+      return { label: "Denied", tone: "notice" };
+    case "APPROVAL_EXPIRED":
+      return { label: "Expired", tone: "notice" };
+    case "APPROVAL_REPLACED":
+      return { label: "Replaced", tone: "notice" };
+    case "APPROVAL_CANCELLED":
+      return { label: "Cancelled", tone: "notice" };
+    case "USE_CARD":
+      return { label: "Use the card", tone: "notice" };
+    case "EMAIL_NOT_POSSIBLE":
+      return { label: "Not possible", tone: "notice" };
+    case "SENDING_NOT_ALLOWED":
+      return { label: "Permission missing", tone: "notice" };
     case "PATTERN_NOT_AVAILABLE":
       return { label: "Not available yet", tone: "notice" };
   }

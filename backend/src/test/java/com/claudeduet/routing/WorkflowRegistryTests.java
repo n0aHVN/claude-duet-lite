@@ -14,6 +14,10 @@ class WorkflowRegistryTests {
 		SkillLibrary library = new SkillLibrary();
 
 		for (Workflow workflow : new WorkflowRegistry().all()) {
+			if (workflow.name().equals(WorkflowRegistry.EMAIL_REPLY)) {
+				assertThat(workflow.skill()).isNull();
+				continue;
+			}
 			Skill skill = library.find(workflow.skill()).orElseThrow();
 			assertThat(workflow.capabilities())
 				.allSatisfy(able -> assertThat(skill.requiredTools()).anyMatch(tool -> tool.startsWith(able.id())));

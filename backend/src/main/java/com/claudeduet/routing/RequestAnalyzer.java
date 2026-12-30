@@ -18,6 +18,7 @@ import com.claudeduet.llm.OutputValidator.Result;
 import com.claudeduet.llm.PromptTemplate;
 import com.claudeduet.llm.RunBudget;
 import com.claudeduet.llm.RunBudgets;
+import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.routing.RequestAnalysis.Intent;
 import com.claudeduet.routing.RequestAnalysis.Relation;
 import com.claudeduet.routing.RequestAnalysis.Subtask;
@@ -31,7 +32,7 @@ public class RequestAnalyzer {
 
 	private static final int MAX_SUBTASKS = 5;
 
-	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v4");
+	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v5");
 
 	private final OutputValidator<RequestAnalysis> validator = new OutputValidator<>(template.schema(),
 			RequestAnalysis.class);
@@ -47,15 +48,24 @@ public class RequestAnalyzer {
 
 	/** For calls that belong to no run. */
 	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, ModelCallListener listener) {
-		return analyze(request, context, listener, RunBudgets.defaults());
+		return analyze(request, context, null, listener, RunBudgets.defaults());
 	}
 
-	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, ModelCallListener listener,
-			RunBudget budget) {
+	/** {@code waiting} is what the card of the conversation would do that waits for the user, or null. */
+	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, Action waiting,
+			ModelCallListener listener, RunBudget budget) {
 		Map<String, String> values = Map.of("capabilities", capabilities(), "workflows", workflows(),
 				"last_reply", context.lastReply().name().toLowerCase(Locale.ROOT), "conversation",
-				context.messagesWithItems(), "request", request);
+				context.messagesWithItems(), "waiting_card", waitingCard(waiting), "request", request);
 		return call.run(values, analysis -> check(analysis, context), listener, budget);
+	}
+
+	private static String waitingCard(Action waiting) {
+		return switch (waiting) {
+			case null -> NONE;
+			case SEND_REPLY -> "reply";
+			case SEND_NEW_EMAIL -> "new email";
+		};
 	}
 
 	/** Checks an answer again without calling the model. */

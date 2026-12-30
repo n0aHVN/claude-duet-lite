@@ -93,6 +93,16 @@ public class Run {
 		this.finishedAt = Instant.now();
 	}
 
+	/** The result of an action that waited for the user. */
+	public void decided(Status status, String stopReason, String reply) {
+		if (this.status != Status.WAITING_APPROVAL) {
+			throw new IllegalStateException("The run does not wait for the user");
+		}
+		this.status = status;
+		this.stopReason = stopReason;
+		this.reply = reply;
+	}
+
 	public UUID getId() {
 		return id;
 	}

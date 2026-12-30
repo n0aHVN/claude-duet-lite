@@ -9,7 +9,6 @@ import java.util.function.BiFunction;
 
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ConnectorException.Code;
-import com.claudeduet.connectors.ReadResult;
 import com.claudeduet.connectors.calendar.CalendarConnector;
 import com.claudeduet.connectors.calendar.CalendarRange;
 import com.claudeduet.connectors.gmail.GmailConnector;
@@ -45,7 +44,7 @@ public class McpServerConfig {
 	private static final Logger log = LoggerFactory.getLogger(McpServerConfig.class);
 
 	/** Runs a tool for a user. The arguments have been checked. */
-	private interface Reader extends BiFunction<UUID, Map<String, Object>, ReadResult> {
+	private interface Runner extends BiFunction<UUID, Map<String, Object>, ToolResult> {
 
 	}
 
@@ -70,35 +69,43 @@ public class McpServerConfig {
 	@Bean(destroyMethod = "close")
 	McpStatelessSyncServer mcpServer(HttpServletStatelessServerTransport transport, ToolDefinitions definitions,
 			GmailConnector gmail, CalendarConnector calendar) {
-		Map<String, Reader> readers = Map.of(ToolDefinitions.GMAIL_SEARCH,
-				(user, arguments) -> gmail.search(user,
+		Map<String, Runner> runners = Map.of(ToolDefinitions.GMAIL_SEARCH,
+				(user, arguments) -> ToolResult.of(gmail.search(user,
 						GmailQuery.of((String) arguments.get("keywords"), (String) arguments.get("sender"),
 								Mailbox.of((String) arguments.get("mailbox")),
 								time(arguments, "from"), time(arguments, "to"),
 								Boolean.TRUE.equals(arguments.get("unread_only")), Instant.now()),
-						maxResults(arguments)),
-				ToolDefinitions.GMAIL_GET, (user, arguments) -> gmail.get(user, (String) arguments.get("message_id")),
+						maxResults(arguments))),
+				ToolDefinitions.GMAIL_GET,
+				(user, arguments) -> ToolResult.of(gmail.get(user, (String) arguments.get("message_id"))),
 				ToolDefinitions.CALENDAR_LIST,
-				(user, arguments) -> calendar.list(user,
+				(user, arguments) -> ToolResult.of(calendar.list(user,
 						CalendarRange.of(time(arguments, "from"), time(arguments, "to"), Instant.now()),
-						maxResults(arguments)));
+						maxResults(arguments))),
+				ToolDefinitions.GMAIL_SEND_REPLY,
+				(user, arguments) -> ToolResult.change(gmail.sendReply(user, (String) arguments.get("message_id"),
+						(String) arguments.get("thread_id"), (String) arguments.get("to"), (String) arguments.get("subject"),
+						(String) arguments.get("text"), UUID.fromString((String) arguments.get("approval_id")))),
+				ToolDefinitions.GMAIL_FIND_SENT,
+				(user, arguments) -> ToolResult.change(gmail.findSent(user,
+						UUID.fromString((String) arguments.get("approval_id")), time(arguments, "since")).orElse(null)));
 		var server = McpServer.sync(transport)
 			.serverInfo("claude-duet-lite", "1.0.0")
 			.capabilities(ServerCapabilities.builder().tools(false).build())
 			.validateToolInputs(false)
 			.immediateExecution(true);
 		for (Definition definition : definitions.all()) {
-			Reader reader = readers.get(definition.name());
-			server.toolCall(definition.tool(), (context, request) -> call(definition, request, reader).toMcp());
+			Runner runner = runners.get(definition.name());
+			server.toolCall(definition.tool(), (context, request) -> call(definition, request, runner).toMcp());
 		}
 		return server.build();
 	}
 
-	private static ToolResult call(Definition definition, CallToolRequest request, Reader reader) {
+	private static ToolResult call(Definition definition, CallToolRequest request, Runner runner) {
 		try {
 			Map<String, Object> arguments = (request.arguments() != null) ? request.arguments() : Map.of();
 			definition.check(arguments);
-			return ToolResult.of(reader.apply(user(definition, request), arguments));
+			return runner.apply(user(definition, request), arguments);
 		}
 		catch (ConnectorException ex) {
 			return ToolResult.failure(ex);

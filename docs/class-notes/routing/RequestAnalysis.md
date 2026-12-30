@@ -25,7 +25,7 @@
 | `presentState()` | Hỏi về hiện tại, nên phải đọc lại |
 | `sourceClear()` | Tin nhắn có cho biết tìm ở đâu không |
 | `named()` | Các mục đã biết mà tin nhắn nói tới |
-| `intent()` | Loại yêu cầu, ví dụ `DAILY_BRIEF`, `NOT_SUPPORTED`, `UNCLEAR` |
+| `intent()` | Loại yêu cầu, ví dụ `DAILY_BRIEF`, `EMAIL_REPLY`, `NEW_EMAIL`, `NOT_SUPPORTED`, `UNCLEAR` |
 | `subtasks()` | Các việc nhỏ; `independent` nghĩa là không cần kết quả của việc khác |
 | `recommendedPattern()` | Pattern model đề xuất, chỉ để ghi lại |
 | `confidence()` | Mức tự tin của model, 0 đến 1 |

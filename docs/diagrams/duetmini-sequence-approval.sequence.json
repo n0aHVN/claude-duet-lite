@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "A reply: card, approval, sent once",
+    "locale": "en",
+    "output": "duetmini-sequence-approval.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Chat page",
+      "sublabel": "Card with buttons"
+    },
+    {
+      "id": "reply",
+      "type": "backend",
+      "label": "ReplyWorkflow",
+      "sublabel": "Up to the card"
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model",
+      "sublabel": "OpenRouter"
+    },
+    {
+      "id": "send",
+      "type": "backend",
+      "label": "EmailSender",
+      "sublabel": "Sends once"
+    },
+    {
+      "id": "appr",
+      "type": "security",
+      "label": "ApprovalService",
+      "sublabel": "One decision"
+    },
+    {
+      "id": "tools",
+      "type": "security",
+      "label": "ToolExecutor",
+      "sublabel": "Checks each call"
+    },
+    {
+      "id": "gmail",
+      "type": "external",
+      "label": "Gmail",
+      "sublabel": "Through MCP"
+    }
+  ],
+  "segments": [
+    {
+      "from": 168,
+      "to": 400,
+      "label": "1. Write"
+    },
+    {
+      "from": 418,
+      "to": 650,
+      "label": "2. Approve"
+    },
+    {
+      "from": 668,
+      "to": 774,
+      "label": "3. Unclear"
+    }
+  ],
+  "messages": [
+    {
+      "id": "ask",
+      "from": "web",
+      "to": "reply",
+      "y": 198,
+      "label": "Reply to Alpha: I can join",
+      "variant": "emphasis"
+    },
+    {
+      "id": "read",
+      "from": "reply",
+      "to": "tools",
+      "y": 228,
+      "label": "Find and open the email"
+    },
+    {
+      "id": "mail",
+      "from": "tools",
+      "to": "reply",
+      "y": 258,
+      "label": "Email with its sender",
+      "variant": "return"
+    },
+    {
+      "id": "write",
+      "from": "reply",
+      "to": "model",
+      "y": 288,
+      "label": "Request and email text"
+    },
+    {
+      "id": "text",
+      "from": "model",
+      "to": "reply",
+      "y": 318,
+      "label": "Text only",
+      "variant": "return"
+    },
+    {
+      "id": "card",
+      "from": "reply",
+      "to": "appr",
+      "y": 348,
+      "label": "Save card, 15 minutes"
+    },
+    {
+      "id": "show",
+      "from": "appr",
+      "to": "web",
+      "y": 378,
+      "label": "Card, nothing sent",
+      "variant": "return"
+    },
+    {
+      "id": "ok",
+      "from": "web",
+      "to": "send",
+      "y": 448,
+      "label": "Approve and send, text",
+      "variant": "emphasis"
+    },
+    {
+      "id": "once",
+      "from": "send",
+      "to": "appr",
+      "y": 478,
+      "label": "Waiting to sending"
+    },
+    {
+      "id": "call",
+      "from": "send",
+      "to": "tools",
+      "y": 508,
+      "label": "Send approved content"
+    },
+    {
+      "id": "check",
+      "from": "tools",
+      "to": "appr",
+      "y": 538,
+      "label": "Same content, user, time?"
+    },
+    {
+      "id": "out",
+      "from": "tools",
+      "to": "gmail",
+      "y": 568,
+      "label": "Check sender, send",
+      "variant": "emphasis"
+    },
+    {
+      "id": "id",
+      "from": "gmail",
+      "to": "send",
+      "y": 598,
+      "label": "ID of the sent email",
+      "variant": "return"
+    },
+    {
+      "id": "done",
+      "from": "send",
+      "to": "web",
+      "y": 628,
+      "label": "Sent",
+      "variant": "return"
+    },
+    {
+      "id": "look",
+      "from": "send",
+      "to": "gmail",
+      "y": 698,
+      "label": "Look for our mark in Sent"
+    },
+    {
+      "id": "res",
+      "from": "gmail",
+      "to": "send",
+      "y": 728,
+      "label": "Found or not",
+      "variant": "return"
+    },
+    {
+      "id": "tell",
+      "from": "send",
+      "to": "web",
+      "y": 758,
+      "label": "Sent, or please check",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "reply",
+      "from": 198,
+      "to": 348
+    },
+    {
+      "participant": "send",
+      "from": 448,
+      "to": 758
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Who decides what",
+      "items": [
+        "The model writes only the text. Code takes the recipient from the opened email. The user approves the exact content; no model takes part after that."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "When something goes wrong",
+      "items": [
+        "A second click changes nothing. A denied, expired or replaced card cannot be sent. After an unclear answer the app looks in the Sent folder and never sends again."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Simplified",
+      "items": [
+        "RunService saves the card and ApprovalController receives the buttons. Gmail requests go through the MCP server. Traces are left out."
+      ]
+    }
+  ]
+}

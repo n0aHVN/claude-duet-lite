@@ -48,7 +48,7 @@
         160,
         80
       ],
-      "detail": "RunController, ConversationController, SourceController, ConnectionController.",
+      "detail": "RunController, ConversationController, ApprovalController, SourceController, ConnectionController.",
       "sources": [
         {
           "path": "backend/src/main/java/com/claudeduet/api/package-info.java"
@@ -108,14 +108,14 @@
       "id": "workflows",
       "type": "backend",
       "label": "workflows",
-      "sublabel": "Daily brief, 5 stages",
+      "sublabel": "Brief, reply",
       "row": 0,
       "col": 3,
       "size": [
         160,
         80
       ],
-      "detail": "BriefWorkflow, EmailRanker, BriefWriter.",
+      "detail": "BriefWorkflow, EmailRanker, BriefWriter. ReplyWorkflow and ReplyWriter write a reply, up to its card.",
       "sources": [
         {
           "path": "backend/src/main/java/com/claudeduet/workflows/package-info.java"
@@ -216,7 +216,7 @@
       "id": "connectors",
       "type": "backend",
       "label": "connectors",
-      "sublabel": "Reads Gmail, Calendar",
+      "sublabel": "Gmail, Calendar",
       "row": 1,
       "col": 5,
       "size": [
@@ -283,6 +283,19 @@
           "path": "backend/src/main/java/com/claudeduet/observability/package-info.java"
         }
       ]
+    },
+    {
+      "id": "approval",
+      "type": "security",
+      "label": "approval",
+      "sublabel": "Cards, sends once",
+      "row": 0,
+      "col": 1,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "ApprovalService keeps the cards and allows one decision. EmailSender sends through mcp. Fingerprint, Card."
     }
   ],
   "connections": [
@@ -369,6 +382,12 @@
       "from": "routing",
       "to": "review",
       "label": "Review"
+    },
+    {
+      "id": "c13",
+      "from": "conversation",
+      "to": "approval",
+      "label": "Cards"
     }
   ],
   "cards": [
@@ -385,7 +404,8 @@
       "items": [
         "Also used by several packages: persistence, llm and observability.",
         "Not drawn: common (clock, waiting times) and evaluation (measurements, not part of a request).",
-        "orchestrator runs two workers of package agent, which use mcp, llm and grounding like the agent loop does."
+        "orchestrator runs two workers of package agent, which use mcp, llm and grounding like the agent loop does.",
+        "approval: api calls it for the buttons, routing saves a card in it, and it sends through mcp."
       ]
     },
     {

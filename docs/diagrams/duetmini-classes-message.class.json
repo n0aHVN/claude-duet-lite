@@ -259,6 +259,20 @@
           "line": 20
         }
       ]
+    },
+    {
+      "id": "reply",
+      "label": "ReplyWorkflow",
+      "kind": "class",
+      "sublabel": "Writes a reply, up to its card",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "run, before, named, budget",
+          "returns": "Outcome",
+          "visibility": "public"
+        }
+      ]
     }
   ],
   "relationships": [
@@ -334,6 +348,13 @@
       "to": "review",
       "kind": "association",
       "label": "two parts"
+    },
+    {
+      "id": "run-reply",
+      "from": "run",
+      "to": "reply",
+      "kind": "association",
+      "label": "reply"
     }
   ],
   "cards": [

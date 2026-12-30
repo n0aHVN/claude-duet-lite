@@ -22,7 +22,7 @@
 | `connection()` | `GET /api/connection`: trạng thái, email, quyền, CSRF |
 | `signOut()` | `POST /api/session/sign-out`: hủy session, trả 204 |
 | `disconnect()` | `DELETE /api/connection`: ngắt Google, cho biết Google đã xác nhận chưa |
-| `access()` | Đổi một scope thành `GRANTED` hoặc `MISSING` |
+| `access()` | Đổi một scope (đọc Gmail, gửi email, đọc lịch) thành `GRANTED` hoặc `MISSING` |
 
 ### Example (Ví dụ)
 
