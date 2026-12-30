@@ -195,8 +195,9 @@ export async function resumeRun(runId: string): Promise<SendResult> {
 }
 
 /** Sends the email of a card with exactly this text. */
-export async function approveEmail(id: string, text: string): Promise<CardResult> {
-  return decide(`/api/approvals/${id}/approve`, JSON.stringify({ text }));
+/** {@code subject} is null for a reply, whose subject cannot be changed. */
+export async function approveEmail(id: string, text: string, subject: string | null): Promise<CardResult> {
+  return decide(`/api/approvals/${id}/approve`, JSON.stringify(subject === null ? { text } : { text, subject }));
 }
 
 export async function denyEmail(id: string): Promise<CardResult> {

@@ -19,7 +19,7 @@
 
 | Method | What it does |
 |---|---|
-| `mcpServer()` | Registers the five tools: three reads, one sending, one search for a sent email |
+| `mcpServer()` | Registers the six tools: three reads, two that send, one search for a sent email |
 | `mcpServlet()` | Makes the server answer at `/mcp` |
 | `call()` | Checks the arguments, runs the connector and builds the answer |
 
@@ -31,6 +31,7 @@ From a tool name to the code that reads:
 gmail_search_messages → gmail.search(user, GmailQuery.of(…), maxResults)
 gmail_get_message     → gmail.get(user, messageId)
 calendar_list_events  → calendar.list(user, CalendarRange.of(…), maxResults)
+gmail_send_new        → gmail.sendNew(user, …)
 ```
 
 The answer to a `tools/call` holds the result as text:

@@ -24,7 +24,7 @@
 | `complete()` | Hỏi `CircuitBreaker`, gọi một lần, rồi báo kết quả cho nó |
 | `send()` | Gọi `/chat/completions` một lần |
 | `longestAttempt()` | Timeout kết nối cộng timeout đọc |
-| `modelId()` | Routing, chọn Skill, tra cứu đơn giản và viết thư trả lời dùng model routing, email có thể dùng model riêng, còn lại dùng mặc định |
+| `modelId()` | Routing, chọn Skill, tra cứu đơn giản, viết thư trả lời và viết email mới dùng model routing, email có thể dùng model riêng, còn lại dùng mặc định |
 | `requireConfigured()` | Dừng sớm nếu thiếu API key hoặc model |
 | `read()` | Đọc câu trả lời; phát hiện bị cắt, bị từ chối, rỗng |
 | `failure()` | Đổi mã HTTP thành lý do lỗi |
@@ -50,7 +50,7 @@ Phần chính của request gửi tới `/chat/completions`:
 
 | Prompt | Model mặc định |
 |---|---|
-| `request_analysis`, `skill_selection`, `lookup_arguments`, `lookup_answer`, `review_scope` | `anthropic/claude-haiku-5.5`, qua `OPENROUTER_MODEL_ROUTING` |
+| `request_analysis`, `skill_selection`, `lookup_arguments`, `lookup_answer`, `review_scope`, `reply_writing`, `email_writing` | `anthropic/claude-haiku-5.5`, qua `OPENROUTER_MODEL_ROUTING` |
 | `agent_plan`, `agent_step`, `agent_summary`, `agent_answer`, `email_ranking`, `brief_writing`, `worker_step`, `worker_findings`, `review_pairs` | `upstage/solar-mini-4-5`, qua `OPENROUTER_MODEL_AGENT` |
 | `email_analysis` | model riêng nếu có đặt, không thì model mặc định |
 

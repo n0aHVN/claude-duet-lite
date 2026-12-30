@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Built up to CDL-55. New emails, calendar events, memory and the email watch are planned. Decisions: [adr/](adr/).
+Status: Built up to CDL-56. Calendar events, memory and the email watch are planned. Decisions: [adr/](adr/).
 
 ## Context
 ```mermaid
@@ -24,13 +24,13 @@ flowchart TD
   P --> S[Single agent]
   P --> M[Orchestrator + 2 workers]
   P --> X[Direct tool / clarify / deny]
-  W -->|reply written| H[Card: the user approves] --> D[Send the reply or create the calendar event]
+  W -->|email written| H[Card: the user approves] --> D[Send the reply or new email, or create the calendar event]
   D --> T
   W & S & M --> T[Tool executor and MCP]
   K & X & W & S & M --> V[Evidence validation and completion gate]
   V --> O[Result with citations]
 ```
-Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool, daily brief workflow, single agent, review by two workers and approved replies.
+Code receives every message and loads the conversation first; the model is one step that code calls ([ADR 0010](adr/0010-conversation-first.md)). Built today: conversation service, analyzer, policy engine, answer from the conversation, direct tool, daily brief workflow, single agent, review by two workers, approved replies and approved new emails.
 
 ## Diagrams
 Open the HTML files in a browser. In the module, class and sequence diagrams, a click on a box leads to its source code on GitHub.
@@ -49,6 +49,15 @@ Open the HTML files in a browser. In the module, class and sequence diagrams, a 
 
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
 Every model call also passes the off switch (CDL-35). Each finished step is saved in `run_step`. When the user continues an interrupted run, code executes it again from the top: saved model answers are used again, reads are repeated. The agent plans its reads first, and its history is shortened at 75% of its space (CDL-31).
+
+## New email to a typed address (CDL-56)
+```mermaid
+flowchart LR
+  U[Messages of the user] --> M[Model writes subject and text] --> A[Code selects the address that the user typed]
+  A -->|none or several| Q[Ask the user]
+  A -->|one| C[Approval card] -->|approve| K[Code checks the address again] --> S[Send once]
+```
+The model gets only messages that the user wrote: no email, event or answer of the app. So nothing from the mailbox can get into a new email.
 
 ## From email to calendar event (CDL-29)
 ```mermaid

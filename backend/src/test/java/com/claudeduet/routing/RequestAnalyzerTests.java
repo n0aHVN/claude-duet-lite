@@ -171,7 +171,7 @@ class RequestAnalyzerTests {
 
 	@Test
 	void theSchemaListsExactlyWhatIsRegistered() {
-		JsonNode fields = PromptTemplate.load("request-analysis", "v5").schema().path("properties");
+		JsonNode fields = PromptTemplate.load("request-analysis", "v6").schema().path("properties");
 		List<String> capabilities = Arrays.stream(Capability.values()).map(Capability::id).toList();
 		List<String> workflows = Stream
 			.concat(new WorkflowRegistry().all().stream().map(Workflow::name), Stream.of(RequestAnalysis.NONE))
@@ -267,7 +267,7 @@ class RequestAnalyzerTests {
 		List<String> examples = Pattern.compile("(?s)<output>\\s*(.*?)\\s*</output>").matcher(prompt()).results()
 			.map(match -> match.group(1)).toList();
 
-		assertThat(examples).hasSize(6);
+		assertThat(examples).hasSize(7);
 		assertThat(examples).allSatisfy(
 				example -> assertThat(analyzer.check(example, conversation(LastReply.ANSWER)).errors()).isEmpty());
 		assertThat(afterTheExamples()).contains("<request>\nWho sent it?\n</request>").doesNotContain("Trip to Hue");

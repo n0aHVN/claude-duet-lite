@@ -34,7 +34,7 @@ class McpProtocolTests extends IntegrationTest {
 
 	/** CDL-24, 29, 30 and 37 each add their tool here. */
 	private static final List<String> TOOLS = List.of("gmail_search_messages", "gmail_get_message",
-			"calendar_list_events", "gmail_send_reply", "gmail_find_sent");
+			"calendar_list_events", "gmail_send_reply", "gmail_send_new", "gmail_find_sent");
 
 	private static final HttpClient HTTP = HttpClient.newHttpClient();
 

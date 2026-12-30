@@ -163,18 +163,23 @@ class ToolExecutorTests extends IntegrationTest {
 		Map<String, Object> reply = Map.of("message_id", "a1", "thread_id", "t1", "to", "lan@example.com", "subject", "Re: x",
 				"text", "secretvalue", "approval_id", UUID.randomUUID().toString());
 
+		Map<String, Object> fresh = Map.of("to", "lan@example.com", "subject", "Alpha", "text", "secretvalue", "approval_id",
+				UUID.randomUUID().toString());
 		for (Caller caller : List.of(Caller.APP, Caller.EMAIL_WORKER, Caller.CALENDAR_WORKER)) {
 			assertThat(executor.call(run, caller, "gmail_send_reply", reply, 1).errorCode()).isEqualTo("PERMISSION_DENIED");
+			assertThat(executor.call(run, caller, "gmail_send_new", fresh, 1).errorCode()).isEqualTo("PERMISSION_DENIED");
 			assertThat(executor.call(run, caller, "gmail_find_sent", Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
 		}
 		assertThat(executor.call(run, Caller.APPROVAL, "gmail_send_reply", reply, 1).errorCode()).isEqualTo("APPROVAL_REQUIRED");
 		assertThat(executor.callApproved(run, "gmail_send_reply", reply).errorCode()).as("no such approval")
 			.isEqualTo("PERMISSION_DENIED");
+		assertThat(executor.call(run, Caller.APPROVAL, "gmail_send_new", fresh, 1).errorCode()).isEqualTo("APPROVAL_REQUIRED");
+		assertThat(executor.callApproved(run, "gmail_send_new", fresh).errorCode()).isEqualTo("PERMISSION_DENIED");
 		assertThat(executor.callApproved(run, SEARCH, Map.of()).errorCode()).isEqualTo("PERMISSION_DENIED");
 
 		assertThat(google.sendRequests.get()).isZero();
 		assertThat(google.reads).isEmpty();
-		assertThat(spans.findByRunIdOrderByCreatedAt(run)).hasSize(9)
+		assertThat(spans.findByRunIdOrderByCreatedAt(run)).hasSize(14)
 			.allSatisfy(span -> assertThat(span.getDecision()).isNotEqualTo(Decision.ALLOW));
 		assertThat(jdbc.queryForList("SELECT sanitized_args::text FROM span", String.class).toString())
 			.doesNotContain("secretvalue", "lan@");

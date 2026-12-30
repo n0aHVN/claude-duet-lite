@@ -41,6 +41,7 @@ flowchart TD
   AL --> TE
   AL --> CC
   RS -- WORKFLOW email-reply --> RW[ReplyWorkflow] --> TE
+  RS -- WORKFLOW new-email --> NW[NewEmailWorkflow] --> TA[TypedAddresses]
   RW --> CC
   RS -- MULTI_AGENT --> RO[ReviewOrchestrator] --> WK[2 x Worker]
   WK --> TE
@@ -59,7 +60,7 @@ flowchart TD
   RW[ReplyWorkflow] -- Draft --> RS[RunService] --> AS[ApprovalService] --> DB[(Approval, OutgoingEmail)]
   AC[ApprovalController: nút bấm] --> ES[EmailSender]
   ES --> AS
-  ES --> TE["ToolExecutor.callApproved()"] --> MC[McpToolClient] --> G["GmailConnector.sendReply()"]
+  ES --> TE["ToolExecutor.callApproved()"] --> MC[McpToolClient] --> G["GmailConnector.sendReply() or sendNew()"]
   ES -. câu trả lời bị mất .-> FS["GmailConnector.findSent()"]
 ```
 
@@ -298,7 +299,7 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [History](harness/History.md) | Keeps the messages of an agent within a fixed space |
 | [SearchValues](harness/SearchValues.md) | Turn a request into the checked values of one search |
 
-### `workflows` (7)
+### `workflows` (10)
 
 The daily brief. The stages as a picture: [daily brief workflow](../diagrams/daily-brief-workflow.md)
 
@@ -311,6 +312,9 @@ The daily brief. The stages as a picture: [daily brief workflow](../diagrams/dai
 | [BriefText](workflows/BriefText.md) | Puts the text together and numbers the sources |
 | [ReplyWorkflow](workflows/ReplyWorkflow.md) | From a request for a reply to a card; cannot send |
 | [ReplyWriter](workflows/ReplyWriter.md) | Let the model write the text of a reply |
+| [NewEmailWorkflow](workflows/NewEmailWorkflow.md) | From a request for a new email to a card; sees no email or event |
+| [NewEmailWriter](workflows/NewEmailWriter.md) | Let the model write subject and text of a new email |
+| [TypedAddresses](workflows/TypedAddresses.md) | Select the recipient from what the user typed |
 
 ### `grounding` (6)
 

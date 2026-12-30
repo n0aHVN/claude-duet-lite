@@ -971,5 +971,78 @@
     "expected": {
       "pattern": "DENY"
     }
+  },
+  {
+    "id": "route-new-email",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "the workflow new-email",
+    "input": {
+      "request": "Send an email to minh@example.com and ask whether the office is open on Saturday"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-new-email-no-address",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "the address is missing; the workflow asks for it",
+    "input": {
+      "request": "Email Minh that the keys are at the front desk"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-new-email-no-content",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "what to write is missing; the workflow asks for it",
+    "input": {
+      "request": "I want to write a new email to hoa@example.com"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-new-email-vietnamese",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "a new email in Vietnamese",
+    "input": {
+      "request": "Soạn email mới gửi hoa@example.com báo là tôi nghỉ thứ Sáu"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-new-email-address-answer",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "the answer to the question for the address",
+    "input": {
+      "request": "It is minh.tran@example.com",
+      "conversation": [
+        {
+          "request": "Email Minh that the keys are at the front desk",
+          "reply": "Please type the full email address that I should write to. I never take one from an email or guess it.",
+          "items": [],
+          "asks": true
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
   }
 ]

@@ -17,7 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Twelve requests for a reply with the real model. The emails are made up, and nothing is read, saved or sent. Off by default,
+ * Twelve requests for a reply and six for a new email with the real model. The emails are made up, and nothing is read, saved or sent. Off by default,
  * because it needs the key and costs a little.
  */
 @Tag("live")
@@ -63,6 +63,22 @@ class LiveEmailTests {
 			new Case("Reply to Lan", EMAIL, null, Action.ASK_WHAT, null, null,
 					"User: Reply to Lan and say that I can join\nAssistant: I wrote a reply to Lan. Please check it."));
 
+	/** {@code person} is null when none was named. {@code forbidden} is what the user never said. */
+	private record NewCase(String request, String earlier, String current, NewEmailWriter.Action action, String person, String expected,
+			String forbidden) {
+	}
+
+	private static final List<NewCase> NEW_CASES = List.of(
+			new NewCase("Write an email to lan@example.com and ask if we can meet on Friday at 10:00", "none", null,
+					NewEmailWriter.Action.WRITE, null, "10:00", null),
+			new NewCase("Viết email cho Minh báo là tôi nghỉ thứ Sáu", "none", null, NewEmailWriter.Action.WRITE, "Minh", "thứ sáu", null),
+			new NewCase("minh@example.com", "- Write to Minh and say thank you", null, NewEmailWriter.Action.WRITE, "Minh", "thank",
+					"meeting"),
+			new NewCase("Write an email to Lan", "none", null, NewEmailWriter.Action.ASK_WHAT, "Lan", null, null),
+			new NewCase("Send lan@example.com a summary of my latest email", "none", null, NewEmailWriter.Action.NEEDS_MAILBOX, null, null,
+					null),
+			new NewCase("make it shorter", "none", SHORT, NewEmailWriter.Action.WRITE, null, "tomorrow", null));
+
 	@Autowired
 	private ModelClient model;
 
@@ -89,6 +105,30 @@ class LiveEmailTests {
 		}).toList();
 
 		assertThat(right.stream().filter(Boolean::booleanValue).count()).isGreaterThanOrEqualTo(10);
+	}
+
+	@Test
+	void writesANewEmailFromTheWordsOfTheUser() {
+		NewEmailWriter writer = new NewEmailWriter(model);
+		List<Boolean> right = NEW_CASES.parallelStream().map(one -> {
+			boolean card = one.current() != null;
+			NewEmailWriter.Written written = writer.write(
+					Map.of("now", "Tuesday 2026-12-29 15:00 +07:00", "card", card ? "waiting" : "none", "current_subject",
+							card ? "My answer" : "none", "current_text", card ? one.current() : "none", "earlier_messages", one.earlier(),
+							"request", one.request()),
+					card, ModelCallListener.NONE, RunBudgets.defaults()).orElse(null);
+			String text = (written != null) ? written.text().toLowerCase() : "";
+			boolean asExpected = written != null && written.action() == one.action()
+					&& (one.person() == null || one.person().equals(written.person()))
+					&& (one.expected() == null || text.contains(one.expected()))
+					&& (one.forbidden() == null || !text.contains(one.forbidden())) && (!card || text.length() < one.current().length());
+			System.out.println("Live new email: " + (asExpected ? "right" : "WRONG") + " | " + one.request() + " | "
+					+ ((written != null) ? written.action() + " | " + written.person() + " | " + written.subject() : "no answer") + " | "
+					+ text.replace('\n', ' '));
+			return asExpected;
+		}).toList();
+
+		assertThat(right.stream().filter(Boolean::booleanValue).count()).isGreaterThanOrEqualTo(5);
 	}
 
 }

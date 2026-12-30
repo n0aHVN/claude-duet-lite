@@ -109,8 +109,7 @@ public class ReplyWorkflow {
 	 */
 	public Outcome run(Run run, ConversationContext before, List<KnownItem> named, RunBudget budget) {
 		if (connections.findUsable(run.getUserId(), GoogleConnectionService.GMAIL_SEND_SCOPE).isEmpty()) {
-			return new Outcome(Status.FAILED, Outcome.SENDING_NOT_ALLOWED, "I am not allowed to send email yet, so I wrote nothing."
-					+ " Open the start page, connect Google again and allow sending. Then ask me once more.");
+			return sendingNotAllowed();
 		}
 		Card card = approvals.waiting(run.getConversationId()).orElse(null);
 		Target target = target(run, before, named, card, budget);
@@ -233,6 +232,11 @@ public class ReplyWorkflow {
 				? new Outcome(Status.COMPLETED, Outcome.NOT_FOUND, "This email is no longer in Gmail, so I wrote no reply.")
 				: new Outcome(Status.FAILED, Outcome.RETRIEVAL_FAILED,
 						result.content().path("message").asString() + ". I wrote no reply.");
+	}
+
+	static Outcome sendingNotAllowed() {
+		return new Outcome(Status.FAILED, Outcome.SENDING_NOT_ALLOWED, "I am not allowed to send email yet, so I wrote nothing."
+				+ " Open the start page, connect Google again and allow sending. Then ask me once more.");
 	}
 
 	private static Outcome notPossible(String reason, List<Evidence> evidence) {

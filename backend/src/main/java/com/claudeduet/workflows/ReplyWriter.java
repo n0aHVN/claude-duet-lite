@@ -53,7 +53,7 @@ class ReplyWriter {
 		String text = written.text().strip();
 		boolean none = text.isEmpty() || text.equalsIgnoreCase(NONE);
 		if (written.action() == Action.WRITE) {
-			if (none || text.length() > ApprovalService.MAX_TEXT || text.indexOf('\0') >= 0) {
+			if (none || !ApprovalService.isText(text)) {
 				return List.of("text must hold the reply, with 1 to " + ApprovalService.MAX_TEXT + " characters");
 			}
 			return (current != null && text.equalsIgnoreCase(current.strip()))

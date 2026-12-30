@@ -37,6 +37,9 @@ public class ApprovalService {
 
 	public static final int MAX_TEXT = 2000;
 
+	/** For a new email. A reply keeps the subject of the answered one. */
+	public static final int MAX_SUBJECT = 200;
+
 	/** How a run ends with this state, and what the user reads. */
 	private record End(Status status, String stopReason, String reply) {
 	}
@@ -224,6 +227,17 @@ public class ApprovalService {
 		}
 	}
 
+	/** Whether this text can be sent. */
+	public static boolean isText(String text) {
+		return text != null && !text.isBlank() && text.length() <= MAX_TEXT && text.indexOf('\0') < 0;
+	}
+
+	/** Whether a new email can have this subject. */
+	public static boolean isSubject(String subject) {
+		return subject != null && !subject.isBlank() && subject.length() <= MAX_SUBJECT
+				&& subject.chars().noneMatch(sign -> Character.isISOControl(sign) || sign == '\u2028' || sign == '\u2029');
+	}
+
 	private static boolean isOver(Approval approval) {
 		return approval.getState() == State.WAITING && !approval.getExpiresAt().isAfter(Instant.now());
 	}
@@ -233,11 +247,10 @@ public class ApprovalService {
 				draft.text());
 	}
 
-	/** The new email gets its tool with CDL-56. */
 	static String tool(Action action) {
 		return switch (action) {
 			case SEND_REPLY -> ToolDefinitions.GMAIL_SEND_REPLY;
-			case SEND_NEW_EMAIL -> "gmail_send_new";
+			case SEND_NEW_EMAIL -> ToolDefinitions.GMAIL_SEND_NEW;
 		};
 	}
 

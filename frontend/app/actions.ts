@@ -13,7 +13,7 @@ import {
   signOut,
   startRun,
 } from "@/lib/api";
-import { type CardResult, isSendableText } from "@/lib/card";
+import { type CardResult, isSendableSubject, isSendableText } from "@/lib/card";
 import { isAllowed, type SavedConversation, type SendResult } from "@/lib/conversation";
 import type { SourceResult } from "@/lib/source";
 
@@ -62,10 +62,11 @@ export async function resumeAction(runId: unknown): Promise<SendResult> {
 }
 
 /** Can be called without the page, so it checks its input again. The backend checks that the card belongs to the user. */
-export async function approveEmailAction(id: unknown, text: unknown): Promise<CardResult> {
+export async function approveEmailAction(id: unknown, text: unknown, subject: unknown): Promise<CardResult> {
   if (typeof id !== "string" || !UUID.test(id)) return { problem: "NOT_FOUND" };
   if (typeof text !== "string" || !isSendableText(text)) return { problem: "INVALID_TEXT" };
-  return approveEmail(id, text);
+  if (subject !== null && (typeof subject !== "string" || !isSendableSubject(subject))) return { problem: "INVALID_SUBJECT" };
+  return approveEmail(id, text, subject);
 }
 
 export async function denyEmailAction(id: unknown): Promise<CardResult> {

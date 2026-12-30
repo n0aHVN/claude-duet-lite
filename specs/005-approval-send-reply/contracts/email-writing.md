@@ -1,6 +1,6 @@
 # Contract: Workflow `new-email` and Prompt `email-writing/v1`
 
-## Routing (`request-analysis/v5`)
+## Routing (`request-analysis/v6`)
 - New intent `NEW_EMAIL` and workflow `new-email`: write an email to somebody, or change such an email that waits on a card.
 - The prompt is told which card waits: `reply`, `new email` or `none`. So "make it shorter" and "yes, send it" reach the right workflow.
 - A new email needs no source, so the question "email or calendar?" is not asked.

@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action", "person", "subject", "text"],
+  "properties": {
+    "action": { "type": "string", "enum": ["WRITE", "ASK_WHAT", "USE_CARD", "NEEDS_MAILBOX", "NOT_POSSIBLE"] },
+    "person": { "type": "string", "description": "Name of the recipient as the user wrote it, or none. Never an address" },
+    "subject": { "type": "string", "description": "The subject for WRITE, otherwise none" },
+    "text": { "type": "string", "description": "The whole email for WRITE, otherwise none" }
+  }
+}

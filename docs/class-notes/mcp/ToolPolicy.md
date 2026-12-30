@@ -46,7 +46,7 @@ find(EMAIL_WORKER, "calendar_list_events") → empty: this tool belongs to the o
 
 ## 6. Important Notes
 
-- Business rules: a tool that is not on the list is forbidden. `gmail_send_reply` has `ASK` and belongs only to `APPROVAL`, so no model can call it.
+- Business rules: a tool that is not on the list is forbidden. `gmail_send_reply` and `gmail_send_new` have `ASK` and belong only to `APPROVAL`, so no model can call them.
 - Design patterns: allow list.
 - Things to be careful about: the list is code on purpose. Data that someone can change must not decide what is allowed.
 

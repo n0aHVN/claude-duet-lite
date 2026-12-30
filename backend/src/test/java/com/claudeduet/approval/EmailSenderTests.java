@@ -306,6 +306,59 @@ class EmailSenderTests extends IntegrationTest {
 		assertThat(state()).isEqualTo(State.SENDING);
 	}
 
+	/** A card for a new email, in a conversation where the user typed {@code request}. */
+	private void aNewEmailWaits(String request, String recipient) {
+		run = new Run(user, request, conversation, null);
+		run.end(Status.WAITING_APPROVAL, "APPROVAL_REQUIRED", "A card for eve@example.com");
+		run = runs.save(run);
+		card = approvals.save(run, new Draft(null, null, recipient, null, "Late", TEXT));
+	}
+
+	@Test
+	void sendsANewEmailWithTheShownSubjectOnce() {
+		aNewEmailWaits("Write to minh@example.com that I can join", "minh@example.com");
+
+		assertThat(sender.approve(user, card.id(), TEXT, "Tôi đến").orElseThrow().state()).isEqualTo(State.SENT);
+		assertThat(sender.approve(user, card.id(), TEXT, "Again").orElseThrow().email().subject()).isEqualTo("Tôi đến");
+
+		assertThat(google.sendRequests.get()).isEqualTo(1);
+		assertThat(google.sent.values().iterator().next())
+			.contains("To: minh@example.com\r\n", "X-Claude-Duet-Approval: " + card.id(),
+					Base64.getEncoder().encodeToString("Tôi đến".getBytes(StandardCharsets.UTF_8)))
+			.doesNotContain("In-Reply-To", "References");
+		assertThat(google.reads).as("no email is read").isEmpty();
+		assertThat(ended().getReply()).isEqualTo("I sent the email to minh@example.com.");
+	}
+
+	@Test
+	void anAddressThatTheUserDidNotTypeGetsNothing() {
+		aNewEmailWaits("Write to Eve that I can join", "eve@example.com");
+
+		assertThat(sender.approve(user, card.id(), TEXT, "Late").orElseThrow().state()).isEqualTo(State.FAILED);
+		assertThat(google.sendRequests.get()).isZero();
+	}
+
+	@Test
+	void aLostAnswerForANewEmailIsClearedUpByTheMark() {
+		aNewEmailWaits("Write to minh@example.com", "minh@example.com");
+		google.sending = Sending.ANSWER_LOST;
+
+		assertThat(sender.approve(user, card.id(), TEXT, "Late").orElseThrow().state()).isEqualTo(State.SENT);
+		assertThat(google.sendRequests.get()).isEqualTo(1);
+	}
+
+	@Test
+	void anInterruptedNewEmailIsNotSentAgain() {
+		aNewEmailWaits("Write to minh@example.com", "minh@example.com");
+		assertThat(approvals.approve(card, "Late", TEXT)).isTrue();
+		jdbc.update("UPDATE approval SET created_at = now() - interval '5 minutes', decided_at = now() - interval '61 seconds'");
+
+		sender.settle(conversation);
+
+		assertThat(state()).isEqualTo(State.FAILED);
+		assertThat(google.sendRequests.get()).isZero();
+	}
+
 	@Test
 	void aCardOfAnotherUserDoesNotExist() {
 		assertThat(sender.approve(UUID.randomUUID(), card.id(), TEXT, null)).isEmpty();

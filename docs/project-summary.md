@@ -11,7 +11,7 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 - **For:** one person who organizes their day through Gmail and Google Calendar.
 - **Main result:** a daily brief that ranks emails, shows meetings and conflicts, and cites a source for every claim.
 - **Main idea:** the model suggests, the backend decides. Model output never grants a permission or raises a limit.
-- **Never:** delete email, change or delete events, or invite people. Sending a reply (CDL-55), sending a new email to an address that the user typed (planned, CDL-56) and creating an event (planned, CDL-29) need the user's approval.
+- **Never:** delete email, change or delete events, or invite people. Sending a reply (CDL-55), sending a new email to an address that the user typed (CDL-56) and creating an event (planned, CDL-29) need the user's approval.
 - **Context:** a training project, run locally only. The demo is on 15/01/2027.
 
 ## What works today
@@ -31,13 +31,14 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Simple lookup: one question, one read of Gmail or Calendar, an answer with sources | Built |
 | Agent: a question that needs several reads, such as a search and then a whole email | Built |
 | Continue an interrupted question with the restart icon in the chat | Built |
-| Gmail connector: search and open emails, send an approved reply | Built. Lookups search, the agent also opens emails |
+| Gmail connector: search and open emails, send an approved reply or new email | Built. Lookups search, the agent also opens emails |
 | Calendar connector: list events, read-only | Built; one live read passed. Used by lookups |
 | MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups and the agent |
-| Workflows | Daily brief (CDL-16), urgent emails (CDL-19), reply to an email (CDL-55) |
+| Workflows | Daily brief (CDL-16), urgent emails (CDL-19), reply to an email (CDL-55), new email (CDL-56) |
 | Review: emails and calendar read separately by two workers, then compared | Built |
 | Reply to an email: a card with the text, sent once after approval | Built |
-| New emails, creating events, memory, run screens | Not built |
+| New email to an address that the user typed: same card, no mailbox content | Built |
+| Creating events, memory, run screens | Not built |
 | Questions about project documents (RAG) | Postponed, an idea in the [backlog](backlog.md#ideas) |
 
 Jira has the current status. This table can be out of date.

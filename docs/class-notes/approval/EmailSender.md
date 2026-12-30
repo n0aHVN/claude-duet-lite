@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Check the text that the user approved.
+1. Check the text that the user approved, and for a new email also the subject and that the user typed the address.
 2. Let `ApprovalService` take the approval, then send through `ToolExecutor`.
 3. After an unclear answer look for the mark of the email in the Sent folder.
 4. Clear up a sending that was interrupted by a restart.
@@ -30,19 +30,20 @@
 |---|---|---|
 | Accepted | not asked | `SENT` |
 | Refused, such as no permission | not asked | `FAILED` |
+| Not asked, because the user never typed this address | not asked | `FAILED` |
 | Lost | yes | `SENT` |
 | Lost | no, or Gmail does not answer | `UNKNOWN` |
 
 ## 4. Dependencies
 
-- Uses: `ApprovalService`, `ToolExecutor`.
+- Uses: `ApprovalService`, `ToolExecutor`, `TypedAddresses`.
 - Called by: `ApprovalController`, `ConversationService`.
 - Collaborates with: `GmailConnector`, which writes and finds the mark.
 
 ## 5. Position in Workflow
 
 - Called when: the user presses the button, or a chat is loaded.
-- Gets data from: the page: the text that was on the screen.
+- Gets data from: the page: the text that was on the screen, for a new email also the subject.
 - Gives data to: `ApprovalService`: the result.
 
 ## 6. Important Notes

@@ -41,6 +41,7 @@ import com.claudeduet.routing.PolicyEngine.Route;
 import com.claudeduet.routing.RequestAnalysis.Relation;
 import com.claudeduet.routing.WorkflowRegistry.Workflow;
 import com.claudeduet.workflows.BriefWorkflow;
+import com.claudeduet.workflows.NewEmailWorkflow;
 import com.claudeduet.workflows.ReplyWorkflow;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -85,6 +86,8 @@ public class RunService {
 
 	private final ReplyWorkflow reply;
 
+	private final NewEmailWorkflow newEmail;
+
 	private final ReviewOrchestrator review;
 
 	private final ApprovalService approvals;
@@ -112,7 +115,7 @@ public class RunService {
 	private final TransactionTemplate transaction;
 
 	public RunService(RequestAnalyzer analyzer, PolicyEngine policy, ContextAnswer contextAnswer, DirectLookup lookup,
-			AgentLoop agent, WorkflowRegistry workflows, BriefWorkflow brief, ReplyWorkflow reply,
+			AgentLoop agent, WorkflowRegistry workflows, BriefWorkflow brief, ReplyWorkflow reply, NewEmailWorkflow newEmail,
 			ReviewOrchestrator review, ApprovalService approvals, ModelCallRecorder recorder, RunBudgets budgets, RunRepository runs, RouteDecisionRepository routes,
 			EvidenceRepository evidence, EvidencePassageRepository passages, RunStepRepository steps,
 			ProgressFile progress, ActiveRuns active, AuditTrail audit, TransactionTemplate transaction) {
@@ -124,6 +127,7 @@ public class RunService {
 		this.workflows = workflows;
 		this.brief = brief;
 		this.reply = reply;
+		this.newEmail = newEmail;
 		this.review = review;
 		this.approvals = approvals;
 		this.recorder = recorder;
@@ -196,9 +200,13 @@ public class RunService {
 			}
 			else if (route.selected() == RoutePattern.WORKFLOW) {
 				Workflow workflow = workflows.find(route.workflow()).orElseThrow();
-				outcome = workflow.name().equals(WorkflowRegistry.EMAIL_REPLY) ? reply.run(run, before, named, budget)
-						: brief.run(run, new BriefWorkflow.Task(workflow.name(), workflow.skill(),
-								workflow.capabilities().contains(Capability.CALENDAR)), budget);
+				outcome = switch (workflow.name()) {
+					case WorkflowRegistry.EMAIL_REPLY -> reply.run(run, before, named, budget);
+					// It gets no part of the conversation, because that can hold words of emails
+					case WorkflowRegistry.NEW_EMAIL -> newEmail.run(run, before != ConversationContext.NEW, budget);
+					default -> brief.run(run, new BriefWorkflow.Task(workflow.name(), workflow.skill(),
+							workflow.capabilities().contains(Capability.CALENDAR)), budget);
+				};
 			}
 			else if (route.selected() == RoutePattern.MULTI_AGENT) {
 				outcome = review.run(run, earlier, budget);
@@ -225,8 +233,8 @@ public class RunService {
 		return end(run, route, switch (route.selected()) {
 			case ANSWER_FROM_CONTEXT, DIRECT_TOOL, SINGLE_AGENT, WORKFLOW, MULTI_AGENT -> outcome;
 			case CLARIFY -> new Outcome(Status.COMPLETED, CLARIFICATION_ASKED, route.question());
-			case DENY -> new Outcome(Status.COMPLETED, DECLINED, (route.question() != null) ? route.question()
-					: "I cannot do that. I never forward or delete emails, change or delete events, or invite people.");
+			case DENY -> new Outcome(Status.COMPLETED, DECLINED, 
+					"I cannot do that. I never forward or delete emails, change or delete events, or invite people.");
 		});
 	}
 

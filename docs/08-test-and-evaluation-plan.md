@@ -447,3 +447,17 @@ Two workers ran at the same time and never more. The interrupted review ended as
   you" with an open card was taken as agreement; "make it shorter" returned the same text. The prompt now covers these and "longer", and code sends an
   unchanged text back once. `LiveEmailTests` grew to 12 requests: 11 of 11 right in the last two runs; "longer" was added after them and tried
   by hand only.
+
+### CDL-56 New email to a typed address (2026-12-30)
+- **All tests**: 1,094 backend tests and 55 frontend tests, lint and type check passed.
+- **Automated tests**: every rule for the address, such as none, two, incomplete, by an earlier name and from a waiting card; an address that stands
+  only in an email or an answer of the app is never used; marked text in emails, events and answers never reaches the prompt; the address is checked
+  again before the sending; edited subject and text are what is sent; two clicks send once; the agent and the workers cannot reach the tool.
+- **Routing**, all 52 cases once with `upstage/solar-mini-4-5` and prompt v6: 51 right (98%), with all 5 new ones
+  ([report](../evaluation/baseline-new-emails/report.md)). The wrong one, `route-why-moved`, took one read instead of the agent.
+- **Writing**, six made-up requests with the real model, one run: 6 of 6 as expected (`LiveEmailTests`). In the same run 10 of 12 replies were right:
+  asked to put somebody in copy, the model wrote that wish into the text instead of refusing (nobody gets a copy, because code sets the only
+  recipient), and for "longer" it added "I will confirm whether I can join", which the user did not say.
+- **Hand test** (T036, 2026-12-30, passed): one real email to the user's own second address, sent once with the edited subject, 1 second after the
+  approval. Cards came after 3 to 4 seconds. An earlier typed address was found by the name, a changed card kept its address, a new conversation asked
+  for the address, and a summary of an email was refused. Of 4 cards, only the approved one was sent.

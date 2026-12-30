@@ -273,6 +273,20 @@
           "visibility": "public"
         }
       ]
+    },
+    {
+      "id": "newemail",
+      "label": "NewEmailWorkflow",
+      "kind": "class",
+      "sublabel": "Writes a new email, up to its card",
+      "methods": [
+        {
+          "name": "run",
+          "parameters": "run, continues, budget",
+          "returns": "Outcome",
+          "visibility": "public"
+        }
+      ]
     }
   ],
   "relationships": [
@@ -355,6 +369,13 @@
       "to": "reply",
       "kind": "association",
       "label": "reply"
+    },
+    {
+      "id": "run-newemail",
+      "from": "run",
+      "to": "newemail",
+      "kind": "association",
+      "label": "new email"
     }
   ],
   "cards": [

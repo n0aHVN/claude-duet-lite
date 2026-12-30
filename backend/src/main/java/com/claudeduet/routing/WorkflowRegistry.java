@@ -13,6 +13,9 @@ public class WorkflowRegistry {
 	/** Answers one email. Nothing is sent before the user approves the card. */
 	public static final String EMAIL_REPLY = "email-reply";
 
+	/** Writes to an address that the user typed. Nothing is sent before the user approves the card. */
+	public static final String NEW_EMAIL = "new-email";
+
 	/**
 	 * {@code skill} names the written procedure that the workflow follows, as far as its capabilities go. Null when its own
 	 * prompt says everything.
@@ -30,7 +33,10 @@ public class WorkflowRegistry {
 						"which recent emails are urgent, important or need the user, ranked with a reason; not for one certain email",
 						Set.of(Capability.GMAIL), "morning-brief"),
 				new Workflow(EMAIL_REPLY, "an answer to one email that the user received, shown on a card before it is sent",
-						Set.of(Capability.GMAIL), null)));
+						Set.of(Capability.GMAIL), null),
+				new Workflow(NEW_EMAIL,
+						"a new email to one person that answers no received email, shown on a card before it is sent; reads nothing",
+						Set.of(), null)));
 	}
 
 	WorkflowRegistry(List<Workflow> workflows) {

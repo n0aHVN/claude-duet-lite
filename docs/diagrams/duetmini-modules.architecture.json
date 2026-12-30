@@ -108,14 +108,14 @@
       "id": "workflows",
       "type": "backend",
       "label": "workflows",
-      "sublabel": "Brief, reply",
+      "sublabel": "Brief, emails",
       "row": 0,
       "col": 3,
       "size": [
         160,
         80
       ],
-      "detail": "BriefWorkflow, EmailRanker, BriefWriter. ReplyWorkflow and ReplyWriter write a reply, up to its card.",
+      "detail": "BriefWorkflow, EmailRanker, BriefWriter. ReplyWorkflow writes a reply and NewEmailWorkflow a new email, up to the card.",
       "sources": [
         {
           "path": "backend/src/main/java/com/claudeduet/workflows/package-info.java"

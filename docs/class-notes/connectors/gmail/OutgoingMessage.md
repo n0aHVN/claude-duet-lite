@@ -34,7 +34,7 @@ subject "Hi\r\nBcc: eve@example.com"  → INVALID_ARGUMENTS
 ## 4. Dependencies
 
 - Uses: `ConnectorException`.
-- Called by: `GmailConnector`, `ReplyWorkflow`, `ToolDefinitions`.
+- Called by: `GmailConnector`, `ReplyWorkflow`, `TypedAddresses`, `ToolDefinitions`.
 - Collaborates with: `EmailSender`, which looks for the mark later.
 
 ## 5. Position in Workflow

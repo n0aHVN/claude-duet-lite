@@ -30,7 +30,7 @@
 
 ## 4. Dependencies
 
-- Uses: `CheckedCall`, `OutputValidator`, `PromptTemplate`.
+- Uses: `CheckedCall`, `OutputValidator`, `PromptTemplate`, `ApprovalService.isText()`.
 - Called by: `ReplyWorkflow`.
 - Collaborates with: `OpenRouterClient`, which uses the routing model for it.
 

@@ -36,8 +36,10 @@ Status: Draft. Controls are planned unless marked as in place.
 - `/mcp` accepts only a random secret that is made at each start; a browser session does not open it.
 - `ToolPolicy` holds the list of actions in code: `ALLOW`, `ASK`, and everything else is forbidden. `ToolExecutor` asks it first,
   then checks arguments, run and Google access, and records every call, also refused ones (CDL-17, in place).
-- An `ASK` action does not run for a model. The only one is `gmail_send_reply` (CDL-55, in place): it runs through `ToolExecutor.callApproved`
-  after the user pressed the button, and no model sees it.
+- An `ASK` action does not run for a model. The only ones are `gmail_send_reply` and `gmail_send_new` (CDL-55 and CDL-56, in place): they run through `ToolExecutor.callApproved`
+  after the user pressed the button, and no model sees them.
+- The recipient of a new email is selected by code (`TypedAddresses`) from the messages of the user, and checked again before the sending. The
+  model that writes it gets no email, event or answer of the app; a test searches its prompt for marked mailbox text (CDL-56, in place).
 - `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
 - Each worker of a review has its own tools: the Email Worker the two of Gmail, the Calendar Worker the one of the calendar. A tool of the
@@ -47,7 +49,7 @@ Status: Draft. Controls are planned unless marked as in place.
 
 ## The lethal trifecta
 An agent becomes dangerous when it has three things at once: private data, untrusted content, and a way to send data out.
-Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut. CDL-55 (in place) and CDL-56 (planned) open it for two cases only: a reply to the sender, and a new email to an address that the user typed. The user approves each one.
+Then one email can make it leak the mailbox. This app has the first two by design, so the third one is cut. CDL-55 and CDL-56 (both in place) open it for two cases only: a reply to the sender, and a new email to an address that the user typed. The user approves each one.
 
 | Leg | In this app | Control |
 |---|---|---|

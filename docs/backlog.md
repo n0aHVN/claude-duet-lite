@@ -500,8 +500,8 @@ Depends on: CDL-17, CDL-31, CDL-53. The app writes a reply to an email that the 
 
 ### CDL-56 US-20 Send a new email after approval
 Depends on: CDL-55. The app writes a new email to one address that the user typed in the chat, shows it on the same card and sends it once after approval. Left out: finding the address of a name, content from emails or the calendar, CC, BCC, attachments and sending at a set time. See [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md).
-- [ ] The recipient is one address that stands in a chat message of the user; an address from a model, an email, an event or an answer of the app is refused
-- [ ] A name without an address leads to a question, and nothing is written until the user answers
-- [ ] The model that writes a new email gets no email, event or answer of the app; a test proves it
-- [ ] The card says that this is a new email and shows the address, subject and text; approval, expiry and one sending work as in CDL-55
-- [ ] An instruction in an email cannot start a new email, and the agent and the workers cannot reach the tool
+- [x] The recipient is one address that stands in a chat message of the user; an address from a model, an email, an event or an answer of the app is refused
+- [x] A name without an address leads to a question, and nothing is written until the user answers
+- [x] The model that writes a new email gets no email, event or answer of the app; a test proves it
+- [x] The card says that this is a new email and shows the address, subject and text; approval, expiry and one sending work as in CDL-55
+- [x] An instruction in an email cannot start a new email, and the agent and the workers cannot reach the tool

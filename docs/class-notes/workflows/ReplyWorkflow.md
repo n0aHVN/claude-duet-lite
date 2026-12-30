@@ -24,6 +24,7 @@
 | `target()` | Which email is meant, or how the run ends without one |
 | `whichOne()` | Asks with at most five emails |
 | `subject()` | `Re: …`, without line breaks |
+| `sendingNotAllowed()` | How a run ends without the permission; `NewEmailWorkflow` uses it too |
 
 ### Example
 

@@ -73,10 +73,12 @@
 
 ## R12. Who selects the address
 - **Decision**: code, never the model. It reads the full addresses in the messages that the user typed in this conversation (at most the 50 newest):
-  1. The messages for this email (the newest one and those that it answers) hold exactly one address: use it. Two or more: ask which one.
+  1. The newest message for this email that holds an address decides (this message, then those that it answers): one address, use it; two or more, ask
+     which one; an incomplete one, ask for the full address.
   2. None, and the user changes a waiting card of a new email: keep its address.
   3. None, but a person is named: use an earlier typed address when exactly one fits. It fits when its part before the `@` contains the name, or when the
-     message that holds it names the person; upper case and accents do not count.
+     message that holds it names the person; upper case and accents do not count. A name with one or two letters must be a
+     whole part of the address. An address that answers a question belongs to the message before that question.
   4. Otherwise ask for the address.
 - **The model gives only the name**, and code accepts it only when the user wrote it. So neither a model nor an email can bring in an address.
 - **Checked again** when Approve is pressed: the address must still stand in a message of the user in this conversation.

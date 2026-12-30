@@ -25,6 +25,7 @@
 | `approve()` | True only for the first decision in time; sets the state to `SENDING` |
 | `deny(), expire()` | End a card without sending |
 | `sent(), failed(), unknown()` | The result of a sending |
+| `isText(), isSubject()` | The limits: text 1 to 2,000 characters, subject 1 to 200 in one line |
 | `forget()` | When Google is disconnected: waiting cards are cancelled and all content is deleted |
 
 ### Example
@@ -39,13 +40,13 @@ Two clicks at the same time: both call `approve()`, the database changes the row
 ## 4. Dependencies
 
 - Uses: `ApprovalRepository`, `OutgoingEmailRepository`, `RunRepository`, `TokenCipher`, `Fingerprint`, `AuditTrail`, setting `app.approval.valid-for`.
-- Called by: `RunService`, `EmailSender`, `ReplyWorkflow`, `RunController`, `ConversationController`, `ApprovalController`, `GoogleConnectionService`.
+- Called by: `RunService`, `EmailSender`, `ReplyWorkflow`, `NewEmailWorkflow`, `RunController`, `ConversationController`, `ApprovalController`, `GoogleConnectionService`.
 - Collaborates with: `ToolExecutor`, which checks the same approval again before it sends.
 
 ## 5. Position in Workflow
 
 - Called when: a run ends with an email, a chat is loaded, or the user presses a button.
-- Gets data from: `ReplyWorkflow` (the draft) and the user (the decision).
+- Gets data from: `ReplyWorkflow` or `NewEmailWorkflow` (the draft) and the user (the decision).
 - Gives data to: the chat page as `Card`, and `EmailSender`.
 
 ## 6. Important Notes

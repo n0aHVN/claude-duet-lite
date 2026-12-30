@@ -36,9 +36,7 @@ public class PolicyEngine {
 	public record Resources(Set<Capability> workers, boolean budgetForWorkers) {
 	}
 
-	private static final String NO_NEW_EMAIL = "I cannot write to a new address yet. I can answer an email that you received.";
-
-	/** {@code workflow} is set only for WORKFLOW. {@code question} is what CLARIFY asks, or what DENY says instead of its usual text. */
+	/** {@code workflow} is set only for WORKFLOW, {@code question} only for CLARIFY. */
 	public record Route(RoutePattern recommended, RoutePattern selected, String workflow, Double confidence,
 			String reason, String question) {
 	}
@@ -67,8 +65,7 @@ public class PolicyEngine {
 					doubt.get(), question(analysis));
 		}
 		if (analysis.intent() == Intent.NEW_EMAIL) {
-			return new Route(analysis.recommendedPattern(), RoutePattern.DENY, null, analysis.confidence(),
-					"A new email is not available yet", NO_NEW_EMAIL);
+			return workflow(analysis, WorkflowRegistry.NEW_EMAIL);
 		}
 		// It finds its email itself, also when the conversation names several.
 		if (analysis.intent() == Intent.EMAIL_REPLY) {

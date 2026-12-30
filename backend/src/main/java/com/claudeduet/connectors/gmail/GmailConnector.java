@@ -169,12 +169,33 @@ public class GmailConnector {
 						Message reply = new Message().setThreadId(threadId)
 							.setRaw(OutgoingMessage.raw(to, subject, text, approvalId, header(answered.getPayload(), "Message-ID"),
 									header(answered.getPayload(), "References")));
-						return id(session.sendOnce(gmail.users().messages().send(ME, reply).setFields("id")));
+						return send(session, reply);
 					}
 					catch (IOException ex) {
 						throw new UncheckedIOException(ex);
 					}
 				});
+	}
+
+	/**
+	 * Sends a new email, once. The caller has checked that the user typed this address and approved the content.
+	 * @return the Gmail ID of the sent email
+	 */
+	public String sendNew(UUID userId, String to, String subject, String text, UUID approvalId) {
+		return calls.change(userId, SourceType.GMAIL,
+				Set.of(GoogleConnectionService.GMAIL_SEND_SCOPE, GoogleConnectionService.GMAIL_SCOPE), session -> {
+					try {
+						return send(session, new Message().setRaw(OutgoingMessage.raw(to, subject, text, approvalId, "", "")));
+					}
+					catch (IOException ex) {
+						throw new UncheckedIOException(ex);
+					}
+				});
+	}
+
+	/** The only place that sends. */
+	private String send(Session session, Message message) throws IOException {
+		return id(session.sendOnce(gmail.users().messages().send(ME, message).setFields("id")));
 	}
 
 	/** Gmail always names what it sent. Without a name the email has to be looked for. */

@@ -70,6 +70,8 @@ Từ `v3`, prompt có thêm 5 ví dụ mẫu, để câu trống nghĩa tự n�
 | Một email | "Do I have a meeting with Nam on Friday?" | `NEW`, không dính email trước |
 | Một email | "What is my booking code for the hotel?" | `NEW`, `source_clear: false`, hỏi tìm ở đâu |
 
+Từ `v6`, prompt biết workflow `new-email` và có thêm ví dụ: người dùng chỉ gõ một địa chỉ để trả lời câu hỏi của app.
+
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: `ModelClient`, `CheckedCall`, `OutputValidator`, `PromptTemplate`, `WorkflowRegistry`, `Capability`, `ConversationContext`.

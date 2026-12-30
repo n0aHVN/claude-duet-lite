@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Stories 1 to 4 (CDL-55) done on 2026-12-30; story 5 (CDL-56) clarified on 2026-12-29, not built yet
+**Status**: Stories 1 to 4 (CDL-55) done on 2026-12-30; story 5 (CDL-56) done on 2026-12-30
 
 **Tickets** (`docs/backlog.md`): CDL-55 (stories 1 to 4), CDL-56 (story 5). CDL-29 (calendar event from an email) joins later and uses the same approval.
 

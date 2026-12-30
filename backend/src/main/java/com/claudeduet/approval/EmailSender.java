@@ -14,6 +14,7 @@ import com.claudeduet.mcp.ToolExecutor;
 import com.claudeduet.mcp.ToolResult;
 import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.persistence.Approval.State;
+import com.claudeduet.workflows.TypedAddresses;
 import org.springframework.stereotype.Service;
 
 /**
@@ -34,12 +35,15 @@ public class EmailSender {
 
 	private final ToolExecutor tools;
 
+	private final TypedAddresses addresses;
+
 	/** What this process is sending right now. */
 	private final Set<UUID> running = ConcurrentHashMap.newKeySet();
 
-	EmailSender(ApprovalService approvals, ToolExecutor tools) {
+	EmailSender(ApprovalService approvals, ToolExecutor tools, TypedAddresses addresses) {
 		this.approvals = approvals;
 		this.tools = tools;
+		this.addresses = addresses;
 	}
 
 	/**
@@ -68,10 +72,10 @@ public class EmailSender {
 	}
 
 	private static void check(Card card, String text, String subject) {
-		if (text == null || text.isBlank() || text.length() > ApprovalService.MAX_TEXT || text.indexOf('\0') >= 0) {
+		if (!ApprovalService.isText(text)) {
 			throw new InvalidContentException("INVALID_TEXT");
 		}
-		if (card.action() == Action.SEND_REPLY && subject != null) {
+		if ((card.action() == Action.SEND_REPLY) ? subject != null : !ApprovalService.isSubject(subject)) {
 			throw new InvalidContentException("INVALID_SUBJECT");
 		}
 	}
@@ -80,6 +84,11 @@ public class EmailSender {
 		Draft email = card.email();
 		if (email == null) {
 			// Google was disconnected a moment ago
+			approvals.failed(card.id());
+			return;
+		}
+		// Checked again, so that a mistake in an earlier step cannot bring in an address
+		if (card.action() == Action.SEND_NEW_EMAIL && !addresses.isTyped(card.runId(), email.recipient())) {
 			approvals.failed(card.id());
 			return;
 		}

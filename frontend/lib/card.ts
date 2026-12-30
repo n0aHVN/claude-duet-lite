@@ -3,6 +3,9 @@
 /** Same limit as the backend, which also counts UTF-16 units. */
 export const MAX_EMAIL_LENGTH = 2000;
 
+/** For a new email. A reply keeps the subject of the answered one. */
+export const MAX_SUBJECT_LENGTH = 200;
+
 export type CardState =
   | "WAITING"
   | "SENDING"
@@ -33,6 +36,7 @@ export type Card = {
 /** Why nothing was decided. */
 export const CARD_PROBLEMS = {
   INVALID_TEXT: "This text cannot be sent. Change it, then try again.",
+  INVALID_SUBJECT: `This subject cannot be sent. Write 1 to ${MAX_SUBJECT_LENGTH} characters in one line, then try again.`,
   NOT_FOUND: "This email is no longer there. Load the page again.",
   SIGNED_OUT: "You are signed out, so nothing was sent. Sign in in a new tab, then come back and try again.",
   UNREACHABLE: "The backend does not answer, so nothing was sent. Check that it is running, then try again.",
@@ -50,6 +54,11 @@ export function emailCharactersOver(text: string): number {
 
 export function isSendableText(text: string): boolean {
   return text.trim() !== "" && emailCharactersOver(text) === 0;
+}
+
+/** The backend refuses line breaks and other control characters too. */
+export function isSendableSubject(subject: string): boolean {
+  return subject.trim() !== "" && subject.length <= MAX_SUBJECT_LENGTH && !/[\p{Cc}\u2028\u2029]/u.test(subject);
 }
 
 /** How long the card can still be approved. The backend checks the time again. */
@@ -88,6 +97,6 @@ export function cardEnd({ state, recipient }: Card): { stopReason: string; text:
 export function cardProblemFrom(status: number, code: string | undefined): CardProblem {
   if (status === 401) return "SIGNED_OUT";
   if (status === 404) return "NOT_FOUND";
-  if (status === 400 && (code === "INVALID_TEXT" || code === "INVALID_SUBJECT")) return "INVALID_TEXT";
+  if (status === 400 && (code === "INVALID_TEXT" || code === "INVALID_SUBJECT")) return code;
   return "FAILED";
 }

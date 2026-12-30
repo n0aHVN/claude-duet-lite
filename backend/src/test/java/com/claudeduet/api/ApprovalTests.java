@@ -101,6 +101,26 @@ class ApprovalTests extends IntegrationTest {
 	}
 
 	@Test
+	void sendsANewEmailWithTheSubjectOnTheScreen() {
+		model.answer(REPLY.replace("EMAIL_REPLY", "NEW_EMAIL").replace("email-reply", "new-email"),
+				"{\"action\":\"WRITE\",\"person\":\"none\",\"subject\":\"Late\",\"text\":\"I am late.\"}");
+		id = json(browser.postJson("/api/runs", "{\"request\":\"Write to minh@example.com that I am late\"}").body()).at("/card/id")
+			.asString();
+
+		for (String subject : List.of("", " ", "x".repeat(201), "a\r\nBcc: eve@example.com")) {
+			assertThat(approve(Map.of("text", "I am late.", "subject", subject)).body()).isEqualTo("{\"code\":\"INVALID_SUBJECT\"}");
+		}
+		assertThat(approve(Map.of("text", "I am late.")).body()).isEqualTo("{\"code\":\"INVALID_SUBJECT\"}");
+		assertThat(google.sendRequests).hasValue(0);
+
+		JsonNode card = json(approve(Map.of("text", "I am late.", "subject", "Very late")).body());
+		assertThat(card.path("state").asString()).isEqualTo("SENT");
+		assertThat(card.path("kind").asString()).isEqualTo("NEW_EMAIL");
+		assertThat(card.path("subject").asString()).isEqualTo("Very late");
+		assertThat(google.sent.values().iterator().next()).contains("To: minh@example.com\r\n", "Subject: Very late\r\n");
+	}
+
+	@Test
 	void denyingSendsNothing() {
 		JsonNode card = json(browser.postJson("/api/approvals/" + id + "/deny", "").body());
 		assertThat(card.path("state").asString()).isEqualTo("DENIED");

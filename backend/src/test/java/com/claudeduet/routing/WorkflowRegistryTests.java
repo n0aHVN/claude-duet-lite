@@ -5,6 +5,8 @@ import com.claudeduet.skills.Skill;
 import com.claudeduet.skills.SkillLibrary;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class WorkflowRegistryTests {
@@ -14,7 +16,7 @@ class WorkflowRegistryTests {
 		SkillLibrary library = new SkillLibrary();
 
 		for (Workflow workflow : new WorkflowRegistry().all()) {
-			if (workflow.name().equals(WorkflowRegistry.EMAIL_REPLY)) {
+			if (Set.of(WorkflowRegistry.EMAIL_REPLY, WorkflowRegistry.NEW_EMAIL).contains(workflow.name())) {
 				assertThat(workflow.skill()).isNull();
 				continue;
 			}
@@ -22,6 +24,11 @@ class WorkflowRegistryTests {
 			assertThat(workflow.capabilities())
 				.allSatisfy(able -> assertThat(skill.requiredTools()).anyMatch(tool -> tool.startsWith(able.id())));
 		}
+	}
+
+	@Test
+	void aNewEmailReadsNothing() {
+		assertThat(new WorkflowRegistry().find(WorkflowRegistry.NEW_EMAIL).orElseThrow().capabilities()).isEmpty();
 	}
 
 	@Test

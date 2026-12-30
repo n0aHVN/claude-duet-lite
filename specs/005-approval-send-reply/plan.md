@@ -56,12 +56,12 @@ backend/src/main/java/com/claudeduet/
 ├── harness/            new: SearchValues (taken out of DirectLookup, which uses it too); changed: Outcome
 ├── mcp/                changed: ToolPolicy (caller APPROVAL), ToolDefinitions (three tools), ToolExecutor (approved call), McpServerConfig
 ├── connectors/         changed: GoogleCalls (send once), gmail/GmailConnector; new: gmail/OutgoingMessage
-├── routing/            changed: RequestAnalysis (intent), RequestAnalyzer (prompt v5), WorkflowRegistry, PolicyEngine, RunService
+├── routing/            changed: RequestAnalysis (intent), RequestAnalyzer (prompt v5, for CDL-56 v6), WorkflowRegistry, PolicyEngine, RunService
 ├── persistence/        new: Approval, OutgoingEmail and their repositories; changed: Run (decision after its end)
 ├── security/           changed: GoogleConnectionService (permission to send, deletion on disconnect)
 ├── llm/                changed: OpenRouterClient (model of the new prompt)
 └── api/                new: ApprovalController, CardResponse; changed: RunController, ConversationController, ConnectionController
-backend/src/main/resources/  new: db/migration/V9__approval.sql, prompts/request-analysis/v5, prompts/reply-writing/v1, prompts/email-writing/v1
+backend/src/main/resources/  new: db/migration/V9__approval.sql, prompts/request-analysis/v5 and v6 (v6 knows `new-email`), prompts/reply-writing/v1, prompts/email-writing/v1
 frontend/               new: components/EmailCard.tsx, lib/card.ts; changed: Chat.tsx, ConnectionCard.tsx, lib/conversation.ts, lib/api.ts, app/actions.ts
 evaluation/             cases/route.json: requests for a reply and a new email
 docs/                   architecture, data model, API, security, UI, runbook, test plan, class notes, diagrams, code map in CLAUDE.md

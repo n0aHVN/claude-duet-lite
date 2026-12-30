@@ -35,7 +35,7 @@ public class ToolPolicy {
 		EMAIL_WORKER("email", Set.of(ToolDefinitions.GMAIL_SEARCH, ToolDefinitions.GMAIL_GET)),
 		CALENDAR_WORKER("calendar", Set.of(ToolDefinitions.CALENDAR_LIST)),
 		/** The approval step, after the user has pressed a button. No model speaks for it or sees its tools. */
-		APPROVAL("approval", Set.of(ToolDefinitions.GMAIL_SEND_REPLY, ToolDefinitions.GMAIL_FIND_SENT));
+		APPROVAL("approval", Set.of(ToolDefinitions.GMAIL_SEND_REPLY, ToolDefinitions.GMAIL_SEND_NEW, ToolDefinitions.GMAIL_FIND_SENT));
 
 		private final String scope;
 
@@ -69,6 +69,8 @@ public class ToolPolicy {
 					"find a meeting and its times; shows private details with text of strangers", Risk.MEDIUM),
 			new Rule(ToolDefinitions.GMAIL_SEND_REPLY, Permission.ASK,
 					"answer the sender of one email with the text that the user approved; cannot be taken back", Risk.HIGH),
+			new Rule(ToolDefinitions.GMAIL_SEND_NEW, Permission.ASK,
+					"write to one address that the user typed, with the text that the user approved; cannot be taken back", Risk.HIGH),
 			new Rule(ToolDefinitions.GMAIL_FIND_SENT, Permission.ALLOW,
 					"find out after an unclear answer whether an approved email was sent; reads only our own mark", Risk.LOW));
 

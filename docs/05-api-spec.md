@@ -16,7 +16,7 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `GET /api/runs` | Run history | Planned (CDL-26) |
 | `GET /api/runs/{id}` | Result, route, trace | Planned (CDL-16) |
 | `GET /api/runs/{id}/evidence/{position}` | One source of an answer with exactly the passages that support it ([contract](../specs/004-daily-brief-skills/contracts/open-source.md)) | Built |
-| `POST /api/approvals/{id}/approve` or `/deny` | Decide about a card; `approve` takes the text on the screen, sends once and answers with the result ([contract](../specs/005-approval-send-reply/contracts/rest-api.md)) | Built for replies (CDL-55); planned for new emails and events (CDL-56, CDL-29) |
+| `POST /api/approvals/{id}/approve` or `/deny` | Decide about a card; `approve` takes the text on the screen, for a new email also the subject, sends once and answers with the result ([contract](../specs/005-approval-send-reply/contracts/rest-api.md)) | Built for replies and new emails (CDL-55, CDL-56); planned for events (CDL-29) |
 | `POST /api/runs/{id}/resume` | Continue an interrupted run ([contract](../specs/003-harness-agent/contracts/rest-api.md)); 404 `RUN_NOT_FOUND`, 409 `RUN_ACTIVE` | Built |
 | `POST /api/runs/{id}/feedback` | Rate a result | Planned (CDL-35) |
 | `GET /api/costs` | Cost per run and per day | Planned (CDL-35) |
@@ -33,13 +33,13 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `calendar_list_events` | from, to, max_results | ALLOW |
 | `gmail_send_reply` | email to answer, thread, recipient, subject, text, approval; all filled in by code from the approved card | ASK, only for the approval step |
 | `gmail_find_sent` | approval, since | ALLOW, only for the approval step |
-| `gmail_send_new` (CDL-56) | subject, text; code adds the address that the user typed | ASK |
+| `gmail_send_new` | recipient, subject, text, approval; all filled in by code from the approved card, the recipient is an address that the user typed | ASK, only for the approval step |
 | `calendar_create_event` (CDL-29) | title, start, end, time zone, location, description | ASK |
 | `docs_search` (idea, CDL-30) | query, max_results | ALLOW |
 | `memory_save_sender` (CDL-37) | sender, note | ASK |
 | `day_review_list` (idea, CDL-48) | from, to | ALLOW |
 
-The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply` and `gmail_find_sent` are built (CDL-55, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email, or changes or deletes events. The only calendar write is creating an approved event.
+The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply`, `gmail_send_new` and `gmail_find_sent` are built (CDL-55 and CDL-56, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email, or changes or deletes events. The only calendar write is creating an approved event.
 Writes carry an idempotency key of run and step.
 
 ## Run statuses

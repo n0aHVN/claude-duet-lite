@@ -86,6 +86,10 @@ public class McpServerConfig {
 				(user, arguments) -> ToolResult.change(gmail.sendReply(user, (String) arguments.get("message_id"),
 						(String) arguments.get("thread_id"), (String) arguments.get("to"), (String) arguments.get("subject"),
 						(String) arguments.get("text"), UUID.fromString((String) arguments.get("approval_id")))),
+				ToolDefinitions.GMAIL_SEND_NEW,
+				(user, arguments) -> ToolResult.change(gmail.sendNew(user, (String) arguments.get("to"),
+						(String) arguments.get("subject"), (String) arguments.get("text"),
+						UUID.fromString((String) arguments.get("approval_id")))),
 				ToolDefinitions.GMAIL_FIND_SENT,
 				(user, arguments) -> ToolResult.change(gmail.findSent(user,
 						UUID.fromString((String) arguments.get("approval_id")), time(arguments, "since")).orElse(null)));

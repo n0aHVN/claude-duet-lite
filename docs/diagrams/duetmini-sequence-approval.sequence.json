@@ -231,7 +231,7 @@
       "dot": "rose",
       "title": "Simplified",
       "items": [
-        "RunService saves the card and ApprovalController receives the buttons. Gmail requests go through the MCP server. Traces are left out."
+        "A new email takes the same way, but reads no email: code takes its address from the user's messages. RunService saves the card and ApprovalController receives the buttons. Gmail requests go through the MCP server. Traces are left out."
       ]
     }
   ]
