@@ -54,6 +54,8 @@ public class ToolExecutor {
 	/** The same for each event, followed by its position on the card. */
 	static final String CREATE_EVENT = "create-event-";
 
+	static final String MOVE_EVENT = "move-event-";
+
 	/** Between the press of the button and the sending. */
 	private static final Duration APPROVAL_LASTS = Duration.ofSeconds(60);
 
@@ -121,10 +123,15 @@ public class ToolExecutor {
 				Map.of("approval_id", approvalId.toString(), "since", since.truncatedTo(ChronoUnit.SECONDS).toString()), null, true);
 	}
 
-	/** Looks whether an approved event was created, after its run has ended. */
-	public ToolResult findEvent(UUID runId, UUID approvalId, int position) {
-		return call(runId, Caller.APPROVAL, ToolDefinitions.CALENDAR_FIND,
-				Map.of("approval_id", approvalId.toString(), "position", position), null, true);
+	/** Reads one event as it is now. The run may have ended. */
+	public ToolResult findEvent(UUID runId, String eventId) {
+		return call(runId, Caller.APPROVAL, ToolDefinitions.CALENDAR_FIND, Map.of("event_id", eventId), null, true);
+	}
+
+	/** Looks for events with these words, for the event that an email moves. */
+	public ToolResult searchEvents(UUID runId, String keywords, OffsetDateTime from, OffsetDateTime to) {
+		return call(runId, Caller.APPROVAL, ToolDefinitions.CALENDAR_SEARCH, Map.of("keywords", keywords, "from",
+				from.toString(), "to", to.toString(), "max_results", CalendarConnector.MAX_RESULTS), null, true);
 	}
 
 	/** Reads the calendar for the checks of a card. The run may have ended, and nothing is saved for a continued run. */
@@ -135,8 +142,8 @@ public class ToolExecutor {
 
 	/**
 	 * The only way to run a tool that needs approval, and only one time for each email or event. The arguments must be exactly what the
-	 * user approved a moment ago. Nothing was sent or created when the error is {@code PERMISSION_DENIED}, {@code INVALID_ARGUMENTS}
-	 * or {@code NOT_FOUND}.
+	 * user approved a moment ago. Nothing was sent or changed when the error is {@code PERMISSION_DENIED}, {@code INVALID_ARGUMENTS},
+	 * {@code NOT_FOUND} or {@code CHANGED_MEANWHILE}.
 	 */
 	public ToolResult callApproved(UUID runId, String tool, Map<String, Object> arguments) {
 		long start = System.nanoTime();
@@ -182,7 +189,7 @@ public class ToolExecutor {
 			.filter(approval -> approval.getRunId().equals(run.getId()) && approval.getState() == State.SENDING)
 			.filter(approval -> approval.getDecidedAt().isBefore(approval.getExpiresAt())
 					&& approval.getDecidedAt().isAfter(now.minus(APPROVAL_LASTS)))
-			.filter(approval -> tool.equals(ToolDefinitions.CALENDAR_CREATE) ? isApprovedEvent(run, approval, arguments)
+			.filter(approval -> isEvent(tool) ? isApprovedEvent(run, approval, tool, arguments)
 					: approval.getFingerprint()
 						.equals(Fingerprint.of(run.getUserId(), run.getId(), tool, (String) arguments.get("message_id"),
 								(String) arguments.get("to"), (String) arguments.get("subject"), (String) arguments.get("text"))))
@@ -190,7 +197,7 @@ public class ToolExecutor {
 	}
 
 	/** The event is ticked and has exactly these values, and the ticked events are together those that were approved. */
-	private boolean isApprovedEvent(Run run, Approval approval, Map<String, Object> arguments) {
+	private boolean isApprovedEvent(Run run, Approval approval, String tool, Map<String, Object> arguments) {
 		int position = ((Number) arguments.get("position")).intValue();
 		List<CalendarChange> ticked = changes.findByKeyApprovalIdOrderByKeyPosition(approval.getId())
 			.stream()
@@ -199,15 +206,29 @@ public class ToolExecutor {
 		String card = Fingerprint.ofCard(run.getUserId(), run.getId(), ticked.stream().map(CalendarChange::getFingerprint).toList());
 		return approval.getFingerprint().equals(card) && ticked.stream()
 			.filter(event -> event.getKey().position() == position)
-			.anyMatch(event -> event.getFingerprint()
-				.equals(Fingerprint.ofEvent(run.getUserId(), run.getId(), ToolDefinitions.CALENDAR_CREATE, position,
-						event.getSourceMessageId(), (String) arguments.get("title"), (String) arguments.get("start"),
-						(String) arguments.get("end"), (String) arguments.get("time_zone"), (String) arguments.get("location"),
-						(String) arguments.get("description"))));
+			.anyMatch(event -> event.getFingerprint().equals(fingerprint(run, tool, event.getSourceMessageId(), arguments)));
+	}
+
+	/** A move and a new event never have the same one, so no approval counts for the other tool. */
+	private static String fingerprint(Run run, String tool, String messageId, Map<String, Object> arguments) {
+		int position = ((Number) arguments.get("position")).intValue();
+		String start = (String) arguments.get("start");
+		String end = (String) arguments.get("end");
+		String zone = (String) arguments.get("time_zone");
+		return tool.equals(ToolDefinitions.CALENDAR_MOVE)
+				? Fingerprint.ofMove(run.getUserId(), run.getId(), position, messageId, (String) arguments.get("event_id"),
+						(String) arguments.get("version"), start, end, zone)
+				: Fingerprint.ofEvent(run.getUserId(), run.getId(), tool, position, messageId, (String) arguments.get("title"), start,
+						end, zone, (String) arguments.get("location"), (String) arguments.get("description"));
+	}
+
+	private static boolean isEvent(String tool) {
+		return tool.equals(ToolDefinitions.CALENDAR_CREATE) || tool.equals(ToolDefinitions.CALENDAR_MOVE);
 	}
 
 	private static String stepKey(String tool, Map<String, Object> arguments) {
-		return tool.equals(ToolDefinitions.CALENDAR_CREATE) ? CREATE_EVENT + arguments.get("position") : SEND_EMAIL;
+		return !isEvent(tool) ? SEND_EMAIL
+				: (tool.equals(ToolDefinitions.CALENDAR_MOVE) ? MOVE_EVENT : CREATE_EVENT) + arguments.get("position");
 	}
 
 	private static String readScope(SourceType source) {

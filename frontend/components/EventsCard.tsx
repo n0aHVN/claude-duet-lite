@@ -5,6 +5,7 @@ import { approveEventsAction, checkEventsAction, denyCardAction } from "@/app/ac
 import { SourceItem } from "@/components/Sources";
 import { type Card, type CardResult, millisecondsLeft } from "@/lib/card";
 import {
+  approveLabel,
   type CalendarEvent,
   dayOf,
   EVENTS_CARD_PROBLEMS,
@@ -144,10 +145,18 @@ export function EventsCard({
   }
 
   if (card.events.length === 0) return null;
-  const possible = ticked.length > 0 && ticked.every((draft) => problemOf(draft) === null && draft.check !== "RUNNING");
+  const kindOf = (draft: Draft) => card.events.find(({ position }) => position === draft.position)?.kind ?? "CREATE";
+  const possible = ticked.length > 0 && ticked.every((draft) => problemOf(draft, kindOf(draft)) === null && draft.check !== "RUNNING");
+  const [moves, creates] = ["MOVE", "CREATE"].map((kind) => card.events.some((event) => event.kind === kind));
   return (
     <section aria-label="Calendar events" className="flex w-full flex-col gap-3 rounded-xl border border-current/25 p-4 text-sm">
-      {open && <p>The ticked events will be created in your Google Calendar. Nobody is invited.</p>}
+      {open && (
+        <p>
+          {creates && "The ticked new events will be created in your Google Calendar. "}
+          {moves && "The ticked events that you have already get their new time. "}
+          Nobody is {moves ? "invited or informed" : "invited"}.
+        </p>
+      )}
       <ul className="flex flex-col gap-4">
         {card.events.map((event) => {
           const draft = drafts.find(({ position }) => position === event.position);
@@ -180,7 +189,8 @@ export function EventsCard({
       {open && (
         <>
           <p className="text-xs opacity-70">
-            You can change title, start, end and location. Valid until{" "}
+            You can change {creates ? "title, start, end and location" : "start and end"}
+            {creates && moves && " of a new event, and start and end of the others"}. Valid until{" "}
             <time dateTime={card.expiresAt} suppressHydrationWarning>
               {TIME.format(new Date(card.expiresAt))}
             </time>
@@ -193,7 +203,7 @@ export function EventsCard({
               onClick={() => void decide("approve")}
               className="rounded-lg bg-foreground px-4 py-2 font-medium text-background disabled:opacity-40"
             >
-              {busy === "approve" ? "Creating…" : "Approve and create"}
+              {busy === "approve" ? "Working…" : approveLabel(ticked.length > 0 ? ticked.map(kindOf) : card.events.map(({ kind }) => kind))}
             </button>
             <button
               type="button"
@@ -237,7 +247,7 @@ function Editable({
   onChangeTime: (start: string, end: string) => void;
 }) {
   const id = useId();
-  const problem = draft.ticked ? (problemOf(draft) ?? draft.problem) : null;
+  const problem = draft.ticked ? (problemOf(draft, event.kind) ?? draft.problem) : null;
   const usesDefault = event.endIsDefault && draft.start === toMinute(event.start) && draft.end === toMinute(event.end);
   return (
     <>
@@ -250,27 +260,30 @@ function Editable({
           className="size-4 shrink-0"
         />
         <span>
-          <span className="sr-only">Create </span>
+          {event.kind === "MOVE" ? "Move: " : <span className="sr-only">Create </span>}
           {event.title}
         </span>
       </label>
+      <OldTime event={event} />
       {draft.ticked && (
         <>
-          <label className="flex flex-col gap-1">
-            <span className="opacity-70">Title</span>
-            <input
-              type="text"
-              value={draft.title}
-              maxLength={MAX_TITLE_LENGTH}
-              aria-describedby={id}
-              disabled={disabled}
-              onChange={({ target }) => onChange({ title: target.value })}
-              className={BOX}
-            />
-          </label>
+          {event.kind === "CREATE" && (
+            <label className="flex flex-col gap-1">
+              <span className="opacity-70">Title</span>
+              <input
+                type="text"
+                value={draft.title}
+                maxLength={MAX_TITLE_LENGTH}
+                aria-describedby={id}
+                disabled={disabled}
+                onChange={({ target }) => onChange({ title: target.value })}
+                className={BOX}
+              />
+            </label>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
-              <span className="opacity-70">Start: {dayOf(draft.start)}</span>
+              <span className="opacity-70">{event.kind === "MOVE" ? "New start" : "Start"}: {dayOf(draft.start)}</span>
               <input
                 type="datetime-local"
                 value={draft.start}
@@ -282,7 +295,7 @@ function Editable({
             </label>
             <label className="flex flex-col gap-1">
               <span className="opacity-70">
-                End: {dayOf(draft.end)}
+                {event.kind === "MOVE" ? "New end" : "End"}: {dayOf(draft.end)}
                 {usesDefault && " (60 minutes, default)"}
               </span>
               <input
@@ -295,18 +308,20 @@ function Editable({
               />
             </label>
           </div>
-          <label className="flex flex-col gap-1">
-            <span className="opacity-70">Location</span>
-            <input
-              type="text"
-              value={draft.location}
-              maxLength={MAX_LOCATION_LENGTH}
-              aria-describedby={id}
-              disabled={disabled}
-              onChange={({ target }) => onChange({ location: target.value })}
-              className={BOX}
-            />
-          </label>
+          {event.kind === "CREATE" && (
+            <label className="flex flex-col gap-1">
+              <span className="opacity-70">Location</span>
+              <input
+                type="text"
+                value={draft.location}
+                maxLength={MAX_LOCATION_LENGTH}
+                aria-describedby={id}
+                disabled={disabled}
+                onChange={({ target }) => onChange({ location: target.value })}
+                className={BOX}
+              />
+            </label>
+          )}
           <p className="opacity-70">Time zone: {event.zone}</p>
           <div id={id} role="status">
             {problem !== null && <p className="text-red-700 dark:text-red-400">{eventProblem(problem)}</p>}
@@ -328,11 +343,20 @@ function Editable({
   );
 }
 
+function OldTime({ event }: { event: CalendarEvent }) {
+  return event.oldStart !== null && event.oldEnd !== null ? <p>Old time: {periodOf(event.oldStart, event.oldEnd)}</p> : null;
+}
+
 function Decided({ event, result }: { event: CalendarEvent; result: string | null }) {
   return (
     <>
-      <p className="font-medium wrap-anywhere">{event.title}</p>
+      <p className="font-medium wrap-anywhere">
+        {event.kind === "MOVE" && "Move: "}
+        {event.title}
+      </p>
+      <OldTime event={event} />
       <p>
+        {event.kind === "MOVE" && "New time: "}
         {periodOf(event.start, event.end)} ({event.zone})
       </p>
       {event.location && <p className="wrap-anywhere">{event.location}</p>}

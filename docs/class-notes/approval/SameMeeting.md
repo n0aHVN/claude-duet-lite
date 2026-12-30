@@ -20,7 +20,7 @@
 |---|---|
 | `is() / isIn()` | Same day and same title, or same start and a word in common |
 | `sameTitle() / similarTitle()` | Compare two titles |
-| `overlaps()` | Events at the same time, without those of whole days |
+| `overlaps()` | Events at the same time, without those of whole days and without the event that is moved |
 
 ### Example
 
@@ -33,7 +33,7 @@
 ## 4. Dependencies
 
 - Uses: `TitleWords`.
-- Called by: `MeetingProposals`, `EventWorkflow`, `EventMaker`.
+- Called by: `MeetingProposals`, `EventToMove`, `EventWorkflow`, `EventMaker`.
 - Collaborates with: `EventCalendar`.
 
 ## 5. Position in Workflow

@@ -6,6 +6,7 @@ import java.util.Map;
 
 import com.claudeduet.connectors.ConnectorException;
 import com.claudeduet.connectors.ReadResult;
+import com.claudeduet.connectors.calendar.FoundEvent;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import tools.jackson.databind.JsonNode;
@@ -27,9 +28,18 @@ public record ToolResult(boolean error, JsonNode content) {
 				JsonMapper.shared().valueToTree((id != null) ? Map.of("status", "OK", "id", id) : Map.of("status", "EMPTY")));
 	}
 
-	/** Something was created or found. {@code false} when nothing was found. */
-	static ToolResult done(boolean done) {
-		return new ToolResult(false, JsonMapper.shared().valueToTree(Map.of("status", done ? "OK" : "EMPTY")));
+	/** An event was created or moved. */
+	static ToolResult done() {
+		return new ToolResult(false, JsonMapper.shared().valueToTree(Map.of("status", "OK")));
+	}
+
+	/** {@code event} is null when there is no such event. */
+	static ToolResult of(FoundEvent event) {
+		return new ToolResult(false, JsonMapper.shared()
+			.valueToTree((event == null) ? Map.of("status", "EMPTY")
+					: Map.of("status", "OK", "version", event.version(), "start", event.start(), "end", event.end(), "all_day",
+							event.allDay(), "created_by_user", event.createdByUser(), "guests", event.guests(), "repeated",
+							event.repeated())));
 	}
 
 	public static ToolResult failure(ConnectorException ex) {

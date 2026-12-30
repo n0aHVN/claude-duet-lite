@@ -197,6 +197,8 @@ public class GoogleCalls {
 			return switch (status) {
 				case 401, 403 -> ConnectorException.notAllowed(source);
 				case 404 -> new ConnectorException(Code.NOT_FOUND, source, source.label() + " has no such entry");
+				// The request named the version that it wants to change
+				case 412 -> new ConnectorException(Code.CHANGED_MEANWHILE, source, "The entry was changed in the meantime");
 				default -> new ConnectorException(Code.INVALID_ARGUMENTS, source,
 						source.label() + " did not accept the request (" + status + ")");
 			};

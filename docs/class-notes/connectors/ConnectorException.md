@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Giữ mã: `INVALID_TOOL`, `INVALID_ARGUMENTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `CONNECTOR_UNAVAILABLE`, và `RESULT_UNKNOWN` (có thể đã gửi, không được gửi lại).
+1. Giữ mã: `INVALID_TOOL`, `INVALID_ARGUMENTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `CONNECTOR_UNAVAILABLE`, `CHANGED_MEANWHILE` (sự kiện đã bị sửa sau khi hiện thẻ, nên không dời), và `RESULT_UNKNOWN` (có thể đã gửi, không được gửi lại).
 2. Giữ nguồn gây lỗi.
 3. Cho biết gọi lại sau có ích không.
 

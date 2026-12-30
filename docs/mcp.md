@@ -25,7 +25,7 @@ We use Streamable HTTP on `127.0.0.1` with a secret that changes at every start.
 
 | Primitive | Who decides to use it | Here |
 |---|---|---|
-| Tools: actions | The model proposes a call | `gmail_search_messages`, `gmail_get_message`, `calendar_list_events`. The five tools of the approval step, `gmail_send_reply`, `gmail_send_new`, `gmail_find_sent`, `calendar_create_event` and `calendar_find_event`, are never offered to a model |
+| Tools: actions | The model proposes a call | `gmail_search_messages`, `gmail_get_message`, `calendar_list_events`. The seven tools of the approval step, `gmail_send_reply`, `gmail_send_new`, `gmail_find_sent`, `calendar_create_event`, `calendar_move_event`, `calendar_find_event` and `calendar_search_events`, are never offered to a model |
 | Resources: data to read | The application | Not used |
 | Prompts: templates | The user | Not used; our prompts are files in the backend |
 

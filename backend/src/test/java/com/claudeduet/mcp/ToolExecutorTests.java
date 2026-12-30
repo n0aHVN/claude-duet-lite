@@ -176,7 +176,9 @@ class ToolExecutorTests extends IntegrationTest {
 			assertThat(executor.call(run, caller, "gmail_send_new", fresh, 1).errorCode()).isEqualTo("PERMISSION_DENIED");
 			assertThat(executor.call(run, caller, "gmail_find_sent", Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
 			assertThat(executor.call(run, caller, "calendar_create_event", event, 1).errorCode()).isEqualTo("PERMISSION_DENIED");
-			assertThat(executor.call(run, caller, "calendar_find_event", Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
+			for (String tool : List.of("calendar_find_event", "calendar_search_events", "calendar_move_event")) {
+				assertThat(executor.call(run, caller, tool, Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
+			}
 		}
 		assertThat(executor.call(run, Caller.APPROVAL, "gmail_send_reply", reply, 1).errorCode()).isEqualTo("APPROVAL_REQUIRED");
 		assertThat(executor.callApproved(run, "gmail_send_reply", reply).errorCode()).as("no such approval")
@@ -190,7 +192,7 @@ class ToolExecutorTests extends IntegrationTest {
 		assertThat(google.sendRequests.get()).isZero();
 		assertThat(google.createRequests).isEmpty();
 		assertThat(google.reads).isEmpty();
-		assertThat(spans.findByRunIdOrderByCreatedAt(run)).hasSize(22)
+		assertThat(spans.findByRunIdOrderByCreatedAt(run)).hasSize(28)
 			.allSatisfy(span -> assertThat(span.getDecision()).isNotEqualTo(Decision.ALLOW));
 		assertThat(jdbc.queryForList("SELECT sanitized_args::text FROM span", String.class).toString())
 			.doesNotContain("secretvalue", "lan@");

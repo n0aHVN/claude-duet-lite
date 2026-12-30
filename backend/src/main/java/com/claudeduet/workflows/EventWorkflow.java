@@ -33,7 +33,8 @@ import com.claudeduet.workflows.MeetingReader.Source;
 import org.springframework.stereotype.Component;
 
 /**
- * Prepares a calendar event from one email that the user named, and hands it over for a card. It cannot create one.
+ * Prepares a calendar event, or a new time for one, from one email that the user named, and hands it over for a card. It
+ * cannot create or move one.
  * Contract: specs/005-approval-send-reply/contracts/meeting-reading.md
  */
 @Component
@@ -114,9 +115,11 @@ public class EventWorkflow {
 		Instant now = target.now(budget);
 		Evidence source = opened.evidence().getFirst();
 		long start = System.nanoTime();
+		// Which event is moved is found by code. The model could take the old time in this answer for the new one.
+		boolean which = EventText.asksWhich(question(before));
 		List<Found> found = reader.read(
 				List.of(new Source(LABEL, email.messageId(), source.getSender(), source.getSubject(), source.getSentAt(), opened.text())),
-				new Asked(question(before), run.getRequest()), now, target.zone(), recorder.forRun(run.getId()), budget)
+				which ? Asked.NOTHING : new Asked(question(before), run.getRequest()), now, target.zone(), recorder.forRun(run.getId()), budget)
 			.orElse(null);
 		audit.stage(run.getId(), "READ_MEETINGS", (found != null) ? "DONE" : "FAILED", null,
 				Map.of("meetings", (found != null) ? found.size() : 0), Duration.ofNanos(System.nanoTime() - start));
@@ -128,7 +131,8 @@ public class EventWorkflow {
 			return new Attempt(new Outcome(Status.COMPLETED, Outcome.NO_EVENT,
 					"I found no meeting in this email that I can put in your calendar.", opened.evidence()), false);
 		}
-		return new Attempt(outcome(proposals.prepare(run.getId(), run.getUserId(), found, false, now, budget), waiting,
+		return new Attempt(outcome(proposals.prepare(run.getId(), run.getUserId(), found, false,
+				which ? run.getRequest() : null, now, budget), waiting,
 				opened.evidence()), true);
 	}
 
@@ -146,23 +150,35 @@ public class EventWorkflow {
 		String others = prepared.notes().stream().map(EventText.ENGLISH::line).collect(Collectors.joining("\n"));
 		if (!events.isEmpty()) {
 			return new Outcome(Status.WAITING_APPROVAL, Outcome.APPROVAL_REQUIRED, lines(
-					"I prepared " + ((events.size() == 1) ? "an event" : events.size() + " events") + " from this email. Please check"
-							+ " the card. Nothing is created before you press Approve and create.", others),
+					"I prepared " + what(events) + " from this email. Please check the card. "
+							+ (hasMove(events) ? "Nothing changes before you approve it there."
+									: "Nothing is created before you press Approve and create."), others),
 					evidence, List.of(), new EventsDraft(false, false, events));
 		}
 		if (!prepared.events().isEmpty()) {
 			return useCard(evidence);
 		}
-		if (prepared.has(Kind.UNCLEAR)) {
+		if (prepared.has(Kind.UNCLEAR) || prepared.has(Kind.SEVERAL)) {
 			return new Outcome(Status.COMPLETED, Outcome.HANDED_OVER, others, evidence);
 		}
 		return prepared.has(Kind.CALENDAR_UNREADABLE) ? new Outcome(Status.FAILED, Outcome.RETRIEVAL_FAILED, others, evidence)
 				: new Outcome(Status.COMPLETED, Outcome.NO_EVENT, others, evidence);
 	}
 
+	private static String what(List<EventsDraft.Event> events) {
+		if (events.size() > 1) {
+			return events.size() + (hasMove(events) ? " changes" : " events");
+		}
+		return hasMove(events) ? "a new time for an event of your calendar" : "an event";
+	}
+
+	private static boolean hasMove(List<EventsDraft.Event> events) {
+		return events.stream().anyMatch(event -> event.moved() != null);
+	}
+
 	private static Outcome useCard(List<Evidence> evidence) {
-		return new Outcome(Status.COMPLETED, Outcome.USE_CARD, "Nothing was created yet. Please check the card, change it there if"
-				+ " something is wrong, and press Approve and create. For another meeting, name its email.", evidence);
+		return new Outcome(Status.COMPLETED, Outcome.USE_CARD, "Nothing was changed yet. Please check the card, change it there if"
+				+ " something is wrong, and press Approve and create, or Approve and move. For another meeting, name its email.", evidence);
 	}
 
 	/** "Yes, create it" while a card waits must not lead to a second card for the same meeting. */

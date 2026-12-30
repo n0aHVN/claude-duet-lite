@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Hold title, start, end, zone, location, description, the mark for a default end, and overlaps.
+1. Hold title, start, end, zone, location, description, the mark for a default end, and overlaps; for a move also the old start and end.
 2. Turn itself into JSON for encryption, and back.
 
 ## 3. Key Methods
@@ -41,7 +41,7 @@ Alpha meeting, 2026-12-31T10:00 to 11:00, Asia/Ho_Chi_Minh, Room 3, endIsDefault
 
 ## 6. Important Notes
 
-- Business rules: the user can edit title, start, end and location, never zone or description.
+- Business rules: the user can edit title, start, end and location, never zone or description. Of a move only start and end can be edited.
 - Design patterns: immutable value object.
 - Things to be careful about: `toString()` shows no content, so a log line reveals nothing.
 

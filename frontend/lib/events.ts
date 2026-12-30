@@ -13,10 +13,15 @@ export type EventState = "PROPOSED" | "STARTED" | "DONE" | "NOT_DONE" | "UNKNOWN
 /** One event of a card as the backend saved it. */
 export type CalendarEvent = {
   position: number;
+  /** MOVE gives an event of the calendar another time. Its title and place stay as they are. */
+  kind: "CREATE" | "MOVE";
   ticked: boolean;
   title: string;
   start: string;
   end: string;
+  /** The time before a move. */
+  oldStart: string | null;
+  oldEnd: string | null;
   zone: string;
   /** The email names no end, so the app chose 60 minutes. */
   endIsDefault: boolean;
@@ -48,6 +53,7 @@ const EVENT_PROBLEMS: Record<string, string> = {
   TOO_FAR: "The start is more than one year ahead. Choose an earlier one.",
   END_BEFORE_START: "The end must be after the start.",
   TOO_LONG: "An event can last at most 24 hours.",
+  NOT_EDITABLE: "Only the time of this event can change here. Load the page again.",
 };
 
 export function eventProblem(code: string): string {
@@ -55,7 +61,9 @@ export function eventProblem(code: string): string {
 }
 
 /** The page only looks at what it can know for sure. Null when the backend has to decide. */
-export function problemOf({ title, start, end, location }: EventInput): string | null {
+export function problemOf({ title, start, end, location }: EventInput, kind: CalendarEvent["kind"] = "CREATE"): string | null {
+  // The title of an event that exists already may be anything
+  if (kind === "MOVE") return timeProblemOf(start, end);
   if (title.trim() === "" || !isLine(title, MAX_TITLE_LENGTH)) return "TITLE";
   if (!isLine(location, MAX_LOCATION_LENGTH)) return "LOCATION";
   return timeProblemOf(start, end);
@@ -122,41 +130,53 @@ const REASONS: Record<string, string> = {
   REFUSED: "Google did not accept it",
   NO_PERMISSION: "the app is not allowed to create events. Connect Google again on the start page",
   CALENDAR_UNREADABLE: "your calendar could not be read",
-  TOO_LATE: "it took too long, so the app stopped before creating it",
+  TOO_LATE: "it took too long, so the app stopped before doing it",
+  EVENT_CHANGED: "the event was changed or deleted in Google Calendar in the meantime",
 };
 
+/** The button says what it does with the ticked events. */
+export function approveLabel(kinds: CalendarEvent["kind"][]): string {
+  if (!kinds.includes("MOVE")) return "Approve and create";
+  return kinds.includes("CREATE") ? "Approve changes" : "Approve and move";
+}
+
 /** What became of one event after the user approved the card. */
-export function eventResult({ ticked, state, reason }: Pick<CalendarEvent, "ticked" | "state" | "reason">): string {
+export function eventResult({ kind, ticked, state, reason }: Pick<CalendarEvent, "kind" | "ticked" | "state" | "reason">): string {
   if (!ticked) return "Not chosen";
+  const move = kind === "MOVE";
   switch (state) {
     case "DONE":
-      return "Added to your calendar";
+      return move ? "Moved in your calendar" : "Added to your calendar";
     case "NOT_DONE":
-      return `Not added: ${REASONS[reason ?? ""] ?? "the app does not know why"}.`;
+      return `Not ${move ? "moved" : "added"}: ${REASONS[reason ?? ""] ?? "the app does not know why"}.`;
     case "UNKNOWN":
-      return "Not known whether it was added. Please look in Google Calendar.";
+      return `Not known whether it was ${move ? "moved" : "added"}. Please look in Google Calendar.`;
     default:
-      return "Not added yet";
+      return move ? "Not moved yet" : "Not added yet";
   }
 }
 
 /** What became of a card with events, with the same stop reasons as the backend. Null while the user can decide. */
 export function eventsEnd(state: string, events: CalendarEvent[], fromBrief: boolean): { stopReason: string; text: string } | null {
+  const moves = events.some((event) => event.ticked && event.kind === "MOVE");
   switch (state) {
     case "SENDING":
-      return { stopReason: "CALENDAR_CHANGING", text: "The app is finding out whether the events were added to your calendar." };
+      return {
+        stopReason: "CALENDAR_CHANGING",
+        text: `The app is finding out whether ${moves ? "your calendar was changed" : "the events were added to your calendar"}.`,
+      };
     case "SENT": {
       const missing = events.some((event) => event.ticked && event.state === "NOT_DONE");
       return missing
-        ? { stopReason: "CALENDAR_PARTLY_CHANGED", text: "I added only some events to your calendar. The card says why." }
-        : { stopReason: "CALENDAR_CHANGED", text: "I added this to your calendar." };
+        ? { stopReason: "CALENDAR_PARTLY_CHANGED", text: `${moves ? "I made only some of the changes in" : "I added only some events to"} your calendar. The card says why.` }
+        : { stopReason: "CALENDAR_CHANGED", text: moves ? "I changed your calendar." : "I added this to your calendar." };
     }
     case "FAILED":
-      return { stopReason: "CALENDAR_NOT_CHANGED", text: "I added nothing to your calendar. The card says why." };
+      return { stopReason: "CALENDAR_NOT_CHANGED", text: `${moves ? "I changed nothing in" : "I added nothing to"} your calendar. The card says why.` };
     case "UNKNOWN":
       return {
         stopReason: "CALENDAR_UNKNOWN",
-        text: "I could not find out whether every event was added to your calendar. Please look there before you try again.",
+        text: `I could not find out whether every event was ${moves ? "changed in" : "added to"} your calendar. Please look there before you try again.`,
       };
     case "DENIED":
       return { stopReason: "APPROVAL_DENIED", text: "You denied the card, so your calendar was not changed." };
@@ -179,10 +199,10 @@ export function eventsEnd(state: string, events: CalendarEvent[], fromBrief: boo
 
 /** Why nothing was decided about a card with events. */
 export const EVENTS_CARD_PROBLEMS: Record<string, string> = {
-  INVALID_EVENTS: "Nothing was created yet. Correct the marked events, then try again.",
+  INVALID_EVENTS: "Nothing was changed yet. Correct the marked events, then try again.",
   NOT_FOUND: "This card is no longer there. Load the page again.",
-  SIGNED_OUT: "You are signed out, so nothing was created. Sign in in a new tab, then come back and try again.",
-  UNREACHABLE: "The backend does not answer, so nothing was created. Check that it is running, then try again.",
+  SIGNED_OUT: "You are signed out, so nothing was changed. Sign in in a new tab, then come back and try again.",
+  UNREACHABLE: "The backend does not answer, so nothing was changed. Check that it is running, then try again.",
   FAILED: "The app had an error. Load the page again to see what became of these events.",
 };
 

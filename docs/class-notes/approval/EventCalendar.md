@@ -19,6 +19,8 @@
 | Method | What it does |
 |---|---|
 | `around()` | The events, or empty when the answer is not complete |
+| `search()` | Events with a word, up to one year ahead |
+| `find()` | One event by its ID, as `ExistingEvent` |
 | `zone()` | The time zone of the user |
 
 ### Example
@@ -32,7 +34,7 @@
 ## 4. Dependencies
 
 - Uses: `ToolExecutor`, `UserClock`.
-- Called by: `MeetingProposals`, `EventMaker`.
+- Called by: `MeetingProposals`, `EventToMove`, `EventMaker`.
 - Collaborates with: `CalendarConnector`, behind the tool.
 
 ## 5. Position in Workflow

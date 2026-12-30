@@ -72,9 +72,11 @@ flowchart LR
   A -->|approve| G[Create event once]
   A -->|deny or expire| X[No event]
 ```
-Everything up to the approval card is automatic. The email's text can never skip the card. One card can list up to 5 meetings. When an email says that a meeting was moved, code finds the event and the card shows its old and new time (CDL-57, planned; until then the app only names both times).
+Everything up to the approval card is automatic. The email's text can never skip the card. One card can list up to 5 meetings. When an email says that a meeting was moved, code finds the event and the card shows its old and new time (CDL-57, see below).
 
 The model only reads the meeting out of the email (`MeetingReader`), and each date, time and title must stand in the email or in the user's message. Code checks the values, reads the calendar and leaves out what is there already (`MeetingProposals`). After the approval code reads the calendar once more and creates each event with an ID that it chose itself, so a second request cannot create it twice (`EventMaker`).
+
+**Moving an event** (CDL-57): `EventToMove` looks for the event with the title and the old time of the email: on the old day, or by the words of the title in the next year. Exactly one that the user created, without guests and not repeated, goes on the card with its old and new time. Several: the app asks which one, and code matches the answer by day and time. None: a new event is proposed. One that must not be moved: the app only names both times. After the approval only start and end are changed, and only if the event is still in the version that the card showed.
 
 An event that the user describes in the chat (`OwnEventWorkflow`, CDL-58) uses the same check, card and approval. The model that reads it (`OwnEventReader`) gets only messages that the user typed, so no email can start or change such an event. Without a day, a time and an email in the message, the app looks for a fitting email first. A correction in the chat makes a new card, which replaces the old one.
 

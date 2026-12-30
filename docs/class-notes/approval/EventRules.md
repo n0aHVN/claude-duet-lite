@@ -31,6 +31,7 @@
 | start in 13 months | `TOO_FAR` |
 | end before start | `END_BEFORE_START` |
 | 30 hours long | `TOO_LONG` |
+| another title for a moved event | `NOT_EDITABLE`, found by `EventMaker` |
 
 ## 4. Dependencies
 

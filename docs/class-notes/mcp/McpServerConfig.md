@@ -19,7 +19,7 @@
 
 | Method | What it does |
 |---|---|
-| `mcpServer()` | Registers the eight tools: three reads, two that send, one that creates an event, and two that look for a sent email or a created event |
+| `mcpServer()` | Registers the ten tools: three reads, two that send, two that create or move an event, and three that look for a sent email or an event |
 | `mcpServlet()` | Makes the server answer at `/mcp` |
 | `call()` | Checks the arguments, runs the connector and builds the answer |
 
@@ -33,6 +33,7 @@ gmail_get_message     → gmail.get(user, messageId)
 calendar_list_events  → calendar.list(user, CalendarRange.of(…), maxResults)
 gmail_send_new        → gmail.sendNew(user, …)
 calendar_create_event → calendar.create(user, …)
+calendar_move_event   → calendar.move(user, …)
 ```
 
 The answer to a `tools/call` holds the result as text:

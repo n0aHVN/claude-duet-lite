@@ -19,6 +19,7 @@
 |---|---|
 | `of()` | Returns the SHA-256 value of an email as text |
 | `ofEvent()` | The same for one event of a card: title, times, zone, place, description and its position; without a source email that part is empty |
+| `ofMove()` | The same for a moved event: its ID, version, new start and end |
 | `ofCard()` | One value for all ticked events of a card, in their order |
 
 ### Example

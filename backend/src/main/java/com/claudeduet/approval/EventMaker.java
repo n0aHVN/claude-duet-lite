@@ -16,6 +16,7 @@ import com.claudeduet.approval.EventRules.Problem;
 import com.claudeduet.approval.EventValues.Overlap;
 import com.claudeduet.approval.InvalidEventsException.EventProblem;
 import com.claudeduet.connectors.ConnectorException.Code;
+import com.claudeduet.connectors.calendar.CalendarConnector;
 import com.claudeduet.mcp.ToolDefinitions;
 import com.claudeduet.mcp.ToolExecutor;
 import com.claudeduet.mcp.ToolResult;
@@ -25,8 +26,8 @@ import com.claudeduet.persistence.CalendarChange.Reason;
 import org.springframework.stereotype.Service;
 
 /**
- * Creates the approved events of a card, one after the other and each one once, and finds out what became of them. A
- * problem with one does not stop the others. See specs/005-approval-send-reply/research.md, R17 and R18.
+ * Creates and moves the approved events of a card, one after the other and each one once, and finds out what became of
+ * them. A problem with one does not stop the others. See specs/005-approval-send-reply/research.md, R17, R18 and R22.
  */
 @Service
 public class EventMaker {
@@ -34,7 +35,7 @@ public class EventMaker {
 	/** After this time no further event is started. The approval ends then too. */
 	private static final Duration LONGEST = Duration.ofSeconds(60);
 
-	/** With these answers the event was certainly not created. */
+	/** With these answers the event was certainly not created or moved. */
 	private static final Set<String> REFUSED = Set.of(Code.INVALID_ARGUMENTS.name(), Code.NOT_FOUND.name(),
 			Code.INVALID_TOOL.name());
 
@@ -99,13 +100,13 @@ public class EventMaker {
 		for (EventInput input : ticked) {
 			Card.Event event = find(card, input.position());
 			Problem problem = (event == null || values.containsKey(input.position())) ? Problem.UNKNOWN_POSITION
-					: problem(input).orElse(null);
+					: problem(event, input).orElse(null);
 			if (problem != null) {
 				problems.add(new EventProblem(input.position(), problem));
 				continue;
 			}
 			values.put(input.position(), event.values()
-				.edited(input.title().strip(), EventRules.time(input.start()), EventRules.time(input.end()),
+				.edited(event.isMove() ? input.title() : input.title().strip(), EventRules.time(input.start()), EventRules.time(input.end()),
 						(input.location() != null) ? input.location().strip() : ""));
 		}
 		if (!problems.isEmpty()) {
@@ -118,7 +119,14 @@ public class EventMaker {
 		return card.events().stream().filter(event -> event.position() == position).findFirst().orElse(null);
 	}
 
-	private Optional<Problem> problem(EventInput input) {
+	/** An event that is moved keeps its title and place, so another one is a mistake and not something to leave out. */
+	private Optional<Problem> problem(Card.Event event, EventInput input) {
+		if (event.isMove()) {
+			boolean same = event.values().title().equals(input.title())
+					&& event.values().location().equals((input.location() != null) ? input.location() : "");
+			return !same ? Optional.of(Problem.NOT_EDITABLE)
+					: EventRules.checkTimes(EventRules.time(input.start()), EventRules.time(input.end()), calendar.zone(), Instant.now());
+		}
 		return EventRules.check(input.title(), EventRules.time(input.start()), EventRules.time(input.end()), input.location(),
 				calendar.zone(), Instant.now());
 	}
@@ -131,7 +139,8 @@ public class EventMaker {
 	}
 
 	private EventCheck look(Card card, EventInput input) {
-		Problem problem = (find(card, input.position()) == null) ? Problem.UNKNOWN_POSITION : problem(input).orElse(null);
+		Card.Event event = find(card, input.position());
+		Problem problem = (event == null) ? Problem.UNKNOWN_POSITION : problem(event, input).orElse(null);
 		LocalDateTime start = EventRules.time(input.start());
 		LocalDateTime end = EventRules.time(input.end());
 		if (EventRules.checkTimes(start, end, calendar.zone(), Instant.now()).isPresent()) {
@@ -139,7 +148,7 @@ public class EventMaker {
 		}
 		Optional<List<Busy>> busy = calendar.around(card.runId(), start, end);
 		return new EventCheck(input.position(), problem, busy.isPresent(),
-				busy.map(events -> SameMeeting.overlaps(events, start, end)).orElse(List.of()));
+				busy.map(events -> SameMeeting.overlaps(events, start, end, (event != null) ? event.moved() : null)).orElse(List.of()));
 	}
 
 	private void make(Card card) {
@@ -156,31 +165,61 @@ public class EventMaker {
 			return;
 		}
 		approvals.started(card.id(), event.position());
-		EventValues values = event.values();
-		ToolResult result = tools.callApproved(card.runId(), ToolDefinitions.CALENDAR_CREATE,
-				Map.of("approval_id", card.id().toString(), "position", event.position(), "title", values.title(), "start",
-						values.start().toString(), "end", values.end().toString(), "time_zone", values.zone(), "location",
-						values.location(), "description", values.description()));
+		ToolResult result = event.isMove() ? move(card, event) : create(card, event);
 		if (!result.error()) {
 			approvals.ended(card.id(), event.position(), CalendarChange.State.DONE, null);
 		}
 		else if (Code.PERMISSION_DENIED.name().equals(result.errorCode())) {
 			approvals.ended(card.id(), event.position(), CalendarChange.State.NOT_DONE, Reason.NO_PERMISSION);
 		}
+		else if (Code.CHANGED_MEANWHILE.name().equals(result.errorCode())
+				|| (event.isMove() && Code.NOT_FOUND.name().equals(result.errorCode()))) {
+			approvals.ended(card.id(), event.position(), CalendarChange.State.NOT_DONE, Reason.EVENT_CHANGED);
+		}
 		else if (REFUSED.contains(result.errorCode())) {
 			approvals.ended(card.id(), event.position(), CalendarChange.State.NOT_DONE, Reason.REFUSED);
 		}
 		else {
 			// Not there yet does not mean that it never comes, so only a found event is certain
-			approvals.ended(card.id(), event.position(), wasFound(tools.findEvent(card.runId(), card.id(), event.position()))
-					? CalendarChange.State.DONE : CalendarChange.State.UNKNOWN, null);
+			boolean there = event.isMove() ? hasNewTime(card, event) : wasFound(findCreated(card, event));
+			approvals.ended(card.id(), event.position(), there ? CalendarChange.State.DONE : CalendarChange.State.UNKNOWN, null);
 		}
 	}
 
-	/** Null when the event can be created. */
+	private ToolResult create(Card card, Card.Event event) {
+		EventValues values = event.values();
+		return tools.callApproved(card.runId(), ToolDefinitions.CALENDAR_CREATE,
+				Map.of("approval_id", card.id().toString(), "position", event.position(), "title", values.title(), "start",
+						values.start().toString(), "end", values.end().toString(), "time_zone", values.zone(), "location",
+						values.location(), "description", values.description()));
+	}
+
+	/** Google compares the version, so an event that is no longer as on the card stays as it is (FR-047). */
+	private ToolResult move(Card card, Card.Event event) {
+		EventValues values = event.values();
+		return tools.callApproved(card.runId(), ToolDefinitions.CALENDAR_MOVE,
+				Map.of("approval_id", card.id().toString(), "position", event.position(), "event_id", event.moved().eventId(),
+						"version", event.moved().version(), "start", values.start().toString(), "end", values.end().toString(),
+						"time_zone", values.zone()));
+	}
+
+	private ToolResult findCreated(Card card, Card.Event event) {
+		return tools.findEvent(card.runId(), CalendarConnector.eventId(card.id(), event.position()));
+	}
+
+	private boolean hasNewTime(Card card, Card.Event event) {
+		return calendar.find(card.runId(), event.moved().eventId())
+			.filter(now -> now.start().equals(event.values().start()) && now.end().equals(event.values().end()))
+			.isPresent();
+	}
+
+	/** Null when the event can be created or moved. */
 	private Reason reasonAgainst(Card card, Card.Event event) {
 		if (isLate(card)) {
 			return Reason.TOO_LATE;
+		}
+		if (event.isMove()) {
+			return null;
 		}
 		List<Busy> events = calendar.around(card.runId(), event.values().start(), event.values().end()).orElse(null);
 		if (events == null) {
@@ -200,7 +239,7 @@ public class EventMaker {
 		return !result.error() && "OK".equals(result.content().path("status").asString());
 	}
 
-	/** Finds out what became of events whose creation was interrupted. It creates nothing. */
+	/** Finds out what became of events whose creation or move was interrupted. It changes nothing. */
 	public void settle(UUID conversationId) {
 		approvals.expire(conversationId);
 		for (Card card : approvals.sending(conversationId)) {
@@ -215,8 +254,13 @@ public class EventMaker {
 		if (event.state() == CalendarChange.State.PROPOSED) {
 			approvals.ended(card.id(), event.position(), CalendarChange.State.NOT_DONE, Reason.TOO_LATE);
 		}
+		else if (event.state() == CalendarChange.State.STARTED && event.isMove()) {
+			// With the old time nobody knows whether the request is still on its way
+			approvals.ended(card.id(), event.position(),
+					hasNewTime(card, event) ? CalendarChange.State.DONE : CalendarChange.State.UNKNOWN, null);
+		}
 		else if (event.state() == CalendarChange.State.STARTED) {
-			ToolResult found = tools.findEvent(card.runId(), card.id(), event.position());
+			ToolResult found = findCreated(card, event);
 			boolean there = wasFound(found);
 			approvals.ended(card.id(), event.position(), there ? CalendarChange.State.DONE
 					: found.error() ? CalendarChange.State.UNKNOWN : CalendarChange.State.NOT_DONE,

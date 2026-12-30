@@ -8,8 +8,9 @@ All belong to the caller `APPROVAL`. No model gets their description, and any ot
 | `gmail_send_new` | to, subject, text, approval_id | `ASK`: runs only through an approved call | ID of the sent email |
 | `gmail_find_sent` | approval_id, since | `ALLOW` | ID of the sent email, or nothing found |
 | `calendar_create_event` (CDL-29) | approval_id, position, title, start, end, time_zone, location, description | `ASK`: runs only through an approved call | done |
-| `calendar_find_event` (CDL-29) | event_id | `ALLOW` | found or not; with CDL-57 also start, end, version, created by the user, guests, repeated, all day |
+| `calendar_find_event` (CDL-29) | event_id | `ALLOW` | found or not; since CDL-57 also start, end, version, created by the user, guests, repeated, all day |
 | `calendar_list_events` (exists) | from, to, max_results | `ALLOW` | for the overlap check of the card and the search just before creating |
+| `calendar_search_events` (CDL-57) | keywords, from, to, max_results | `ALLOW` | the events with these words, for the search of the event to move |
 | `calendar_move_event` (CDL-57) | approval_id, position, event_id, version, start, end, time_zone | `ASK`: runs only through an approved call | done |
 
 No tool has an argument for guests, and none deletes.
@@ -34,7 +35,7 @@ A failure of 1 to 5 sends nothing. The request goes out once, without a retry.
 A failure concerns only this event; the next one is still tried.
 
 ## Error codes
-`PERMISSION_DENIED`, `INVALID_ARGUMENTS`, `NOT_FOUND`: certainly not sent. `RESULT_UNKNOWN` and every other failure: unclear, so the app looks for the
+`PERMISSION_DENIED`, `INVALID_ARGUMENTS`, `NOT_FOUND`, and `CHANGED_MEANWHILE` for a move: certainly not sent or changed. `RESULT_UNKNOWN` and every other failure: unclear, so the app looks for the
 mark of the email.
 
 ## Gmail requests of the app

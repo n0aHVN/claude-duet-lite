@@ -19,8 +19,13 @@ import com.claudeduet.approval.Busy;
 import com.claudeduet.approval.EventCalendar;
 import com.claudeduet.approval.EventRules;
 import com.claudeduet.approval.EventRules.Problem;
+import com.claudeduet.approval.EventToMove;
+import com.claudeduet.approval.EventToMove.Result;
+import com.claudeduet.approval.EventToMove.Wanted;
 import com.claudeduet.approval.EventValues;
 import com.claudeduet.approval.EventsDraft;
+import com.claudeduet.approval.EventsDraft.Moved;
+import com.claudeduet.approval.ExistingEvent;
 import com.claudeduet.approval.SameMeeting;
 import com.claudeduet.connectors.gmail.OutgoingMessage;
 import com.claudeduet.llm.ModelException;
@@ -49,14 +54,20 @@ class MeetingProposals {
 		.comparing(Found::date, Comparator.nullsLast(Comparator.<LocalDate>naturalOrder()))
 		.thenComparing(Found::start, Comparator.nullsLast(Comparator.<LocalTime>naturalOrder()));
 
-	/** Why a meeting is not on the card. {@code MORE}: the card is full. */
+	/** Why a meeting is not on the card. {@code MOVED}: its event must not be moved, or could not be looked for. {@code SEVERAL}: more than one event of the calendar fits. {@code MORE}: the card is full. */
 	enum Kind {
 
-		MOVED, CANCELLED, UNCLEAR, ALREADY_THERE, OVER, NOT_POSSIBLE, CALENDAR_UNREADABLE, MORE
+		MOVED, SEVERAL, CANCELLED, UNCLEAR, ALREADY_THERE, OVER, NOT_POSSIBLE, CALENDAR_UNREADABLE, MORE
 
 	}
 
-	record Note(Kind kind, Found meeting) {
+	/** {@code several} are the events that the user has to choose from, only for that kind. */
+	record Note(Kind kind, Found meeting, List<Busy> several) {
+
+		Note(Kind kind, Found meeting) {
+			this(kind, meeting, List.of());
+		}
+
 	}
 
 	/** {@code events} are at most {@value EventsDraft#MAX_EVENTS}, in the order of their start. */
@@ -68,19 +79,22 @@ class MeetingProposals {
 
 	}
 
-	/** A meeting that can go on a card. */
-	private record Fit(Found meeting, EventValues values) {
+	/** A meeting that can go on a card. {@code moved} is null for a new event. */
+	private record Fit(Found meeting, EventValues values, Moved moved) {
 	}
 
 	private final ApprovalService approvals;
 
 	private final EventCalendar calendar;
 
+	private final EventToMove toMove;
+
 	private final Duration longestRead;
 
-	MeetingProposals(ApprovalService approvals, EventCalendar calendar, @Value("${app.mcp.timeout}") Duration longestRead) {
+	MeetingProposals(ApprovalService approvals, EventCalendar calendar, EventToMove toMove, @Value("${app.mcp.timeout}") Duration longestRead) {
 		this.approvals = approvals;
 		this.calendar = calendar;
+		this.toMove = toMove;
 		this.longestRead = longestRead;
 	}
 
@@ -89,6 +103,12 @@ class MeetingProposals {
 	 * @throws ModelException when no time is left to read the calendar
 	 */
 	Proposals prepare(UUID runId, UUID userId, List<Found> found, boolean fromBrief, Instant now, RunBudget budget) {
+		return prepare(runId, userId, found, fromBrief, null, now, budget);
+	}
+
+	/** {@code answer}: what the user said when several events of the calendar fitted, or null. */
+	Proposals prepare(UUID runId, UUID userId, List<Found> found, boolean fromBrief, String answer, Instant now,
+			RunBudget budget) {
 		List<Found> meetings = newest(found);
 		List<EventsDraft.Event> unwanted = fromBrief
 				? approvals.unwanted(userId, meetings.stream().map(meeting -> meeting.email().messageId()).distinct().toList())
@@ -108,24 +128,69 @@ class MeetingProposals {
 				continue;
 			}
 			Optional<List<Busy>> busy = busy(runId, start, end, days, budget);
+			if (kind == Kind.MOVED) {
+				if (busy.isEmpty()) {
+					notes.add(new Note(Kind.MOVED, meeting));
+					continue;
+				}
+				checkTime(budget);
+				Result old = toMove.find(runId, new Wanted(meeting.title(), meeting.oldDate(), meeting.oldStart(), start), busy.get(),
+						answer, LocalDateTime.ofInstant(now, calendar.zone()));
+				if (old.kind() == EventToMove.Kind.ONE) {
+					move(runId, meeting, old, start, days, now, budget).ifPresentOrElse(fits::add,
+							() -> notes.add(new Note(Kind.NOT_POSSIBLE, meeting)));
+					continue;
+				}
+				if (old.kind() != EventToMove.Kind.NONE) {
+					notes.add(note(meeting, old));
+					continue;
+				}
+				// No event has the old time, so the meeting is new for this calendar
+			}
 			EventValues values = new EventValues(meeting.title(), start, end, calendar.zone().getId(), meeting.location(),
 					description(meeting.email()), meeting.end() == null,
 					busy.map(events -> SameMeeting.overlaps(events, start, end)).orElse(List.of()));
 			if (busy.isPresent() && SameMeeting.isIn(busy.get(), values)) {
 				notes.add(new Note(Kind.ALREADY_THERE, meeting));
 			}
-			else if (kind == Kind.MOVED || busy.isEmpty()) {
-				notes.add(new Note((kind == Kind.MOVED) ? kind : Kind.CALENDAR_UNREADABLE, meeting));
+			else if (busy.isEmpty()) {
+				notes.add(new Note(Kind.CALENDAR_UNREADABLE, meeting));
 			}
 			else {
-				fits.add(new Fit(meeting, values));
+				fits.add(new Fit(meeting, values, null));
 			}
 		}
 		fits.stream().skip(EventsDraft.MAX_EVENTS).forEach(fit -> notes.add(new Note(Kind.MORE, fit.meeting())));
 		return new Proposals(fits.stream()
 			.limit(EventsDraft.MAX_EVENTS)
-			.map(fit -> new EventsDraft.Event(fit.meeting().email().messageId(), fit.values()))
+			.map(fit -> new EventsDraft.Event(fit.meeting().email().messageId(), fit.values(), fit.moved()))
 			.toList(), notes);
+	}
+
+	/** The event keeps its title, and its length when the email names no new end. Empty when it cannot have this time. */
+	private Optional<Fit> move(UUID runId, Found meeting, Result old, LocalDateTime start,
+			Map<LocalDate, Optional<List<Busy>>> days, Instant now, RunBudget budget) {
+		ExistingEvent event = old.event();
+		LocalDateTime end = (meeting.end() != null) ? end(meeting, start)
+				: start.plus(Duration.between(event.start(), event.end()));
+		if (EventRules.checkTimes(start, end, calendar.zone(), now).isPresent()) {
+			return Optional.empty();
+		}
+		Moved moved = new Moved(event.id(), event.version());
+		return Optional.of(new Fit(meeting, new EventValues(old.title(), start, end, calendar.zone().getId(), "",
+				description(meeting.email()), false,
+				busy(runId, start, end, days, budget).map(events -> SameMeeting.overlaps(events, start, end, moved)).orElse(List.of()),
+				event.start(), event.end()), moved));
+	}
+
+	private static Note note(Found meeting, Result old) {
+		return switch (old.kind()) {
+			case SEVERAL -> new Note(Kind.SEVERAL, meeting, old.several());
+			case ALREADY_MOVED -> new Note(Kind.ALREADY_THERE, meeting);
+			case NOT_MOVABLE -> new Note(Kind.MOVED, meeting.movedFrom(old.event().start()));
+			case UNREADABLE -> new Note(Kind.MOVED, meeting);
+			case ONE, NONE -> throw new IllegalArgumentException("Belongs on the card: " + old.kind());
+		};
 	}
 
 	/** Null when the meeting can be proposed, as far as the calendar allows it. */
@@ -166,14 +231,18 @@ class MeetingProposals {
 		if (oneDay && days.containsKey(start.toLocalDate())) {
 			return days.get(start.toLocalDate());
 		}
-		if (!budget.hasTimeFor(longestRead)) {
-			throw new ModelException(Reason.OUT_OF_TIME, "There was not enough time left to read the calendar");
-		}
+		checkTime(budget);
 		Optional<List<Busy>> events = calendar.around(runId, start, end);
 		if (oneDay) {
 			days.put(start.toLocalDate(), events);
 		}
 		return events;
+	}
+
+	private void checkTime(RunBudget budget) {
+		if (!budget.hasTimeFor(longestRead)) {
+			throw new ModelException(Reason.OUT_OF_TIME, "There was not enough time left to read the calendar");
+		}
 	}
 
 	private static boolean isAgain(EventsDraft.Event unwanted, Found meeting) {

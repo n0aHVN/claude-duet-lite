@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Hold title, start, end and whether it lasts whole days.
+1. Hold ID, title, start, end and whether it lasts whole days.
 
 ## 3. Key Methods
 
@@ -29,7 +29,7 @@ Birthday, 2026-12-31T00:00 to 2027-01-01T00:00, allDay = true
 ## 4. Dependencies
 
 - Uses: nothing.
-- Called by: `EventCalendar` makes it; `SameMeeting` and `MeetingProposals` read it.
+- Called by: `EventCalendar` makes it; `SameMeeting`, `EventToMove` and `MeetingProposals` read it.
 - Collaborates with: `EventValues.Overlap`.
 
 ## 5. Position in Workflow

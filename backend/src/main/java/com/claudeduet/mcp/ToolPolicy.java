@@ -36,7 +36,8 @@ public class ToolPolicy {
 		CALENDAR_WORKER("calendar", Set.of(ToolDefinitions.CALENDAR_LIST)),
 		/** Everything about a card: its checks, and the step after the user has pressed a button. No model speaks for it or sees its tools. */
 		APPROVAL("approval", Set.of(ToolDefinitions.GMAIL_SEND_REPLY, ToolDefinitions.GMAIL_SEND_NEW, ToolDefinitions.GMAIL_FIND_SENT,
-				ToolDefinitions.CALENDAR_CREATE, ToolDefinitions.CALENDAR_FIND, ToolDefinitions.CALENDAR_LIST));
+				ToolDefinitions.CALENDAR_CREATE, ToolDefinitions.CALENDAR_MOVE, ToolDefinitions.CALENDAR_FIND,
+				ToolDefinitions.CALENDAR_SEARCH, ToolDefinitions.CALENDAR_LIST));
 
 		private final String scope;
 
@@ -76,8 +77,13 @@ public class ToolPolicy {
 					"find out after an unclear answer whether an approved email was sent; reads only our own mark", Risk.LOW),
 			new Rule(ToolDefinitions.CALENDAR_CREATE, Permission.ASK,
 					"add one event with the values that the user approved; without guests, and the user can delete it", Risk.MEDIUM),
+			new Rule(ToolDefinitions.CALENDAR_MOVE, Permission.ASK,
+					"give one event of the user without guests the time that the user approved; only while it is as on the card",
+					Risk.MEDIUM),
 			new Rule(ToolDefinitions.CALENDAR_FIND, Permission.ALLOW,
-					"find out after an unclear answer whether an approved event was created; reads only our own ID", Risk.LOW));
+					"read whether one event exists, its time and whether it may be moved; no title and no names", Risk.LOW),
+			new Rule(ToolDefinitions.CALENDAR_SEARCH, Permission.ALLOW,
+					"find the event that an email moves; shows private details with text of strangers, but to no model", Risk.MEDIUM));
 
 	/** Empty when the tool is not on the list, so it is forbidden. */
 	public Optional<Rule> find(String tool) {

@@ -295,7 +295,7 @@
         160,
         80
       ],
-      "detail": "ApprovalService keeps the cards and allows one decision. EmailSender sends and EventMaker creates events, both through mcp."
+      "detail": "ApprovalService keeps the cards and allows one decision. EmailSender sends and EventMaker creates or moves events, both through mcp."
     }
   ],
   "connections": [

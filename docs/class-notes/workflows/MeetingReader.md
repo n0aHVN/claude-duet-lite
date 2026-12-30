@@ -33,6 +33,8 @@ Email of Monday: "Alpha meeting tomorrow at 10:00 in Room 3"
 title Alpha meeting, date 2026-12-29, start 10:00, end unknown, location Room 3, change NEW
 ```
 
+For a moved meeting it also gives the old day and time, if the email names them.
+
 ## 4. Dependencies
 
 - Uses: `CheckedCall`, `PromptTemplate`, `EventRules`, `TitleWords`.

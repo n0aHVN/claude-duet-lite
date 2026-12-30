@@ -146,10 +146,11 @@
   later needs one line and a new sign-in.
 
 ## R22. Moving an event (CDL-57)
-- **Finding it**: code reads the days of the old time when the email names it, otherwise searches the title words from today to one year ahead. `SameMeeting` decides which
-  events fit. The list must be complete. None: a normal new event. Several: the app names them and asks; the answer goes the same way again, with the
-  start that the user gives. One: then the event is read by ID for the facts that the list does not give: created by
+- **Finding it**: code reads the days of the old time when the email names it, otherwise searches the title words from today to one year ahead (tool `calendar_search_events`, one search for each of up to 5 words). `SameMeeting` decides which
+  events fit. The list must be complete. None: a normal new event. Several: the app names them and asks; the email is read again without the answer, and code matches the answer
+  with the day and time of these events, because a model could take that time for the new one. One: then the event is read by ID for the facts that the list does not give: created by
   the user (`creator.self`), guests, repeated, all day, and its version (`etag`).
+- **Also**: an old day in the past means a new event; an event that has the new time already means nothing to do; when the calendar cannot be read, or the event must not be moved, the app names both times.
 - **Changing it**: a patch with only `start` and `end`, `sendUpdates=none` and the header `If-Match` with the version of the card. Google answers 412 when the event has
   changed since, and then nothing happens. This is FR-047 without a gap between reading and changing.
 - **Unclear answer**: read the event again. New time: moved. Old time or not readable: not known.

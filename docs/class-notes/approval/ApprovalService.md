@@ -6,7 +6,7 @@
 
 ## 1. Purpose
 
-- Exists to: keep the cards on which the user approves an email or events, and decide which change of a card is allowed.
+- Exists to: keep the cards on which the user approves an email, new events or moved events, and decide which change of a card is allowed.
 - Solves: an approval must belong to one user, one run, one exact content and a short time. No model and no page can decide that.
 
 ## 2. Responsibilities

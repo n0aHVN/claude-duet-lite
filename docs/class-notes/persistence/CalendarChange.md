@@ -13,6 +13,7 @@
 
 1. Hold the encrypted values and their fingerprint.
 2. Hold tick, state and reason.
+3. Hold the kind: `CREATE`, or `MOVE` with the ID and version of the event.
 
 ## 3. Key Methods
 
@@ -28,6 +29,7 @@
 | 1 | yes | `DONE` | |
 | 2 | yes | `NOT_DONE` | `ALREADY_THERE` |
 | 3 | no | `PROPOSED` | |
+| 4, a move | yes | `NOT_DONE` | `EVENT_CHANGED` |
 
 ## 4. Dependencies
 

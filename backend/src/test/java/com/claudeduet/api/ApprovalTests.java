@@ -3,6 +3,7 @@ package com.claudeduet.api;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -129,13 +130,17 @@ class ApprovalTests extends IntegrationTest {
 	private static final LocalDate TOMORROW = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1);
 
 	private void anEventWaits() {
+		anEventWaits("NEW");
+	}
+
+	private void anEventWaits(String change) {
 		google.addMessage("m2", "Lan <lan@example.com>", "Kite", Instant.now().minusSeconds(3600), "Kite wombat tomorrow at 10:00");
 		model.meetings = JsonMapper.shared()
 			.writeValueAsString(Map.of("meetings",
 					List.of(Map.ofEntries(Map.entry("email", "E1"), Map.entry("title", "Kite wombat"), Map.entry("date", TOMORROW.toString()),
 							Map.entry("date_words", "tomorrow"), Map.entry("weekday", "none"), Map.entry("start", "10:00"),
 							Map.entry("end", "none"), Map.entry("time_words", "10:00"), Map.entry("other_zone", false),
-							Map.entry("location", "none"), Map.entry("change", "NEW"), Map.entry("old_date", "none"),
+							Map.entry("location", "none"), Map.entry("change", change), Map.entry("old_date", "none"),
 							Map.entry("old_start", "none")))));
 		model.answer(REPLY.replace("EMAIL_REPLY", "EMAIL_EVENT").replace("email-reply", "email-event"), SEARCH.replace("Alpha", "Kite"));
 		id = json(browser.postJson("/api/runs", "{\"request\":\"Add Kite to my calendar\"}").body()).at("/card/id").asString();
@@ -172,6 +177,28 @@ class ApprovalTests extends IntegrationTest {
 		assertThat(google.createRequests).hasSize(1);
 		assertThat(lastMessage().path("status").asString()).isEqualTo("COMPLETED");
 		assertThat(output.getAll()).doesNotContain("wombat", "Alpha walk", "Design review");
+	}
+
+	@Test
+	void movesTheEventToTheTimeOnTheScreen(CapturedOutput output) {
+		OffsetDateTime old = OffsetDateTime.parse(TOMORROW + "T09:00:00+07:00");
+		google.addEvent("e1", "Kite wombat", old, old.plusMinutes(30), Map.of());
+		anEventWaits("MOVED");
+
+		JsonNode shown = lastMessage().at("/card/events/0");
+		assertThat(shown.path("kind").asString()).isEqualTo("MOVE");
+		assertThat(shown.path("oldStart").asString()).startsWith(TOMORROW + "T09:00");
+		assertThat(events("approve", event(1, "Another title", "10:00", "10:30")).at("/problems/0/code").asString()).isEqualTo("NOT_EDITABLE");
+		assertThat(google.moveRequests).isEmpty();
+
+		JsonNode card = events("approve", event(1, "Kite wombat", "10:15", "10:45"));
+		assertThat(card.at("/events/0/state").asString()).isEqualTo("DONE");
+		assertThat(google.moved).singleElement()
+			.satisfies(change -> assertThat(change.at("/start/dateTime").asString()).startsWith(TOMORROW + "T10:15"));
+		events("approve", event(1, "Kite wombat", "11:00", "11:30"));
+		assertThat(google.moveRequests).hasSize(1);
+		assertThat(google.createRequests).as("no second event").isEmpty();
+		assertThat(output.getAll()).doesNotContain("wombat");
 	}
 
 	@Test

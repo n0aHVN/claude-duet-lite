@@ -20,10 +20,10 @@ public final class EventRules {
 
 	private static final Duration LONGEST = Duration.ofHours(24);
 
-	/** {@code NOTHING_TICKED} belongs to no single event. */
+	/** {@code NOTHING_TICKED} belongs to no single event. {@code NOT_EDITABLE}: another title or place for an event that is only moved. */
 	public enum Problem {
 
-		NOTHING_TICKED, UNKNOWN_POSITION, TITLE, LOCATION, TIME_NOT_REAL, IN_THE_PAST, TOO_FAR, END_BEFORE_START, TOO_LONG
+		NOTHING_TICKED, UNKNOWN_POSITION, TITLE, LOCATION, TIME_NOT_REAL, IN_THE_PAST, TOO_FAR, END_BEFORE_START, TOO_LONG, NOT_EDITABLE
 
 	}
 

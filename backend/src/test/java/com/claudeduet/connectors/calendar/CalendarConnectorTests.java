@@ -258,8 +258,8 @@ class CalendarConnectorTests extends IntegrationTest {
 		assertThat(sent.path("id").asString()).isEqualTo("cdl0f1e2d3c4b5a69788796a5b4c3d2e1f01").matches("[a-v0-9]{5,1024}");
 		assertThat(sent.path("start").path("dateTime").asString()).isEqualTo("2026-12-31T10:00:00.000+07:00");
 		assertThat(sent.path("start").path("timeZone").asString()).isEqualTo("Asia/Ho_Chi_Minh");
-		assertThat(calendar.exists(user, APPROVAL, 1)).isTrue();
-		assertThat(calendar.exists(user, APPROVAL, 2)).isFalse();
+		assertThat(calendar.find(user, CalendarConnector.eventId(APPROVAL, 1))).isPresent();
+		assertThat(calendar.find(user, CalendarConnector.eventId(APPROVAL, 2))).isEmpty();
 	}
 
 	@Test
@@ -281,6 +281,69 @@ class CalendarConnectorTests extends IntegrationTest {
 		assertThat(failure(this::create)).hasMessageContaining("Creating events").extracting(ConnectorException::getCode)
 			.isEqualTo(Code.PERMISSION_DENIED);
 		assertThat(google.createRequests).hasSize(2);
+	}
+
+	private void move(String version) {
+		calendar.move(user, "e1", version, TEN.plusDays(1), TEN.plusDays(1).plusHours(2));
+	}
+
+	@Test
+	void movesAnEventAndTellsNobody() {
+		google.addEvent("e1", "Alpha", TEN.toOffsetDateTime(), TEN.plusHours(1).toOffsetDateTime(), Map.of("location", "Room 3"));
+		String version = calendar.find(user, "e1").orElseThrow().version();
+
+		move(version);
+
+		assertThat(google.moveRequests).singleElement().satisfies(uri -> {
+			assertThat(uri.getPath()).endsWith("/calendars/primary/events/e1");
+			assertThat(uri.getQuery()).contains("sendUpdates=none");
+		});
+		assertThat(google.moved.getFirst().propertyNames()).containsExactlyInAnyOrder("start", "end");
+		assertThat(google.events).singleElement().satisfies(event -> assertThat(event).containsEntry("location", "Room 3"));
+		assertThat(calendar.find(user, "e1").orElseThrow().start()).isEqualTo("2027-01-01T10:00:00+07:00");
+		assertThat(failure(() -> move(version)).getCode()).as("it has another version now").isEqualTo(Code.CHANGED_MEANWHILE);
+		assertThat(google.moved).hasSize(1);
+	}
+
+	@Test
+	void anUnclearAnswerToAMoveIsNotTriedAgain() {
+		google.addEvent("e1", "Alpha", TEN.toOffsetDateTime(), TEN.plusHours(1).toOffsetDateTime(), Map.of());
+		google.creating = FakeGoogle.Sending.ANSWER_LOST;
+
+		assertThat(failure(() -> move("\"v1\"")).getCode()).isEqualTo(Code.RESULT_UNKNOWN);
+		assertThat(google.moveRequests).hasSize(1);
+		google.events.clear();
+		google.creating = FakeGoogle.Sending.WORKS;
+		assertThat(failure(() -> move("\"v1\"")).getCode()).isEqualTo(Code.NOT_FOUND);
+	}
+
+	private FoundEvent found(Map<String, Object> more) {
+		google.events.clear();
+		google.addEvent("e1", "Alpha", TEN.toOffsetDateTime(), TEN.plusHours(1).toOffsetDateTime(), more);
+		return calendar.find(user, "e1").orElseThrow();
+	}
+
+	@Test
+	void saysWhetherAnEventMayBeMoved() {
+		assertThat(found(Map.of())).isEqualTo(
+				new FoundEvent("\"v1\"", "2026-12-31T10:00:00+07:00", "2026-12-31T11:00:00+07:00", false, true, false, false));
+		assertThat(found(Map.of("creator", Map.of("email", "lan@example.com"))).createdByUser()).isFalse();
+		assertThat(found(Map.of("attendees", List.of(Map.of("self", true)))).guests()).isFalse();
+		assertThat(found(Map.of("attendees", List.of(Map.of("self", true), Map.of("email", "lan@example.com")))).guests()).isTrue();
+		assertThat(found(Map.of("attendeesOmitted", true)).guests()).isTrue();
+		assertThat(found(Map.of("recurringEventId", "weekly")).repeated()).isTrue();
+		assertThat(found(Map.of("start", Map.of("date", "2026-12-31"), "end", Map.of("date", "2027-01-01"))).allDay()).isTrue();
+		google.events.set(0, Map.of("id", "e1", "status", "cancelled"));
+		assertThat(calendar.find(user, "e1")).isEmpty();
+	}
+
+	@Test
+	void searchesWords() {
+		google.addEvent("e1", "Alpha sync", TEN.toOffsetDateTime(), TEN.plusHours(1).toOffsetDateTime(), Map.of());
+		google.addEvent("e2", "Beta", TEN.toOffsetDateTime(), TEN.plusHours(1).toOffsetDateTime(), Map.of());
+
+		CalendarRange range = new CalendarRange(TEN.minusDays(1).toInstant(), TEN.plusDays(1).toInstant());
+		assertThat(calendar.search(user, "alpha", range, 10).records()).extracting(EvidenceRecord::providerId).containsExactly("e1");
 	}
 
 	@Test

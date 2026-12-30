@@ -20,11 +20,13 @@
 |---|---|
 | `of()` | The language of the brief |
 | `line()` | The sentence for one note |
+| `asksWhich()` | True when the last answer asked which event is moved |
 
 ### Example
 
 ```text
 UNCLEAR, no start: What time does "Alpha" start on Thursday 31/12/2026? The email gives no clear start. …
+SEVERAL: names the fitting events and ends with "Which one is it?"
 CANCELLED: "Alpha" is cancelled. I never delete events, so please remove it …
 ```
 

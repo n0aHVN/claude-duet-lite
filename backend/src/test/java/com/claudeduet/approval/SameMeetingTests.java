@@ -37,10 +37,10 @@ class SameMeetingTests {
 	@Test
 	void namesEventsAtTheSameTime() {
 		LocalDateTime ten = at("2026-12-31T10:00");
-		List<Busy> events = List.of(new Busy("before", ten.minusHours(1), ten, false),
-				new Busy("Design review", ten.plusMinutes(30), ten.plusHours(2), false),
-				new Busy("birthday", at("2026-12-31T00:00"), at("2027-01-01T00:00"), true),
-				new Busy("after", ten.plusHours(1), ten.plusHours(2), false));
+		List<Busy> events = List.of(new Busy("e1", "before", ten.minusHours(1), ten, false),
+				new Busy("e2", "Design review", ten.plusMinutes(30), ten.plusHours(2), false),
+				new Busy("e1", "birthday", at("2026-12-31T00:00"), at("2027-01-01T00:00"), true),
+				new Busy("e1", "after", ten.plusHours(1), ten.plusHours(2), false));
 
 		assertThat(SameMeeting.overlaps(events, ten, ten.plusHours(1)))
 			.containsExactly(new Overlap("Design review", ten.plusMinutes(30), ten.plusHours(2)));

@@ -47,7 +47,16 @@ public class ToolDefinitions {
 	/** Creates an event. Only {@link ToolExecutor#callApproved} can run it. */
 	public static final String CALENDAR_CREATE = "calendar_create_event";
 
+	/** Moves an event. Only {@link ToolExecutor#callApproved} can run it. */
+	public static final String CALENDAR_MOVE = "calendar_move_event";
+
 	public static final String CALENDAR_FIND = "calendar_find_event";
+
+	public static final String CALENDAR_SEARCH = "calendar_search_events";
+
+	/** Google uses letters, digits, and signs such as _ in the date of a repeated event. */
+	private static final String EVENT_ID = """
+			"event_id": {"type": "string", "pattern": "^[A-Za-z0-9_@.-]{1,1024}$", "description": "What Google calls the event."}""";
 
 	private static final String CARD_EVENT = """
 			"approval_id": {"type": "string", "pattern": "^[0-9a-f-]{36}$", "description": "The approval of the user."},
@@ -138,10 +147,27 @@ public class ToolDefinitions {
 							"description": {"type": "string", "maxLength": 1000, "description": "Which email it comes from."},
 							"""
 							+ CARD_EVENT + "}}"),
-			new Definition(CALENDAR_FIND, SourceType.CALENDAR, GoogleConnectionService.CALENDAR_SCOPE, Set.of("approval_id"), true,
-					"Looks for the event that an approval created.", """
-							{"type": "object", "additionalProperties": false, "required": ["approval_id", "position"], "properties": {
-							""" + CARD_EVENT + "}}"));
+			new Definition(CALENDAR_MOVE, SourceType.CALENDAR, GoogleConnectionService.CALENDAR_WRITE_SCOPE,
+					Set.of("approval_id", "event_id", "version", "start", "end", "time_zone"), false,
+					"Gives one approved event of the user's main calendar a new start and end, once, if it has not changed since.", """
+							{"type": "object", "additionalProperties": false,
+							"required": ["approval_id", "position", "event_id", "version", "start", "end", "time_zone"], "properties": {
+							"version": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The state of the event on the card."},
+							"start": {"type": "string", "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}$", "description": "Local time, such as 2026-12-31T10:00."},
+							"end": {"type": "string", "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}$", "description": "Local time, such as 2026-12-31T11:00."},
+							"time_zone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The time zone of the user."},
+							""" + EVENT_ID + ",\n" + CARD_EVENT + "}}"),
+			new Definition(CALENDAR_FIND, SourceType.CALENDAR, GoogleConnectionService.CALENDAR_SCOPE, Set.of("event_id"), true,
+					"Reads the time of one event, its version, and whether it has guests or repeats.", """
+							{"type": "object", "additionalProperties": false, "required": ["event_id"], "properties": {
+							""" + EVENT_ID + "}}"),
+			new Definition(CALENDAR_SEARCH, SourceType.CALENDAR, GoogleConnectionService.CALENDAR_SCOPE, Set.of("keywords"),
+					"Lists the events of the user's main calendar that have all of these words, earliest first.", """
+							{"type": "object", "additionalProperties": false, "required": ["keywords", "from", "to"], "properties": {
+							"keywords": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Words of the event."},
+							"from": {"type": "string", "format": "date-time", "description": "Start of the range, ISO 8601 with an offset."},
+							"to": {"type": "string", "format": "date-time", "description": "End of the range, ISO 8601 with an offset."},
+							""" + MAX_RESULTS + "}}"));
 
 	public List<Definition> all() {
 		return all;

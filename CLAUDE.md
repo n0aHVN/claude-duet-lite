@@ -34,7 +34,7 @@ EmailCard.tsx -> app/actions.ts -> lib/api.ts -> ApprovalController -> EmailSend
   -> ToolExecutor.callApproved -> McpToolClient -> McpServerConfig -> GmailConnector.sendReply | sendNew
 
 EventsCard.tsx -> … -> ApprovalController -> EventMaker (reads the calendar again) -> ApprovalService (one decision)
-  -> ToolExecutor.callApproved -> … -> CalendarConnector.create
+  -> ToolExecutor.callApproved -> … -> CalendarConnector.create | move
 ```
 
 ### Backend: `backend/src/main/java/com/claudeduet/`
@@ -45,14 +45,14 @@ EventsCard.tsx -> … -> ApprovalController -> EventMaker (reads the calendar ag
 | `conversation` | Receives a message, keeps the chat and the emails and events it named, continues interrupted runs | `ConversationService`, `ConversationContext`, `ResumeService` |
 | `routing` | Describes a request, selects its path, starts and ends the run | `RunService`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry` |
 | `harness` | Paths of one read (`DirectLookup`) and of several reads (`AgentLoop`), with plan, compaction, repeat check and saved steps | `AgentLoop`, `DirectLookup`, `Planner`, `History`, `StepLog` |
-| `approval` | Cards that wait for the user, sending an approved email once, creating approved events once | `ApprovalService`, `EmailSender`, `EventMaker`, `EventRules`, `SameMeeting`, `Fingerprint` |
+| `approval` | Cards that wait for the user, sending an approved email once, creating or moving approved events once | `ApprovalService`, `EmailSender`, `EventMaker`, `EventToMove`, `EventRules`, `SameMeeting`, `Fingerprint` |
 | `workflows` | Daily brief and urgent emails, in five fixed stages; a reply to one email, a new email to a typed address, an event from an email and events that the user describes, up to the card | `EventWorkflow`, `OwnEventWorkflow`, `OwnEventReader`, `MeetingReader`, `MeetingProposals`, `EmailTarget`, `ReplyWorkflow`, `ReplyWriter`, `NewEmailWorkflow`, `TypedAddresses`, `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
 | `agent` | Workers of a multi-agent review: brief, reads, checked findings | `Worker`, `WorkerBrief`, `FindingCheck` |
 | `orchestrator` | Review of emails and calendar: reads topic and days, runs both workers at the same time, compares their findings, writes the report | `ReviewOrchestrator`, `ReviewScope`, `FindingPairs`, `ReviewText` |
 | `skills` | Finds, chooses and loads the app's own Skills | `SkillService`, `SkillSelector`, `SkillLibrary` |
 | `grounding` | Labels what was read, finds quotes, decides whether an answer has evidence | `CompletionCheck`, `ReadItems`, `Passages`, `ContextAnswer` |
 | `mcp` | The tools, and the only checked way to call them | `ToolExecutor`, `ToolPolicy`, `ToolDefinitions`, `McpServerConfig` |
-| `connectors` | Reads Gmail and Calendar, sends an approved email, creates an approved event: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `calendar/CalendarConnector` |
+| `connectors` | Reads Gmail and Calendar, sends an approved email, creates or moves an approved event: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `calendar/CalendarConnector` |
 | `llm` | Model calls, model for each prompt, output checks, budget of a run | `OpenRouterClient`, `CheckedCall`, `RunBudget`, `PromptTemplate` |
 | `security` | Google sign-in, sessions, token encryption | `SecurityConfig`, `GoogleConnectionService`, `TokenCipher` |
 | `persistence` | JPA entities and repositories | `Run`, `Span`, `Evidence`, `KeptEmail`, `RunStep`, `Approval`, `OutgoingEmail`, `CalendarChange` |

@@ -13,7 +13,8 @@
 
 1. Hold the events in the order of their start.
 2. Remember whether they come from a brief, and whether that brief missed a source.
-3. Name the card that it corrects, if any (`replaces`).
+3. Name for a move the event and its version (`Moved`).
+4. Name the card that it corrects, if any (`replaces`).
 
 ## 3. Key Methods
 

@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The backend can read, send an email that the user approved (ADR 0013) and create an event that the user approved
- * (ADR 0006). It cannot delete anything, or change mail or events. Every request of Google's libraries has its own
+ * (ADR 0006), and move one that the user approved (ADR 0015). It cannot delete anything, or change mail. Every request of Google's libraries has its own
  * class, and a compiled class names all classes it uses. So the compiled code may name only these requests.
  */
 class ReadOnlyTests {
@@ -31,7 +31,8 @@ class ReadOnlyTests {
 			"com/google/api/services/gmail/Gmail$Users$Messages$Send",
 			"com/google/api/services/calendar/Calendar$Events$List",
 			"com/google/api/services/calendar/Calendar$Events$Get",
-			"com/google/api/services/calendar/Calendar$Events$Insert");
+			"com/google/api/services/calendar/Calendar$Events$Insert",
+			"com/google/api/services/calendar/Calendar$Events$Patch");
 
 	/** These send nothing by themselves. */
 	private static final Set<String> HELPERS = Set.of("com/google/api/services/gmail/Gmail$Builder",
@@ -53,7 +54,7 @@ class ReadOnlyTests {
 	}
 
 	@Test
-	void theBackendOnlyReadsSendsAndCreates() throws IOException {
+	void theBackendOnlyReadsSendsCreatesAndMoves() throws IOException {
 		assertThat(requestsIn(Path.of("target", "classes"))).isEqualTo(new TreeSet<>(ALLOWED));
 	}
 
@@ -61,6 +62,7 @@ class ReadOnlyTests {
 	void eachChangeHasOnePlace() throws IOException {
 		assertThat(classesWith("Gmail$Users$Messages$Send")).containsExactly("GmailConnector.class");
 		assertThat(classesWith("Calendar$Events$Insert")).containsExactly("CalendarConnector.class");
+		assertThat(classesWith("Calendar$Events$Patch")).containsExactly("CalendarConnector.class");
 	}
 
 	private static List<String> classesWith(String request) throws IOException {

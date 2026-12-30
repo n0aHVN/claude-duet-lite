@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import com.claudeduet.mcp.ToolDefinitions;
+
 /** Binds an approval to one user, one run, one tool and the exact content of the email or the events. */
 public final class Fingerprint {
 
@@ -27,6 +29,13 @@ public final class Fingerprint {
 		return of(userId.toString(), runId.toString(), tool, String.valueOf(position),
 				(messageId != null) ? messageId : "", title, start, end, zone, location,
 				description);
+	}
+
+	/** A new time for the event {@code eventId} while it still has this version. */
+	public static String ofMove(UUID userId, UUID runId, int position, String messageId, String eventId, String version,
+			String start, String end, String zone) {
+		return of(userId.toString(), runId.toString(), ToolDefinitions.CALENDAR_MOVE, String.valueOf(position),
+				(messageId != null) ? messageId : "", eventId, version, start, end, zone);
 	}
 
 	/** The whole card: the fingerprints of its ticked events, in their order. */

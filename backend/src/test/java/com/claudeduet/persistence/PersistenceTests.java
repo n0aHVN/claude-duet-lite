@@ -185,7 +185,7 @@ class PersistenceTests extends IntegrationTest {
 		assertThatExceptionOfType(DataIntegrityViolationException.class).as("an email has no brief")
 			.isThrownBy(() -> jdbc.update(approval, run.getId(), anna.getId(), "SEND_REPLY"));
 		jdbc.update(approval, run.getId(), anna.getId(), "CHANGE_CALENDAR");
-		String event = "INSERT INTO calendar_change SELECT id, ?, 'm1', 'x', repeat('a', 64), ?, ?, ? FROM approval";
+		String event = "INSERT INTO calendar_change (approval_id, position, source_message_id, encrypted_values, fingerprint, ticked, state, reason) SELECT id, ?, 'm1', 'x', repeat('a', 64), ?, ?, ? FROM approval";
 		jdbc.update(event, 1, true, "PROPOSED", null);
 
 		for (Object[] wrong : new Object[][] { { 1, true, "PROPOSED", null }, { 6, true, "PROPOSED", null },
@@ -193,6 +193,12 @@ class PersistenceTests extends IntegrationTest {
 			assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> jdbc.update(event, wrong));
 		}
 		jdbc.update(event.replace("'m1'", "null"), 2, true, "PROPOSED", null);
+		jdbc.update("UPDATE calendar_change SET kind = 'MOVE', event_id = 'e1', event_version = 'v1', state = 'NOT_DONE',"
+				+ " reason = 'EVENT_CHANGED' WHERE position = 2");
+		for (String wrong : List.of("kind = 'DELETE'", "kind = 'CREATE'", "event_id = NULL", "event_version = NULL")) {
+			assertThatExceptionOfType(DataIntegrityViolationException.class).as(wrong)
+				.isThrownBy(() -> jdbc.update("UPDATE calendar_change SET " + wrong + " WHERE position = 2"));
+		}
 		assertThatExceptionOfType(DataIntegrityViolationException.class).as("only events replace a certain card")
 			.isThrownBy(() -> jdbc.update("UPDATE approval SET action = 'SEND_REPLY', replaces_id = id"));
 		runs.deleteById(run.getId());

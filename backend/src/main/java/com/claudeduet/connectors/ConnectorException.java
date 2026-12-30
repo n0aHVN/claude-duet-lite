@@ -11,7 +11,9 @@ public class ConnectorException extends RuntimeException {
 
 		INVALID_TOOL, INVALID_ARGUMENTS, PERMISSION_DENIED, NOT_FOUND, CONNECTOR_UNAVAILABLE,
 		/** A change was sent, but nobody knows whether it happened. */
-		RESULT_UNKNOWN
+		RESULT_UNKNOWN,
+		/** Nothing was changed, because the entry is no longer as it was when the user saw it. */
+		CHANGED_MEANWHILE
 
 	}
 

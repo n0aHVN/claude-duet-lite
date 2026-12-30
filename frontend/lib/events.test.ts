@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  approveLabel,
   type CalendarEvent,
   dayOf,
   eventInputs,
@@ -25,6 +26,9 @@ const input = (values: Partial<EventInput> = {}): EventInput => ({
 
 const event = (values: Partial<CalendarEvent> = {}): CalendarEvent => ({
   ...input(),
+  kind: "CREATE",
+  oldStart: null,
+  oldEnd: null,
   ticked: true,
   zone: "Asia/Ho_Chi_Minh",
   endIsDefault: true,
@@ -46,6 +50,11 @@ describe("the values of an event", () => {
     assert.equal(problemOf(input({ start: "" })), "TIME_NOT_REAL");
     assert.equal(problemOf(input({ start: "2027-02-30T10:00" })), "TIME_NOT_REAL");
     assert.equal(problemOf(input({ end: "2026-12-31T10:00" })), "END_BEFORE_START");
+  });
+
+  test("of a move only look at the time", () => {
+    assert.equal(problemOf(input({ title: "" }), "MOVE"), null);
+    assert.equal(problemOf(input({ end: "2026-12-31T10:00" }), "MOVE"), "END_BEFORE_START");
   });
 
   test("have a text for every problem, also for an unknown one", () => {
@@ -83,6 +92,15 @@ describe("the texts of an event", () => {
     assert.equal(eventResult(event({ ticked: false, state: "PROPOSED" })), "Not chosen");
     assert.equal(eventResult(event({ state: "NOT_DONE", reason: "ALREADY_THERE" })), "Not added: it is already in your calendar.");
     assert.match(eventResult(event({ state: "UNKNOWN" })), /Not known/);
+  });
+
+  test("speak of moving when an event was moved", () => {
+    assert.equal(eventResult(event({ kind: "MOVE" })), "Moved in your calendar");
+    assert.match(eventResult(event({ kind: "MOVE", state: "NOT_DONE", reason: "EVENT_CHANGED" })), /^Not moved: the event was changed or deleted/);
+    assert.equal(approveLabel(["CREATE"]), "Approve and create");
+    assert.equal(approveLabel(["MOVE", "MOVE"]), "Approve and move");
+    assert.equal(approveLabel(["MOVE", "CREATE"]), "Approve changes");
+    assert.equal(eventsEnd("SENT", [event({ kind: "MOVE" })], false)?.text, "I changed your calendar.");
   });
 });
 

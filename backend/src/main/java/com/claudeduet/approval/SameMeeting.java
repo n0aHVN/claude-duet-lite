@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.claudeduet.approval.EventValues.Overlap;
+import com.claudeduet.approval.EventsDraft.Moved;
 import com.claudeduet.common.TitleWords;
 
 /** Whether a proposed event is in the calendar already, or only at the same time as another one (FR-035). */
@@ -32,6 +33,11 @@ public final class SameMeeting {
 
 	public static boolean isIn(List<Busy> events, EventValues proposed) {
 		return events.stream().anyMatch(event -> is(proposed.title(), proposed.start(), event.title(), event.start()));
+	}
+
+	/** An event does not overlap with itself. {@code moved} is null for a new one. */
+	public static List<Overlap> overlaps(List<Busy> events, LocalDateTime start, LocalDateTime end, Moved moved) {
+		return overlaps(events.stream().filter(event -> moved == null || !event.id().equals(moved.eventId())).toList(), start, end);
 	}
 
 	/** Events of whole days, such as a birthday, do not count. */

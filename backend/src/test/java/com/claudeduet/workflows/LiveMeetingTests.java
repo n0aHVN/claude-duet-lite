@@ -53,6 +53,13 @@ class LiveMeetingTests {
 					Change.NEW),
 			new Case("Call", "Can you join a call about the Mango contract the day after tomorrow at 16:00?", "call", "2026-12-30", "16:00",
 					Change.NEW),
+			new Case("Orchid review", "The Orchid review on Thursday is now at 15:00 instead of 10:00.", "orchid", "2026-12-31", "15:00",
+					Change.MOVED),
+			new Case("Dời lịch", "Buổi họp Mai lúc 9h thứ Tư được dời sang 14h thứ Sáu nhé.", "mai", "2027-01-01", "14:00", Change.MOVED),
+			new Case("Sorry", "Sorry, I have to push our Falcon call from tomorrow 10:00 to Monday, 4 January at 11:30.", "falcon",
+					"2027-01-04", "11:30", Change.MOVED),
+			new Case("New date", "The Violet planning of 5 January 2027 moves to 7 January 2027. The time stays 09:00.", "violet", "2027-01-07",
+					"09:00", Change.MOVED),
 			new Case("Your invoice", "Your invoice of 28 December is ready. Please pay before 10 January 2027.", null, null, null, null),
 			new Case("New year sale", "50% off everything until Thursday 23:59! Shop now.", null, null, null, null),
 			new Case("Notes of the Delta meeting", "Here are the notes of the Delta meeting of last Friday at 10:00. Thanks for coming.", null,
@@ -74,11 +81,11 @@ class LiveMeetingTests {
 			System.out.println("Live meeting: " + (asExpected ? "right" : "WRONG") + " | " + one.subject() + " | "
 					+ ((found == null) ? "no answer"
 							: found.stream().map(meeting -> meeting.title() + ", " + meeting.date() + " " + meeting.start() + "-" + meeting.end()
-									+ ", " + meeting.location() + ", " + meeting.change()).toList()));
+									+ ", " + meeting.location() + ", " + meeting.change() + ", from " + meeting.oldDate() + " " + meeting.oldStart()).toList()));
 			return asExpected;
 		}).toList();
 
-		assertThat(right.stream().filter(Boolean::booleanValue).count()).isGreaterThanOrEqualTo(11);
+		assertThat(right.stream().filter(Boolean::booleanValue).count()).isGreaterThanOrEqualTo(14);
 	}
 
 	private static boolean fits(Case one, Found found) {

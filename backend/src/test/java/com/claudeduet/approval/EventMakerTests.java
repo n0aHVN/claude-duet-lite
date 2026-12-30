@@ -111,7 +111,7 @@ class EventMakerTests extends IntegrationTest {
 		for (int position = 1; position <= startedEvents; position++) {
 			approvals.started(card.id(), position);
 		}
-		jdbc.update("UPDATE approval SET created_at = now() - interval '5 minutes', decided_at = now() - interval '61 seconds'");
+		jdbc.update("UPDATE approval SET created_at = now() - interval '5 minutes', decided_at = now() - interval '61 seconds' WHERE decided_at IS NOT NULL");
 	}
 
 	@Test
@@ -233,7 +233,7 @@ class EventMakerTests extends IntegrationTest {
 	@Test
 	void afterSixtySecondsNoFurtherEventIsStarted() {
 		google.duringCreate = () -> jdbc
-			.update("UPDATE approval SET created_at = now() - interval '5 minutes', decided_at = now() - interval '61 seconds'");
+			.update("UPDATE approval SET created_at = now() - interval '5 minutes', decided_at = now() - interval '61 seconds' WHERE decided_at IS NOT NULL");
 		assertThat(results(approve()).getFirst()).isEqualTo("DONE");
 		assertThat(google.createRequests).hasSize(1);
 	}
@@ -305,6 +305,112 @@ class EventMakerTests extends IntegrationTest {
 		assertThat(maker.look(UUID.randomUUID(), card.id(), List.of(alpha))).isEmpty();
 		assertThat(now().events()).isEqualTo(card.events());
 		assertThat(now().state()).isEqualTo(card.state());
+	}
+
+	/** "Gamma" is in the calendar at 08:00, and an email moves it to 09:00. The card also has a new event. */
+	private void aCardWithAMoveWaits() {
+		LocalDateTime old = TEN.withHour(8);
+		google.addEvent("e1", "Gamma", old.atOffset(ZoneOffset.ofHours(7)), old.plusHours(1).atOffset(ZoneOffset.ofHours(7)), Map.of());
+		EventValues move = new EventValues("Gamma", old.plusHours(1), old.plusHours(2), "Asia/Ho_Chi_Minh", "", "From an email.", false,
+				List.of(), old, old.plusHours(1));
+		Run run = new Run(user, "Brief", conversation, null);
+		run.end(Status.WAITING_APPROVAL, "APPROVAL_REQUIRED", "Please check it.");
+		card = approvals.save(runs.save(run), new EventsDraft(false, false,
+				List.of(new EventsDraft.Event("m1", move, new EventsDraft.Moved("e1", "\"v1\"")), event("Beta", TEN.plusHours(4)))));
+	}
+
+	@Test
+	void movesAndCreatesFromOneCard(CapturedOutput output) {
+		aCardWithAMoveWaits();
+
+		assertThat(results(approve())).containsExactly("DONE", "DONE");
+		approve();
+
+		assertThat(google.moveRequests).hasSize(1);
+		assertThat(google.moved.getFirst().path("start").path("dateTime").asString()).startsWith(TEN.withHour(9).toString());
+		assertThat(createdTitles()).containsExactly("Beta");
+		assertThat(runs.findById(card.runId()).orElseThrow().getReply()).startsWith("I changed your calendar: \"Gamma\" (new time ");
+		assertThat(jdbc.queryForList("SELECT step_key || ' ' || status FROM run_step ORDER BY step_key", String.class))
+			.containsExactly("create-event-2 DONE", "move-event-1 DONE");
+		assertThat(jdbc.queryForList("SELECT name || coalesce(sanitized_args::text, '') FROM span", String.class).toString()
+				+ output.getAll()).doesNotContain("Gamma", "\"v1", "\"e1\"");
+	}
+
+	@Test
+	void onlyTheTickedMoveHappensAndOnlyItsTimeCanChange() {
+		aCardWithAMoveWaits();
+		EventInput gamma = shown(card.events().getFirst());
+		for (EventInput wrong : List.of(new EventInput(1, "Delta", gamma.start(), gamma.end(), ""),
+				new EventInput(1, "Gamma", gamma.start(), gamma.end(), "Room 1"))) {
+			assertThat(problems(List.of(wrong))).extracting(EventProblem::code).containsExactly(Problem.NOT_EDITABLE);
+		}
+
+		Card done = maker.approve(user, card.id(),
+				List.of(new EventInput(1, "Gamma", TEN.toString(), TEN.plusHours(1).toString(), ""))).orElseThrow();
+
+		assertThat(results(done)).containsExactly("DONE", "PROPOSED");
+		assertThat(google.moved.getFirst().path("start").path("dateTime").asString()).startsWith(TEN.toString());
+		assertThat(google.created).isEmpty();
+	}
+
+	@Test
+	void anEventThatWasChangedOrDeletedIsNotMoved() {
+		aCardWithAMoveWaits();
+		google.events.set(0, new java.util.LinkedHashMap<>(google.events.getFirst()));
+		google.events.getFirst().put("etag", "\"v2\"");
+		assertThat(results(approve())).containsExactly("NOT_DONE EVENT_CHANGED", "DONE");
+
+		google.events.clear();
+		aCardWithAMoveWaits();
+		google.events.clear();
+		assertThat(results(approve())).containsExactly("NOT_DONE EVENT_CHANGED", "DONE");
+		assertThat(google.moved).isEmpty();
+	}
+
+	@Test
+	void anUnclearAnswerToAMoveIsLookedUp() {
+		aCardWithAMoveWaits();
+		google.creating = Sending.ANSWER_LOST;
+		assertThat(results(approve()).getFirst()).isEqualTo("DONE");
+
+		google.events.clear();
+		aCardWithAMoveWaits();
+		google.creating = Sending.REQUEST_LOST;
+		assertThat(results(approve()).getFirst()).isEqualTo("UNKNOWN");
+		assertThat(google.moveRequests).hasSize(2);
+	}
+
+	@Test
+	void anInterruptedMoveIsOnlyLookedUp() {
+		aCardWithAMoveWaits();
+		interrupted(1);
+
+		maker.settle(conversation);
+
+		assertThat(results(now())).as("it still has the old time").containsExactly("UNKNOWN", "NOT_DONE TOO_LATE");
+		assertThat(google.moveRequests).isEmpty();
+	}
+
+	@Test
+	void anApprovalToCreateDoesNotCountForAMove() {
+		aCardWithAMoveWaits();
+		EventValues gamma = card.events().getFirst().values();
+		assertThat(approvals.approve(card, Map.of(1, gamma))).isTrue();
+
+		assertThat(call(1, "Gamma")).isEqualTo("PERMISSION_DENIED");
+		assertThat(move("e2")).as("another event").isEqualTo("PERMISSION_DENIED");
+		assertThat(google.createRequests).isEmpty();
+		assertThat(google.moveRequests).isEmpty();
+		assertThat(move("e1")).isNull();
+		assertThat(move("e1")).as("a second time").isEqualTo("RESULT_UNKNOWN");
+	}
+
+	private String move(String eventId) {
+		EventValues values = card.events().getFirst().values();
+		return tools.callApproved(card.runId(), "calendar_move_event",
+				Map.of("approval_id", card.id().toString(), "position", 1, "event_id", eventId, "version", "\"v1\"", "start",
+						values.start().toString(), "end", values.end().toString(), "time_zone", values.zone()))
+			.errorCode();
 	}
 
 	@Test

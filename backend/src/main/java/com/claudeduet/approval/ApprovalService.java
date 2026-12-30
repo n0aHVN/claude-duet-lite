@@ -17,6 +17,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.claudeduet.approval.EventsDraft.Moved;
 import com.claudeduet.mcp.ToolDefinitions;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.persistence.Approval;
@@ -118,7 +119,8 @@ public class ApprovalService {
 		}
 		List<String> fingerprints = new ArrayList<>();
 		for (EventsDraft.Event event : draft.events()) {
-			fingerprints.add(fingerprint(run.getUserId(), run.getId(), fingerprints.size() + 1, event.messageId(), event.values()));
+			fingerprints.add(fingerprint(run.getUserId(), run.getId(), fingerprints.size() + 1, event.messageId(), event.moved(),
+					event.values()));
 		}
 		Instant now = Instant.now();
 		Approval approval = new Approval(run.getId(), run.getUserId(), Action.CHANGE_CALENDAR,
@@ -126,8 +128,9 @@ public class ApprovalService {
 		approvals.save(draft.fromBrief() ? approval.ofBrief(draft.sourceMissing()) : approval.replacing(draft.replaces()));
 		for (int i = 0; i < fingerprints.size(); i++) {
 			EventsDraft.Event event = draft.events().get(i);
-			changes.save(new CalendarChange(approval.getId(), i + 1, event.messageId(), cipher.encrypt(event.values().toJson()),
-					fingerprints.get(i)));
+			Moved moved = event.moved();
+			changes.save(new CalendarChange(approval.getId(), i + 1, event.messageId(), (moved != null) ? moved.eventId() : null,
+					(moved != null) ? moved.version() : null, cipher.encrypt(event.values().toJson()), fingerprints.get(i)));
 		}
 		audit.card(run.getId(), Action.CHANGE_CALENDAR.name(), State.WAITING.name(), Decision.ASK,
 				Map.of("proposed", fingerprints.size()));
@@ -177,7 +180,7 @@ public class ApprovalService {
 	public List<EventsDraft.Event> waitingEvents(UUID conversationId) {
 		return waitingCards(conversationId).filter(card -> !card.hasOwnEvents())
 			.flatMap(card -> card.events().stream())
-			.map(event -> new EventsDraft.Event(event.messageId(), event.values()))
+			.map(event -> new EventsDraft.Event(event.messageId(), event.values(), event.moved()))
 			.toList();
 	}
 
@@ -259,7 +262,7 @@ public class ApprovalService {
 		for (Card.Event event : card.events()) {
 			EventValues values = ticked.get(event.position());
 			fingerprints.put(event.position(), fingerprint(before.getUserId(), card.runId(), event.position(), event.messageId(),
-					(values != null) ? values : event.values()));
+					event.moved(), (values != null) ? values : event.values()));
 			edited += (values != null && !values.equals(event.values())) ? 1 : 0;
 		}
 		List<String> approved = fingerprints.entrySet()
@@ -387,19 +390,21 @@ public class ApprovalService {
 
 	private static End endOfEvents(State state, List<Card.Event> ticked, boolean fromBrief) {
 		String done = titles(ticked, CalendarChange.State.DONE);
+		boolean moves = ticked.stream().anyMatch(Card.Event::isMove);
 		String notDone = titles(ticked, CalendarChange.State.NOT_DONE);
 		String unknown = titles(ticked, CalendarChange.State.UNKNOWN);
 		return switch (state) {
 			case SENT -> new End(notDone.isEmpty() ? Status.COMPLETED : Status.PARTIAL,
 					notDone.isEmpty() ? "CALENDAR_CHANGED" : "CALENDAR_PARTLY_CHANGED",
-					"I added this to your calendar: " + done + "."
-							+ (notDone.isEmpty() ? "" : " I did not add this: " + notDone + ". The card says why."));
+					(moves ? "I changed your calendar: " : "I added this to your calendar: ") + done + "."
+							+ (notDone.isEmpty() ? "" : (moves ? " Not done: " : " I did not add this: ") + notDone + ". The card says why."));
 			case FAILED -> new End(Status.FAILED, "CALENDAR_NOT_CHANGED",
-					"I added nothing to your calendar. The card says why.");
+					(moves ? "I changed nothing in your calendar." : "I added nothing to your calendar.") + " The card says why.");
 			case UNKNOWN -> new End(Status.PARTIAL, "CALENDAR_UNKNOWN",
-					"I could not find out whether " + (unknown.isEmpty() ? "the events were" : "this was") + " added to your calendar"
+					"I could not find out whether " + (unknown.isEmpty() ? "the events were" : "this was")
+							+ (moves ? " changed in your calendar" : " added to your calendar")
 							+ (unknown.isEmpty() ? "" : ": " + unknown) + ". Please look there before you try again."
-							+ (done.isEmpty() ? "" : " I added this: " + done + "."));
+							+ (done.isEmpty() ? "" : (moves ? " Done: " : " I added this: ") + done + "."));
 			case DENIED -> new End(Status.COMPLETED, "APPROVAL_DENIED", "You denied the card, so your calendar was not changed.");
 			case EXPIRED -> new End(Status.COMPLETED, "APPROVAL_EXPIRED",
 					"The time to approve the events was over, so your calendar was not changed. You can ask me again.");
@@ -415,7 +420,8 @@ public class ApprovalService {
 	private static String titles(List<Card.Event> events, CalendarChange.State state) {
 		return events.stream()
 			.filter(event -> event.state() == state)
-			.map(event -> '"' + event.values().title() + "\" (" + DAY.format(event.values().start()) + ")")
+			.map(event -> '"' + event.values().title() + "\" (" + (event.isMove() ? "new time " : "") + DAY.format(event.values().start())
+					+ ")")
 			.collect(Collectors.joining(", "));
 	}
 
@@ -449,9 +455,13 @@ public class ApprovalService {
 		List<CalendarChange> rows = changes.findByKeyApprovalIdOrderByKeyPosition(id);
 		List<Card.Event> events = rows.stream()
 			.flatMap(row -> values(row).map(values -> new Card.Event(row.getKey().position(), row.getSourceMessageId(), values,
-					row.isTicked(), row.getState(), row.getReason())).stream())
+					moved(row), row.isTicked(), row.getState(), row.getReason())).stream())
 			.toList();
 		return (events.size() == rows.size()) ? events : List.of();
+	}
+
+	private static Moved moved(CalendarChange change) {
+		return (change.getEventId() != null) ? new Moved(change.getEventId(), change.getEventVersion()) : null;
 	}
 
 	private Optional<EventValues> values(CalendarChange change) {
@@ -494,7 +504,11 @@ public class ApprovalService {
 				draft.text());
 	}
 
-	private static String fingerprint(UUID userId, UUID runId, int position, String messageId, EventValues values) {
+	private static String fingerprint(UUID userId, UUID runId, int position, String messageId, Moved moved, EventValues values) {
+		if (moved != null) {
+			return Fingerprint.ofMove(userId, runId, position, messageId, moved.eventId(), moved.version(), values.start().toString(),
+					values.end().toString(), values.zone());
+		}
 		return Fingerprint.ofEvent(userId, runId, ToolDefinitions.CALENDAR_CREATE, position, messageId, values.title(),
 				values.start().toString(), values.end().toString(), values.zone(), values.location(), values.description());
 	}

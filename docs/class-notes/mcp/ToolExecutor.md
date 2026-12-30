@@ -23,6 +23,7 @@
 | `call()` | Validate, authorize, call, audit; returns a `ToolResult`. A worker is named as `Caller`; without one it is the app |
 | `openSource()` | Reads one email again after its run has ended, because the user opens a source; the same checks and records |
 | `callApproved()` | The only way to run a tool that needs approval, once for each run: the arguments must have the fingerprint that the user approved a moment ago |
+| `findEvent(), searchEvents()` | Read one event, or those with a word, for the card and the check after it |
 | `findSent()` | Looks whether an approved email was sent, after its run has ended |
 | `refuse()` | Records a call that the agent refused itself, such as a third repetition; nothing is run |
 | `authorize()` | Throws `PERMISSION_DENIED` when the call is not allowed |

@@ -15,7 +15,8 @@
 2. Leave out what the user denied before.
 3. Set a missing end to 60 minutes.
 4. Look in the calendar for the same meeting and overlaps.
-5. Choose at most 5 events.
+5. For a moved meeting let `EventToMove` find the event; it keeps its title and length.
+6. Choose at most 5 events.
 
 ## 3. Key Methods
 
@@ -32,12 +33,14 @@
 | Thu 10:00, not in the calendar | on the card |
 | Thu 10:00, in the calendar | note `ALREADY_THERE` |
 | "next week" | note `UNCLEAR` |
-| moved to Fri 14:00 | note `MOVED` |
+| moved to Fri 14:00, one event fits | on the card as a move |
+| moved, several events fit | note `SEVERAL` |
+| moved, but the event has guests | note `MOVED`, with both times |
 | a sixth meeting | note `MORE` |
 
 ## 4. Dependencies
 
-- Uses: `ApprovalService`, `EventCalendar`, `EventRules`, `SameMeeting`.
+- Uses: `ApprovalService`, `EventCalendar`, `EventToMove`, `EventRules`, `SameMeeting`.
 - Called by: `BriefWorkflow`, `EventWorkflow`, `OwnEventWorkflow`.
 - Collaborates with: `EventText`, which turns notes into sentences.
 

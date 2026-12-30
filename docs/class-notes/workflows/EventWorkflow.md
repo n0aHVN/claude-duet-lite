@@ -49,7 +49,7 @@ App:  When is "Lunch"? The email gives no clear day and start. …         -> qu
 
 - Business rules: it cannot create anything. An event without an email belongs to `OwnEventWorkflow`.
 - Design patterns: fixed workflow with one model call for reading.
-- Things to be careful about: "yes, create it" while a card waits points to the card and makes no second one.
+- Things to be careful about: after "Which one is it?" only code gets the answer, not the model. "yes, create it" while a card waits points to the card and makes no second one.
 
 ## 7. My Understanding
 

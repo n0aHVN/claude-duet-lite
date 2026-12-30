@@ -19,6 +19,7 @@
 | Method | What it does |
 |---|---|
 | `noReplyAddress()` | True for addresses such as `no-reply@example.com`; the page then warns |
+| `Event.isMove()` | True when the line moves an event that exists |
 | `hasOwnEvents()` | True when the user described the events, so that no email is behind them |
 
 ### Example

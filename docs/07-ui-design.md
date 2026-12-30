@@ -53,12 +53,15 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 │     Place [Room 3                   ] │
 │     Overlaps: Design review 10:30     │
 │     Source: email from Lan            │
-│ [x] Move: Beta meeting (CDL-57)       │
-│     Wed 09:00 → Thu 14:00             │
+│ [x] Move: Beta meeting                │
+│     Old time: Wed 13/01/2027 09:00    │
+│     New start [14/01/2027 14:00]      │
+│     New end   [14/01/2027 15:00]      │
 │     Source: email from Nam            │
-│    [ Approve and create ]   [ Deny ]  │
+│    [ Approve changes ]      [ Deny ]  │
 └───────────────────────────────────────┘
 ```
+The button says **Approve and create** for new events, **Approve and move** for moves and **Approve changes** for both (CDL-57). Title and place of a moved event cannot be edited.
 
 ## States
 Empty, running, `COMPLETED`, `PARTIAL` (names the missing source), `WAITING_APPROVAL`, `FAILED`, `LIMIT_REACHED`.

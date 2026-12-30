@@ -480,6 +480,17 @@ Two workers ran at the same time and never more. The interrupted review ended as
   "tomorrow" became a wrong day, so code counts it now; an answer with day and time was asked for again (prompt v2). A brief took about 23 seconds.
   Known weakness: one of three requests for a meeting without a date was answered with "no meeting in this email"; asking again worked.
 
+### CDL-57 Moving a calendar event (2026-12-30)
+- **All tests**: 1,263 backend tests and 67 frontend tests, lint and type check passed.
+- **Automated tests**: only start and end are sent, with the version of the event; an event that was changed or deleted after the card appeared is left alone;
+  two clicks, a restart and a lost answer never move it twice; an event with guests, of someone else, repeated, all-day or over is not offered; with
+  several fitting events the app asks; a move never makes a second event; `ReadOnlyTests` finds no action that deletes an event.
+- **Reading meetings**, 19 made-up emails with the real model, one run (`LiveMeetingTests`, prompt v2): 16 right (84%, goal 70%), but only 3 of the 5 about a moved
+  meeting. Known weakness: a new day that is only a weekday ("to Thursday") became the one a week later twice. The card shows weekday and
+  date, and the new time can be corrected on it.
+- **Hand test** (T061): passed on 2026-12-30, with an event that the user created for it. A card whose event had been edited in Google Calendar meanwhile changed nothing;
+  a new card moved the event once; asking again found it in the calendar already.
+
 ### CDL-58 Event from the user's own message (2026-12-30)
 - **All tests**: 1,228 backend tests and 65 frontend tests, lint and type check passed.
 - **Automated tests**: a card appears only from what the user typed, and no email, event or answer of the app is in the prompt; a missing day or time

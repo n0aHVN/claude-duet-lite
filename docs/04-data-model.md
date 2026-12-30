@@ -1,6 +1,6 @@
 # Data Model
 
-Status: `app_user`, `oauth_credential`, `run`, `span` and the session tables are built (CDL-8, migration `V2`), and so are `route_decision` (CDL-14, `V3`), `conversation` and `evidence` (CDL-52, `V4`). `V5` adds `ASK` to `span.decision` (CDL-17). `approval` and `outgoing_email` are built (CDL-55, `V9`), and `calendar_change` (CDL-29, `V10`). `V11` allows an event without a source email and adds `approval.replaces_id` (CDL-58). The rest is planned.
+Status: `app_user`, `oauth_credential`, `run`, `span` and the session tables are built (CDL-8, migration `V2`), and so are `route_decision` (CDL-14, `V3`), `conversation` and `evidence` (CDL-52, `V4`). `V5` adds `ASK` to `span.decision` (CDL-17). `approval` and `outgoing_email` are built (CDL-55, `V9`), and `calendar_change` (CDL-29, `V10`). `V11` allows an event without a source email and adds `approval.replaces_id` (CDL-58). `V12` lets a line of a card move an event (CDL-57). The rest is planned.
 Field rules: [connectors](../specs/001-connectors-mcp/data-model.md), [prompts and routing](../specs/002-prompts-routing/data-model.md).
 
 ```mermaid
@@ -47,7 +47,7 @@ erDiagram
 | `day_review_item` (idea, CDL-48) | id, question_run_id, position, source_type (`CALENDAR`, `TASKS`, `USER`), provider_id, status (`UNANSWERED`, `DONE`, `IN_PROGRESS`, `BLOCKED`, `MOVED`), note, answered_at |
 | `user_memory`, new field (idea, CDL-50) | rule: none, `NO_URGENT` or `MUTE` |
 | `outgoing_email` | approval_id, reply_to_message_id and thread_id (both empty for a new email), recipient, recipient_name, subject, encrypted_text, gmail_message_id and sent_at after sending. Deleted on disconnect; the approval stays |
-| `calendar_change` (CDL-29) | approval_id, position (1 to 5), source_message_id (empty for an event from the user's own message), encrypted_values (title, times, zone, place, description), fingerprint, ticked, state (`PROPOSED`, `STARTED`, `DONE`, `NOT_DONE`, `UNKNOWN`), reason when it was not done. One row for each event of a card. Deleted on disconnect |
+| `calendar_change` (CDL-29) | approval_id, position (1 to 5), source_message_id (empty for an event from the user's own message), kind (`CREATE` or `MOVE`), event_id and event_version (only for a move), encrypted_values (title, times, for a move also the old times, zone, place, description), fingerprint, ticked, state (`PROPOSED`, `STARTED`, `DONE`, `NOT_DONE`, `UNKNOWN`), reason when it was not done. One row for each event of a card. Deleted on disconnect |
 | `document` (idea, CDL-30) | id, user_id (empty for sample documents), title, version_date, origin |
 | `document_chunk` (idea, CDL-30) | id, document_id, section, text, search_vector |
 | `feedback` (CDL-35) | run_id, rating, comment, created_at |

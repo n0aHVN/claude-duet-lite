@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "An event from an email: card, approval, created once",
+    "title": "An event from an email: card, approval, created or moved once",
     "locale": "en",
     "output": "duetmini-sequence-event.html",
     "quality_profile": "showcase",
@@ -31,7 +31,7 @@
       "id": "make",
       "type": "backend",
       "label": "EventMaker",
-      "sublabel": "Creates once"
+      "sublabel": "Creates or moves once"
     },
     {
       "id": "appr",
@@ -120,7 +120,7 @@
       "from": "appr",
       "to": "web",
       "y": 378,
-      "label": "Card, nothing created",
+      "label": "Card, nothing changed",
       "variant": "return"
     },
     {
@@ -150,7 +150,7 @@
       "from": "make",
       "to": "tools",
       "y": 568,
-      "label": "Create approved event"
+      "label": "Create or move the event"
     },
     {
       "id": "out",
@@ -165,7 +165,7 @@
       "from": "google",
       "to": "make",
       "y": 628,
-      "label": "Created",
+      "label": "Done",
       "variant": "return"
     },
     {
@@ -181,7 +181,7 @@
       "from": "make",
       "to": "google",
       "y": 728,
-      "label": "Is there our ID?"
+      "label": "Read the event by ID"
     },
     {
       "id": "res",
@@ -196,7 +196,7 @@
       "from": "make",
       "to": "web",
       "y": 788,
-      "label": "Created, or please check",
+      "label": "Done, or please check",
       "variant": "return"
     }
   ],
@@ -224,14 +224,14 @@
       "dot": "amber",
       "title": "When something goes wrong",
       "items": [
-        "Each event has its own result. A meeting that is there already is not created again. Without an answer of the calendar nothing is created. No request is repeated."
+        "Each event has its own result. A meeting that is there already is not created again. An event that was changed after the card appeared is not moved. Without an answer of the calendar nothing happens. No request is repeated."
       ]
     },
     {
       "dot": "rose",
       "title": "Simplified",
       "items": [
-        "RunService saves the card and ApprovalController receives the buttons. The meetings are read by MeetingReader, or by OwnEventReader from the user's own message, and checked by MeetingProposals. Opening the emails and traces are left out."
+        "RunService saves the card and ApprovalController receives the buttons. The meetings are read by MeetingReader, or by OwnEventReader from the user's own message, and checked by MeetingProposals; EventToMove finds the event that an email moves. Opening the emails and traces are left out."
       ]
     }
   ]

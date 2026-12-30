@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 182 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 30/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 185 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 30/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -44,7 +44,7 @@ flowchart TD
   RS -- WORKFLOW new-email --> NW[NewEmailWorkflow] --> TA[TypedAddresses]
   RS -- WORKFLOW email-event --> EW[EventWorkflow] --> ET[EmailTarget] --> TE
   EW --> MD[MeetingReader] --> CC
-  EW --> MP[MeetingProposals]
+  EW --> MP[MeetingProposals] --> EV[EventToMove]
   RS -- WORKFLOW own-event --> OW[OwnEventWorkflow] --> OR[OwnEventReader] --> CC
   OW --> MP
   RW --> CC
@@ -282,12 +282,13 @@ Các tool MCP gọi chúng. `DirectLookup` và `AgentLoop` dùng chúng.
 | [MessageText](connectors/gmail/MessageText.md) | Tìm phần chữ đọc được trong một email |
 | [OutgoingMessage](connectors/gmail/OutgoingMessage.md) | Build the email that is sent, for exactly one recipient |
 
-### `connectors.calendar` (3)
+### `connectors.calendar` (4)
 
 | Class | Tồn tại để |
 |---|---|
-| [CalendarConnector](connectors/calendar/CalendarConnector.md) | Liệt kê sự kiện trong lịch chính, và tạo sự kiện đã được duyệt |
+| [CalendarConnector](connectors/calendar/CalendarConnector.md) | Liệt kê sự kiện trong lịch chính, và tạo hoặc dời sự kiện đã được duyệt |
 | [CalendarRange](connectors/calendar/CalendarRange.md) | Mô tả khoảng thời gian cần xem lịch |
+| [FoundEvent](connectors/calendar/FoundEvent.md) | Say whether one event has guests or repeats, and its version |
 | [NewEvent](connectors/calendar/NewEvent.md) | Hold the values of one event to create, without guests |
 
 ### `mcp` (8)
@@ -423,7 +424,9 @@ The card on which the user approves an email or calendar events, and what happen
 | [SameMeeting](approval/SameMeeting.md) | Decide whether two events are the same meeting |
 | [Busy](approval/Busy.md) | One event that is already in the calendar |
 | [EventCalendar](approval/EventCalendar.md) | Read the calendar around proposed events |
-| [EventMaker](approval/EventMaker.md) | Create approved events once, and find out what became of them |
+| [EventToMove](approval/EventToMove.md) | Find the event that an email moves |
+| [ExistingEvent](approval/ExistingEvent.md) | One event as it is now, and whether it may be moved |
+| [EventMaker](approval/EventMaker.md) | Create or move approved events once, and find out what became of them |
 | [InvalidEventsException](approval/InvalidEventsException.md) | Values cannot be created; the card stays open |
 
 ### `agent` (5)

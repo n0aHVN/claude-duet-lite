@@ -178,6 +178,47 @@ class EventWorkflowTests extends IntegrationTest {
 		assertThat(model.requests).hasSize(1);
 	}
 
+	private void alphaIsInTheCalendar(String id, String title, String start) {
+		var time = java.time.OffsetDateTime.parse(TOMORROW + "T" + start + ":00+07:00");
+		google.addEvent(id, title, time, time.plusMinutes(30), Map.of());
+	}
+
+	private static String moves(String start, String words) {
+		return meetings(start, words).replace("\"NEW\"", "\"MOVED\"");
+	}
+
+	@Test
+	void preparesANewTimeForAnEventOfTheCalendar() {
+		alphaIsInTheCalendar("e1", "Alpha wombat", "09:00");
+
+		JsonNode run = send(ASK, EVENT, FROM_LAN, moves("14:00", "at 14:00"));
+
+		assertEnds(run, "WAITING_APPROVAL", "APPROVAL_REQUIRED");
+		assertThat(run.path("reply").asString()).startsWith("I prepared a new time for an event of your calendar");
+		JsonNode event = run.at("/card/events/0");
+		assertThat(event.path("kind").asString()).isEqualTo("MOVE");
+		assertThat(event.path("title").asString()).isEqualTo("Alpha wombat");
+		assertThat(event.path("oldStart").asString()).startsWith(TOMORROW + "T09:00");
+		assertThat(event.path("oldEnd").asString()).startsWith(TOMORROW + "T09:30");
+		assertThat(event.path("start").asString()).startsWith(TOMORROW + "T14:00");
+		assertThat(event.path("end").asString()).as("the length stays").startsWith(TOMORROW + "T14:30");
+	}
+
+	@Test
+	void asksWhichEventMovesAndTakesTheAnswer() {
+		alphaIsInTheCalendar("e1", "Alpha wombat", "09:00");
+		alphaIsInTheCalendar("e2", "Alpha lunch", "12:00");
+		JsonNode question = send(ASK, EVENT, FROM_LAN, moves("14:00", "at 14:00"));
+		assertEnds(question, "COMPLETED", "HANDED_OVER");
+		assertThat(question.path("reply").asString()).contains("\"Alpha wombat\"", "\"Alpha lunch\"", "Which one is it?");
+
+		JsonNode run = send("the one at 12:00", ANSWER, moves("14:00", "at 14:00"));
+
+		assertEnds(run, "WAITING_APPROVAL", "APPROVAL_REQUIRED");
+		assertThat(run.at("/card/events/0/title").asString()).isEqualTo("Alpha lunch");
+		assertThat(model.prompt(model.requests.size() - 1)).as("the model could take 12:00 for the new time").doesNotContain("the one at 12:00");
+	}
+
 	@Test
 	void agreeingInTheChatOnlyPointsToTheCard() {
 		send(ASK, EVENT, FROM_LAN, meetings("14:00", "at 14:00"));

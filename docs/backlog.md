@@ -517,12 +517,12 @@ Depends on: CDL-55. The app writes a new email to one address that the user type
 
 ### CDL-57 US-21 Move a calendar event after approval
 Depends on: CDL-29. An email says that a meeting was moved. The app finds the event in the calendar, shows the old and the new time on the card of CDL-29 and changes the time once after approval. Left out: deleting events, events with guests, of other people, repeated or all-day events. See [ADR 0015](adr/0015-move-a-calendar-event-after-approval.md).
-- [ ] The card shows the title, the old time, the new time and the source email; several moved meetings and new events are on one card, each with a checkbox
-- [ ] Code finds the event; a move is offered only when exactly one event fits, the user created it and it has no guests
-- [ ] When no event fits, a new one is proposed; when several fit, the app asks; for an event that must not be moved both times are shown
-- [ ] After approval only start and end of this event change; there is no second event, and nothing is retried automatically
-- [ ] An event that was changed or deleted after the card appeared is left alone, and the user is told
-- [ ] No action to delete an event exists, and a test proves it
+- [x] The card shows the title, the old time, the new time and the source email; several moved meetings and new events are on one card, each with a checkbox
+- [x] Code finds the event; a move is offered only when exactly one event fits, the user created it and it has no guests
+- [x] When no event fits, a new one is proposed; when several fit, the app asks; for an event that must not be moved both times are shown
+- [x] After approval only start and end of this event change; there is no second event, and nothing is retried automatically
+- [x] An event that was changed or deleted after the card appeared is left alone, and the user is told
+- [x] No action to delete an event exists, and a test proves it
 
 ### CDL-58 US-22 Create an event from my own message
 Depends on: CDL-29. The user writes "Add lunch on Friday at 12:00 to my calendar" and gets the card of CDL-29 without an email behind it. Overlap warning, search for the same meeting, approval and single creation stay as they are. Left out: moving, changing or deleting an event by request, guests, repeated and all-day events. See story 8 of [spec 005](../specs/005-approval-send-reply/spec.md).

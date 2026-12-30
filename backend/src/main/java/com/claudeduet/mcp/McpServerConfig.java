@@ -103,11 +103,18 @@ public class McpServerConfig {
 					calendar.create(user, UUID.fromString((String) arguments.get("approval_id")), position(arguments),
 							new NewEvent((String) arguments.get("title"), local(arguments, "start"), local(arguments, "end"),
 									(String) arguments.get("location"), (String) arguments.get("description")));
-					return ToolResult.done(true);
+					return ToolResult.done();
 				},
 				ToolDefinitions.CALENDAR_FIND,
-				(user, arguments) -> ToolResult.done(calendar.exists(user,
-						UUID.fromString((String) arguments.get("approval_id")), position(arguments))));
+				(user, arguments) -> ToolResult.of(calendar.find(user, (String) arguments.get("event_id")).orElse(null)),
+				ToolDefinitions.CALENDAR_MOVE, (user, arguments) -> {
+					calendar.move(user, (String) arguments.get("event_id"), (String) arguments.get("version"),
+							local(arguments, "start"), local(arguments, "end"));
+					return ToolResult.done();
+				},
+				ToolDefinitions.CALENDAR_SEARCH,
+				(user, arguments) -> ToolResult.of(calendar.search(user, (String) arguments.get("keywords"),
+						CalendarRange.of(time(arguments, "from"), time(arguments, "to"), Instant.now()), maxResults(arguments))));
 		var server = McpServer.sync(transport)
 			.serverInfo("claude-duet-lite", "1.0.0")
 			.capabilities(ServerCapabilities.builder().tools(false).build())

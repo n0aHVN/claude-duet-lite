@@ -14,6 +14,8 @@ import java.util.stream.IntStream;
 import com.claudeduet.approval.ApprovalService;
 import com.claudeduet.approval.Busy;
 import com.claudeduet.approval.EventCalendar;
+import com.claudeduet.approval.EventToMove;
+import com.claudeduet.approval.ExistingEvent;
 import com.claudeduet.approval.EventValues;
 import com.claudeduet.approval.EventValues.Overlap;
 import com.claudeduet.approval.EventsDraft;
@@ -71,7 +73,7 @@ class MeetingProposalsTests {
 	}
 
 	private Proposals prepare(boolean brief, Found... found) {
-		return new MeetingProposals(approvals, calendar, Duration.ofSeconds(1)).prepare(UUID.randomUUID(), user, List.of(found), brief,
+		return new MeetingProposals(approvals, calendar, new EventToMove(calendar), Duration.ofSeconds(1)).prepare(UUID.randomUUID(), user, List.of(found), brief,
 				NOW, RunBudgets.defaults());
 	}
 
@@ -85,7 +87,7 @@ class MeetingProposalsTests {
 	void proposesAnEventWithADefaultLengthAndNamesOverlaps() {
 		LocalDateTime start = FRIDAY.atTime(TEN);
 		when(calendar.around(any(), any(), any()))
-			.thenReturn(Optional.of(List.of(new Busy("Design review", start.plusMinutes(30), start.plusHours(2), false))));
+			.thenReturn(Optional.of(List.of(new Busy("e1", "Design review", start.plusMinutes(30), start.plusHours(2), false))));
 
 		EventValues values = prepare(false, meeting(OLD, "Alpha meeting", FRIDAY, TEN)).events().getFirst().values();
 
@@ -113,14 +115,70 @@ class MeetingProposalsTests {
 		assertThat(note(meeting(OLD, "Alpha", FRIDAY.plusYears(2), TEN))).isEqualTo(Kind.NOT_POSSIBLE);
 		assertThat(note(new Found(OLD, "Alpha", FRIDAY, TEN, null, false, null, Change.CANCELLED, null, null))).isEqualTo(Kind.CANCELLED);
 		verify(calendar, never()).around(any(), any(), any());
+	}
 
-		assertThat(note(moved(OLD, "Alpha", FRIDAY, TEN, FRIDAY, LocalTime.of(9, 0)))).isEqualTo(Kind.MOVED);
+	private void inTheCalendar(boolean guests, Busy... events) {
+		when(calendar.around(any(), any(), any())).thenReturn(Optional.of(List.of(events)));
+		when(calendar.find(any(), any())).thenReturn(Optional
+			.of(new ExistingEvent("e1", "v1", events[0].start(), events[0].end(), false, true, guests, false)));
+	}
+
+	@Test
+	void proposesANewTimeAndKeepsTitleAndLength() {
+		LocalDateTime nine = FRIDAY.atTime(9, 0);
+		inTheCalendar(false, new Busy("e1", "Project Alpha", nine, nine.plusMinutes(90), false),
+				new Busy("e2", "Design review", nine.plusHours(2), nine.plusHours(3), false));
+
+		EventsDraft.Event event = prepare(false, moved(OLD, "Alpha meeting", FRIDAY, TEN, FRIDAY, LocalTime.of(9, 0))).events().getFirst();
+
+		assertThat(event.moved()).isEqualTo(new EventsDraft.Moved("e1", "v1"));
+		EventValues values = event.values();
+		assertThat(values.title()).isEqualTo("Project Alpha");
+		assertThat(values.start()).isEqualTo(FRIDAY.atTime(TEN));
+		assertThat(values.end()).isEqualTo(FRIDAY.atTime(11, 30));
+		assertThat(values.oldStart()).isEqualTo(nine);
+		assertThat(values.oldEnd()).isEqualTo(nine.plusMinutes(90));
+		assertThat(values.overlaps()).as("not with itself").extracting(Overlap::title).containsExactly("Design review");
+	}
+
+	@Test
+	void aMoveWithoutAnEventIsANewEvent() {
+		assertThat(prepare(false, moved(OLD, "Alpha", FRIDAY, TEN, FRIDAY, LocalTime.of(9, 0))).events()).singleElement()
+			.satisfies(event -> assertThat(event.moved()).isNull());
+	}
+
+	@Test
+	void anEventThatMustNotBeMovedIsOnlyNamed() {
+		LocalDateTime nine = FRIDAY.atTime(9, 0);
+		inTheCalendar(true, new Busy("e1", "Alpha", nine, nine.plusHours(1), false));
+
+		Proposals prepared = prepare(false, moved(OLD, "Alpha", FRIDAY, TEN, FRIDAY, null));
+
+		assertThat(prepared.events()).isEmpty();
+		assertThat(prepared.notes()).singleElement().satisfies(note -> {
+			assertThat(note.kind()).isEqualTo(Kind.MOVED);
+			assertThat(note.meeting().oldStart()).as("both times are shown").isEqualTo(LocalTime.of(9, 0));
+		});
+	}
+
+	@Test
+	void severalEventsLeadToAQuestionWithTheirNames() {
+		LocalDateTime nine = FRIDAY.atTime(9, 0);
+		inTheCalendar(false, new Busy("e1", "Alpha sync", nine, nine.plusHours(1), false),
+				new Busy("e2", "Alpha lunch", nine.plusHours(3), nine.plusHours(4), false));
+
+		Note question = prepare(false, moved(OLD, "Alpha", FRIDAY, TEN, FRIDAY, null)).notes().getFirst();
+
+		assertThat(question.kind()).isEqualTo(Kind.SEVERAL);
+		String text = EventText.ENGLISH.line(question);
+		assertThat(text).contains("\"Alpha sync\" Friday 06/11/2026 09:00, \"Alpha lunch\" Friday 06/11/2026 12:00");
+		assertThat(EventText.asksWhich(text)).isTrue();
 	}
 
 	@Test
 	void proposesNothingThatIsInTheCalendarOrCannotBeChecked() {
 		when(calendar.around(any(), any(), any()))
-			.thenReturn(Optional.of(List.of(new Busy("Project Alpha", FRIDAY.atTime(TEN), FRIDAY.atTime(11, 0), false))));
+			.thenReturn(Optional.of(List.of(new Busy("e1", "Project Alpha", FRIDAY.atTime(TEN), FRIDAY.atTime(11, 0), false))));
 		assertThat(note(meeting(OLD, "Alpha meeting", FRIDAY, TEN))).isEqualTo(Kind.ALREADY_THERE);
 		assertThat(note(moved(OLD, "Alpha", FRIDAY, TEN, null, null))).isEqualTo(Kind.ALREADY_THERE);
 
@@ -136,8 +194,8 @@ class MeetingProposalsTests {
 		assertThat(again.events()).singleElement().satisfies(event -> assertThat(event.messageId()).isEqualTo("m2"));
 
 		Proposals changed = prepare(false, first, moved(NEW, "Alpha", FRIDAY, LocalTime.of(15, 0), FRIDAY, TEN));
-		assertThat(changed.events()).isEmpty();
-		assertThat(changed.notes()).extracting(Note::kind).containsExactly(Kind.MOVED);
+		assertThat(changed.events()).singleElement()
+			.satisfies(event -> assertThat(event.values().start()).isEqualTo(FRIDAY.atTime(15, 0)));
 
 		// A reminder without a time must not hide the time
 		Proposals reminder = prepare(false, first, meeting(NEW, "Alpha", null, null));

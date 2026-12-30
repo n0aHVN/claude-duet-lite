@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -95,6 +96,11 @@ class MeetingReader {
 	 */
 	record Found(Source email, String title, LocalDate date, LocalTime start, LocalTime end, boolean otherZone, String location,
 			Change change, LocalDate oldDate, LocalTime oldStart) {
+
+		/** With the time that its event has in the calendar. */
+		Found movedFrom(LocalDateTime old) {
+			return new Found(email, title, date, start, end, otherZone, location, change, old.toLocalDate(), old.toLocalTime());
+		}
 
 		@Override
 		public String toString() {

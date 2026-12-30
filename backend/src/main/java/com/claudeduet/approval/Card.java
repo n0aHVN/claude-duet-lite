@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import com.claudeduet.approval.EventsDraft.Moved;
 import com.claudeduet.persistence.Approval;
 import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.persistence.Approval.State;
@@ -19,9 +20,13 @@ import com.claudeduet.persistence.CalendarChange;
 public record Card(UUID id, UUID runId, Action action, State state, Draft email, List<Event> events, boolean fromBrief,
 		UUID replaces, Instant expiresAt, Instant decidedAt) {
 
-	/** {@code reason} is null unless the event was certainly not created. */
-	public record Event(int position, String messageId, EventValues values, boolean ticked, CalendarChange.State state,
-			CalendarChange.Reason reason) {
+	/** {@code moved} is null for a new event. {@code reason} is null unless it was certainly not created or moved. */
+	public record Event(int position, String messageId, EventValues values, Moved moved, boolean ticked,
+			CalendarChange.State state, CalendarChange.Reason reason) {
+
+		public boolean isMove() {
+			return moved != null;
+		}
 
 		/** Without content, so that a log line reveals nothing. */
 		@Override

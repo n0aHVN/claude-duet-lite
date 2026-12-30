@@ -39,22 +39,25 @@ record CardResponse(UUID id, Kind kind, State state, String recipient, String re
 
 	enum EventKind {
 
-		CREATE
+		CREATE, MOVE
 
 	}
 
 	/**
 	 * One event of the card. {@code source} is the line of its email, null when the user described the event, and {@code sourcePosition} its number among the sources
-	 * of the run, both null when it is unknown. {@code reason} is null unless the event was certainly not created.
+	 * of the run, both null when it is unknown. {@code oldStart} and {@code oldEnd} are the time before a move, null for a new event.
+	 * {@code reason} is null unless it was certainly not created or moved.
 	 */
-	record Event(int position, EventKind kind, boolean ticked, String title, LocalDateTime start, LocalDateTime end, String zone,
+	record Event(int position, EventKind kind, boolean ticked, String title, LocalDateTime start, LocalDateTime end,
+			LocalDateTime oldStart, LocalDateTime oldEnd, String zone,
 			boolean endIsDefault, String location, String description, String source, Integer sourcePosition,
 			List<Overlap> overlaps, CalendarChange.State state, CalendarChange.Reason reason) {
 
 		static Event of(Card.Event event, Run run, List<Evidence> sources, ZoneId zone) {
 			EventValues values = event.values();
 			Evidence source = sources.stream().filter(one -> one.getProviderId().equals(event.messageId())).findFirst().orElse(null);
-			return new Event(event.position(), EventKind.CREATE, event.ticked(), values.title(), values.start(), values.end(),
+			return new Event(event.position(), event.isMove() ? EventKind.MOVE : EventKind.CREATE, event.ticked(),
+					values.title(), values.start(), values.end(), values.oldStart(), values.oldEnd(),
 					values.zone(), values.endIsDefault(), values.location(), values.description(),
 					(source != null) ? FoundEntries.sourceLine(source, run.getStartedAt(), zone) : null,
 					(source != null) ? source.getKey().position() : null, values.overlaps(), event.state(), event.reason());

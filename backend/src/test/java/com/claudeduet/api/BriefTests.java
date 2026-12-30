@@ -1,6 +1,7 @@
 package com.claudeduet.api;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
@@ -264,6 +265,19 @@ class BriefTests extends IntegrationTest {
 		// What was denied is not proposed again
 		browser.postJson("/api/approvals/" + next.at("/card/id").asString() + "/deny", "");
 		assertThat(briefWith(model.meetings).path("card").isNull()).isTrue();
+	}
+
+	@Test
+	void aMovedAndANewMeetingAreOnOneCard() {
+		OffsetDateTime old = OffsetDateTime.parse(TOMORROW + "T09:00:00+07:00");
+		google.addEvent("e9", "Lotus", old, old.plusMinutes(30), Map.of());
+
+		JsonNode run = briefWith("{\"meetings\":[" + meeting("E3", "Lotus", "13:00", "MOVED") + "," + meeting("E3", "Kite", "10:00", "NEW") + "]}");
+
+		assertThat(run.at("/card/events")).hasSize(2);
+		assertThat(run.at("/card/events/0/kind").asString()).isEqualTo("CREATE");
+		assertThat(run.at("/card/events/1/kind").asString()).isEqualTo("MOVE");
+		assertThat(run.at("/card/events/1/oldStart").asString()).startsWith(TOMORROW + "T09:00");
 	}
 
 	@Test

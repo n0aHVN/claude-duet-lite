@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -154,7 +155,14 @@ public final class FakeGoogle {
 	/** What the app sent for every created event. */
 	public final List<JsonNode> created = new CopyOnWriteArrayList<>();
 
+	/** Holds for moving an event too. */
 	public volatile Sending creating;
+
+	/** Path and query of every request to change an event, also one that failed. */
+	public final List<URI> moveRequests = new CopyOnWriteArrayList<>();
+
+	/** What the app sent for every changed event. */
+	public final List<JsonNode> moved = new CopyOnWriteArrayList<>();
 
 	/** Answers to the next creations, which do not happen. */
 	public final Queue<Failure> createFailures = new ConcurrentLinkedQueue<>();
@@ -223,6 +231,8 @@ public final class FakeGoogle {
 		events.clear();
 		createRequests.clear();
 		created.clear();
+		moveRequests.clear();
+		moved.clear();
 		creating = Sending.WORKS;
 		createFailures.clear();
 		duringCreate = () -> {
@@ -345,8 +355,8 @@ public final class FakeGoogle {
 
 	/** An event, added in the order of time. Switches to lists that look at the time. */
 	public void addEvent(String id, String title, OffsetDateTime start, OffsetDateTime end, Map<String, Object> more) {
-		Map<String, Object> event = new LinkedHashMap<>(Map.of("id", id, "status", "confirmed", "summary", title, "start",
-				Map.of("dateTime", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(start)), "end",
+		Map<String, Object> event = new LinkedHashMap<>(Map.of("id", id, "etag", "\"v1\"", "status", "confirmed", "summary", title,
+				"creator", Map.of("self", true), "start", Map.of("dateTime", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(start)), "end",
 				Map.of("dateTime", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(end))));
 		event.putAll(more);
 		events.add(event);
@@ -504,14 +514,20 @@ public final class FakeGoogle {
 
 	/** Does not filter by date or state: it returns the events in pages. */
 	private void calendar(HttpExchange exchange) throws IOException {
+		String id = exchange.getRequestURI().getPath().replaceFirst(".*/events/?", "");
 		if (exchange.getRequestMethod().equals("POST")) {
-			create(exchange);
+			// Java cannot send PATCH, so Google's library names it in a header
+			if ("PATCH".equals(exchange.getRequestHeaders().getFirst("X-HTTP-Method-Override"))) {
+				move(exchange, id);
+			}
+			else {
+				create(exchange);
+			}
 			return;
 		}
 		if (!accepted(exchange)) {
 			return;
 		}
-		String id = exchange.getRequestURI().getPath().replaceFirst(".*/events/?", "");
 		if (!id.isEmpty()) {
 			Map<String, Object> event = events.stream().filter(one -> id.equals(one.get("id"))).findFirst().orElse(null);
 			reply(exchange, (event != null) ? 200 : 404, (event != null) ? event : Map.of());
@@ -522,7 +538,11 @@ public final class FakeGoogle {
 			.getQueryParams();
 		int from = Integer.parseInt(query.getOrDefault("pageToken", List.of("0")).getFirst());
 		int most = Math.min(eventPageSize, Integer.parseInt(query.getFirst("maxResults")));
-		List<Map<String, Object>> found = between(Instant.parse(query.getFirst("timeMin")), Instant.parse(query.getFirst("timeMax")));
+		String word = (query.getFirst("q") != null) ? decode(query.getFirst("q")).toLowerCase(Locale.ROOT) : "";
+		List<Map<String, Object>> found = between(Instant.parse(query.getFirst("timeMin")), Instant.parse(query.getFirst("timeMax")))
+			.stream()
+			.filter(event -> String.valueOf(event.get("summary")).toLowerCase(Locale.ROOT).contains(word))
+			.toList();
 		int to = Math.min(found.size(), from + most);
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("timeZone", "Asia/Ho_Chi_Minh");
@@ -531,6 +551,33 @@ public final class FakeGoogle {
 			body.put("nextPageToken", String.valueOf(to));
 		}
 		reply(exchange, 200, body);
+	}
+
+	/** Changes the event only while it has the version that the request names. */
+	private void move(HttpExchange exchange, String id) throws IOException {
+		JsonNode body = json.readTree(new GZIPInputStream(exchange.getRequestBody()).readAllBytes());
+		moveRequests.add(exchange.getRequestURI());
+		duringCreate.run();
+		Failure failure = createFailures.poll();
+		Map<String, Object> event = events.stream().filter(one -> id.equals(one.get("id"))).findFirst().orElse(null);
+		int status = (failure != null) ? failure.status() : (event == null) ? 404
+				: Objects.equals(event.get("etag"), exchange.getRequestHeaders().getFirst("If-Match")) ? 200 : 412;
+		if (status != 200) {
+			reply(exchange, status, Map.of("error", Map.of("code", status)));
+			return;
+		}
+		if (creating != Sending.REQUEST_LOST) {
+			moved.add(body);
+			Map<String, Object> changed = new LinkedHashMap<>(event);
+			body.propertyStream().forEach(value -> changed.put(value.getKey(), json.convertValue(value.getValue(), Map.class)));
+			changed.put("etag", event.get("etag") + "-moved");
+			events.set(events.indexOf(event), changed);
+		}
+		if (creating != Sending.WORKS) {
+			exchange.close();
+			return;
+		}
+		reply(exchange, 200, Map.of("id", id));
 	}
 
 	private void create(HttpExchange exchange) throws IOException {

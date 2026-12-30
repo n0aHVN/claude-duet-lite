@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -25,6 +26,7 @@ import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.client.util.DateTime;
 import com.google.api.services.calendar.Calendar;
+import com.google.api.services.calendar.CalendarRequest;
 import com.google.api.services.calendar.model.Event;
 import com.google.api.services.calendar.model.EventAttendee;
 import com.google.api.services.calendar.model.EventDateTime;
@@ -33,8 +35,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Lists the events of the connected user's main calendar, and creates one that the user approved. It has no way to invite
- * people, and it cannot delete anything.
+ * Lists the events of the connected user's main calendar, creates one that the user approved, and moves one to an approved
+ * time. It has no way to invite people, and it cannot delete anything or change another field.
  */
 @Component
 public class CalendarConnector {
@@ -48,6 +50,9 @@ public class CalendarConnector {
 
 	private static final String FIELDS = "items(id,status,summary,description,location,start,end,endTimeUnspecified,updated,"
 			+ "attendees(displayName,email,resource),attendeesOmitted),nextPageToken,timeZone";
+
+	private static final String FOUND_FIELDS = "id,status,etag,start,end,creator(self),attendees(self),attendeesOmitted,recurrence,"
+			+ "recurringEventId";
 
 	private final GoogleCalls calls;
 
@@ -63,13 +68,18 @@ public class CalendarConnector {
 
 	/** Earliest first. Each date of a recurring event is an event of its own; cancelled ones are left out. */
 	public ReadResult list(UUID userId, CalendarRange range, int maxResults) {
+		return search(userId, null, range, maxResults);
+	}
+
+	/** The same, only with events that have all of these words. {@code keywords} can be null. */
+	public ReadResult search(UUID userId, String keywords, CalendarRange range, int maxResults) {
 		if (maxResults < 1 || maxResults > MAX_RESULTS) {
 			throw new ConnectorException(Code.INVALID_ARGUMENTS, SourceType.CALENDAR,
 					"max_results must be 1 to " + MAX_RESULTS);
 		}
 		return calls.read(userId, SourceType.CALENDAR, GoogleConnectionService.CALENDAR_SCOPE, session -> {
 			try {
-				return list(session, range, maxResults);
+				return list(session, keywords, range, maxResults);
 			}
 			catch (IOException ex) {
 				// Building a request does not use the network, so this is a mistake in the program
@@ -80,7 +90,7 @@ public class CalendarConnector {
 
 	/**
 	 * Creates one event, one time, and tells nobody. Google refuses a second event with the same approval and position.
-	 * @throws ConnectorException {@code RESULT_UNKNOWN} when nobody knows whether it was created; see {@link #exists}
+	 * @throws ConnectorException {@code RESULT_UNKNOWN} when nobody knows whether it was created; see {@link #find}
 	 */
 	public void create(UUID userId, UUID approvalId, int position, NewEvent values) {
 		Event event = new Event().setId(eventId(approvalId, position))
@@ -91,10 +101,38 @@ public class CalendarConnector {
 		if (!values.location().isBlank()) {
 			event.setLocation(values.location());
 		}
+		change(userId, () -> calendar.events().insert("primary", event).setSendUpdates("none").setFields("id"));
+	}
+
+	/**
+	 * Gives one event another start and end, one time, and tells nobody. Google does it only while the event still has this
+	 * version.
+	 * @throws ConnectorException {@code CHANGED_MEANWHILE} when it has another one; {@code RESULT_UNKNOWN} when nobody knows
+	 * whether it was moved
+	 */
+	public void move(UUID userId, String eventId, String version, ZonedDateTime start, ZonedDateTime end) {
+		change(userId, () -> {
+			Calendar.Events.Patch request = calendar.events()
+				.patch("primary", eventId, new Event().setStart(time(start)).setEnd(time(end)))
+				.setSendUpdates("none")
+				.setFields("id");
+			request.getRequestHeaders().setIfMatch(version);
+			return request;
+		});
+	}
+
+	/** Building a request does not use the network, so an {@link IOException} is a mistake in the program. */
+	private interface Change {
+
+		CalendarRequest<Event> request() throws IOException;
+
+	}
+
+	private void change(UUID userId, Change change) {
 		calls.change(userId, SourceType.CALENDAR,
 				Set.of(GoogleConnectionService.CALENDAR_WRITE_SCOPE, GoogleConnectionService.CALENDAR_SCOPE), session -> {
 					try {
-						return session.sendOnce(calendar.events().insert("primary", event).setSendUpdates("none").setFields("id"));
+						return session.sendOnce(change.request());
 					}
 					catch (IOException ex) {
 						throw new UncheckedIOException(ex);
@@ -102,17 +140,16 @@ public class CalendarConnector {
 				});
 	}
 
-	/** Whether the event of this approval and position is in the calendar. */
-	public boolean exists(UUID userId, UUID approvalId, int position) {
+	/** Empty when the calendar has no event with this ID, or it was deleted. */
+	public Optional<FoundEvent> find(UUID userId, String eventId) {
 		return calls.read(userId, SourceType.CALENDAR, GoogleConnectionService.CALENDAR_SCOPE, session -> {
 			try {
-				Event found = session
-					.send(calendar.events().get("primary", eventId(approvalId, position)).setFields("id,status"));
-				return !"cancelled".equals(found.getStatus());
+				Event found = session.send(calendar.events().get("primary", eventId).setFields(FOUND_FIELDS));
+				return "cancelled".equals(found.getStatus()) ? Optional.empty() : Optional.of(found(found));
 			}
 			catch (ConnectorException ex) {
 				if (ex.getCode() == Code.NOT_FOUND) {
-					return false;
+					return Optional.empty();
 				}
 				throw ex;
 			}
@@ -122,8 +159,17 @@ public class CalendarConnector {
 		});
 	}
 
-	/** Google allows the letters a to v and digits. */
-	static String eventId(UUID approvalId, int position) {
+	private static FoundEvent found(Event event) {
+		boolean guests = Boolean.TRUE.equals(event.getAttendeesOmitted()) || (event.getAttendees() != null
+				&& event.getAttendees().stream().anyMatch(person -> !Boolean.TRUE.equals(person.getSelf())));
+		return new FoundEvent(text(event.getEtag()), time(event.getStart()), time(event.getEnd()),
+				event.getStart() != null && event.getStart().getDate() != null,
+				event.getCreator() != null && Boolean.TRUE.equals(event.getCreator().getSelf()), guests,
+				event.getRecurringEventId() != null || (event.getRecurrence() != null && !event.getRecurrence().isEmpty()));
+	}
+
+	/** The ID of the event that this place of a card creates. Google allows the letters a to v and digits. */
+	public static String eventId(UUID approvalId, int position) {
 		return "cdl" + approvalId.toString().replace("-", "") + position;
 	}
 
@@ -133,13 +179,14 @@ public class CalendarConnector {
 			.setTimeZone(time.getZone().getId());
 	}
 
-	private ReadResult list(Session session, CalendarRange range, int maxResults) throws IOException {
+	private ReadResult list(Session session, String keywords, CalendarRange range, int maxResults) throws IOException {
 		List<EvidenceRecord> records = new ArrayList<>();
 		String nextPage = null;
 		int pages = 0;
 		do {
 			Events found = session.send(calendar.events()
 				.list("primary")
+				.setQ(keywords)
 				.setTimeMin(new DateTime(range.from().toEpochMilli(), 0))
 				.setTimeMax(new DateTime(range.to().toEpochMilli(), 0))
 				.setSingleEvents(true)

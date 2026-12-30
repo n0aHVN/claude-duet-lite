@@ -36,13 +36,14 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `gmail_find_sent` | approval, since | ALLOW, only for the approval step |
 | `gmail_send_new` | recipient, subject, text, approval; all filled in by code from the approved card, the recipient is an address that the user typed | ASK, only for the approval step |
 | `calendar_create_event` | title, start, end, time zone, location, description and an ID; all filled in by code from the approved card, no field for guests | ASK, only for the approval step |
-| `calendar_find_event` | ID of an event that the app created | ALLOW, only for the approval step |
-| `calendar_move_event` (CDL-57) | event, new start, new end | ASK |
+| `calendar_find_event` | ID of an event; answers with its times, its version, and whether it has guests or repeats | ALLOW, only for the approval step |
+| `calendar_search_events` (CDL-57) | words, from, to, max_results | ALLOW, only for the approval step |
+| `calendar_move_event` (CDL-57) | event, its version, new start, new end, time zone, approval; all filled in by code from the approved card | ASK, only for the approval step |
 | `docs_search` (idea, CDL-30) | query, max_results | ALLOW |
 | `memory_save_sender` (CDL-37) | sender, note | ASK |
 | `day_review_list` (idea, CDL-48) | from, to | ALLOW |
 
-The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply`, `gmail_send_new`, `gmail_find_sent`, `calendar_create_event` and `calendar_find_event` are built (CDL-55, CDL-56 and CDL-29, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email or events. The only calendar writes are creating an approved event (CDL-29, built) and moving one (CDL-57, planned).
+The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply`, `gmail_send_new`, `gmail_find_sent`, `calendar_create_event`, `calendar_find_event`, `calendar_search_events` and `calendar_move_event` are built (CDL-55, CDL-56, CDL-29 and CDL-57, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email or events. The only calendar writes are creating an approved event (CDL-29) and moving one (CDL-57), both built.
 Writes carry an idempotency key of run and step.
 
 ## Run statuses
