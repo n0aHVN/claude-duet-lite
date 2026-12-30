@@ -13,10 +13,11 @@ import com.claudeduet.persistence.CalendarChange;
 /**
  * What the user sees and decides about. {@code email} is null for events, and after Google was disconnected.
  * {@code events} is empty for an email, and after Google was disconnected. {@code decidedAt} is null while the card waits.
- * {@code fromBrief} is true for events that a daily brief found.
+ * {@code fromBrief} is true for events that a daily brief found. {@code replaces} is the card that this one corrected, or
+ * null.
  */
 public record Card(UUID id, UUID runId, Action action, State state, Draft email, List<Event> events, boolean fromBrief,
-		Instant expiresAt, Instant decidedAt) {
+		UUID replaces, Instant expiresAt, Instant decidedAt) {
 
 	/** {@code reason} is null unless the event was certainly not created. */
 	public record Event(int position, String messageId, EventValues values, boolean ticked, CalendarChange.State state,
@@ -34,11 +35,16 @@ public record Card(UUID id, UUID runId, Action action, State state, Draft email,
 
 	static Card of(Approval approval, Draft email, List<Event> events) {
 		return new Card(approval.getId(), approval.getRunId(), approval.getAction(), approval.getState(), email, events,
-				approval.isFromBrief(), approval.getExpiresAt(), approval.getDecidedAt());
+				approval.isFromBrief(), approval.getReplacesId(), approval.getExpiresAt(), approval.getDecidedAt());
 	}
 
 	public boolean hasEvents() {
 		return action == Action.CHANGE_CALENDAR;
+	}
+
+	/** Whether the user described these events in the chat, so that no email is behind them. */
+	public boolean hasOwnEvents() {
+		return !events.isEmpty() && events.stream().allMatch(event -> event.messageId() == null);
 	}
 
 	List<Event> ticked() {

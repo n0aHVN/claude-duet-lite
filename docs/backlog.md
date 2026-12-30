@@ -15,6 +15,7 @@ On 27/12 the multi-agent tickets (CDL-21, 22, 23) moved before the approval tick
 On 29/12 the owner replaced CDL-24 (Gmail draft) by CDL-55 (send the reply after approval), see [ADR 0013](adr/0013-send-a-reply-after-approval.md). The plan grows by 3 h.
 On the same day the owner added CDL-56 (new email to an address that the user typed), see [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md). The plan grows by 3 h more.
 On 30/12 the owner widened CDL-29 (also on request in the chat, several meetings on one card, values can be edited: 5 h instead of 3 h) and added CDL-57 (move an event), see [ADR 0015](adr/0015-move-a-calendar-event-after-approval.md). The plan grows by 5 h.
+On the same day, after the hand test of CDL-29, the owner added CDL-58 (an event from the user's own chat message, without an email; with corrections in the chat). The plan grows by 4 h more.
 13/01 and 14/01 stay free for fixes and rehearsal. The demo is on 15/01.
 
 ## Sprints
@@ -23,7 +24,7 @@ On 30/12 the owner widened CDL-29 (also on request in the chat, several meetings
 |---|---|---|---:|
 | S1 | Prompt and Skill | 23/12–27/12 | 0 |
 | S2 | Tools, agent and daily brief | 28/12–01/01 | 0 |
-| S3 | Approval, memory and multi-agent | 02/01–06/01 | 12 |
+| S3 | Approval, memory and multi-agent | 02/01–06/01 | 11 |
 | S4 | Email watch, operations and hardening | 07/01–10/01 | 17.5 |
 | S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
 
@@ -35,8 +36,9 @@ If the schedule slips, drop in this order. None of these is needed for a DoD ite
 2. CDL-47 Urgent email at once, the rest every hour (CDL-36 then needs another second ticket)
 3. The 08:00 schedule in CDL-27 (manual start must still work)
 4. CDL-57 Move a calendar event
-5. CDL-29 Create a calendar event from an email
-6. CDL-56 Send a new email to an address that the user typed
+5. CDL-58 Create an event from my own message
+6. CDL-29 Create a calendar event from an email
+7. CDL-56 Send a new email to an address that the user typed
 
 Everything else is needed. The non-negotiable controls in the [constitution](../.specify/memory/constitution.md) are never cut.
 
@@ -89,6 +91,7 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-55 | Story | US-19 Send a reply after approval | CDL-5 | P0 | 5 | S3 | 04/01–05/01 |
 | CDL-56 | Story | US-20 Send a new email after approval | CDL-5 | P1 | 3 | S3 | 05/01–06/01 |
 | CDL-29 | Story | US-08 Create a calendar event from an email | CDL-5 | P1 | 5 | S3 | 05/01 |
+| CDL-58 | Story | US-22 Create an event from my own message | CDL-5 | P1 | 4 | S3 | 06/01 |
 | CDL-57 | Story | US-21 Move a calendar event after approval | CDL-5 | P1 | 3 | S3 | 06/01 |
 | CDL-37 | Story | US-10 Remember important senders | CDL-4 | P0 | 2 | S3 | 06/01 |
 | CDL-32 | Task | Brief scoring and one revision | CDL-6 | P0 | 2 | S3 | 06/01 |
@@ -249,7 +252,7 @@ Depends on: CDL-21, CDL-22. Orchestrator, shared budget, reconciliation.
 - [ ] An idempotency key of run and step prevents a second draft after a restart (G3.6, G4.14)
 
 ### CDL-25 Gateway hardening and failure injection
-Depends on: CDL-20, CDL-23, CDL-55. Includes CDL-29, CDL-56 and CDL-57 if they were built.
+Depends on: CDL-20, CDL-23, CDL-55. Includes CDL-29, CDL-56, CDL-57 and CDL-58 if they were built.
 - [ ] Duplicate call, timeout/429, bad output, injection and denial tests pass
 - [ ] One RCA with a regression test
 - [ ] Injection cases show the result and whether the prompt or code stopped it (G1.3)
@@ -520,3 +523,14 @@ Depends on: CDL-29. An email says that a meeting was moved. The app finds the ev
 - [ ] After approval only start and end of this event change; there is no second event, and nothing is retried automatically
 - [ ] An event that was changed or deleted after the card appeared is left alone, and the user is told
 - [ ] No action to delete an event exists, and a test proves it
+
+### CDL-58 US-22 Create an event from my own message
+Depends on: CDL-29. The user writes "Add lunch on Friday at 12:00 to my calendar" and gets the card of CDL-29 without an email behind it. Overlap warning, search for the same meeting, approval and single creation stay as they are. Left out: moving, changing or deleting an event by request, guests, repeated and all-day events. See story 8 of [spec 005](../specs/005-approval-send-reply/spec.md).
+- [x] A request with a day and a start time shows a card with title, date, start and end that says it comes from the user's message; the calendar is unchanged until Approve
+- [x] When the day or the start time is missing, the app asks and shows no card; a missing end is 60 minutes after the start and marked as a default
+- [x] Without a day, a time and an email in the message, the app looks for a fitting email first; the card names it, and when none fits the app asks for day and time
+- [x] Several events in one message are on one card, at most 5, each with a checkbox
+- [x] A correction in the chat replaces the waiting card with a corrected one; the old card cannot be approved
+- [x] Only a message that the user typed can start such an event; no email or calendar text reaches the model that reads it
+- [x] An overlap is named, an event that is already there is not proposed again, and each approved event is created at most once and without guests
+- [x] A request to move, change or delete an own event is declined with the reason

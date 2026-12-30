@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +52,13 @@ public class ApprovalService {
 
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+	/** What the user can approve right now. The order is the one in which the model reads them. */
+	public enum Waiting {
+
+		REPLY, NEW_EMAIL, EVENTS_FROM_EMAILS, OWN_EVENTS
+
+	}
+
 	/** How a run ends with this state, and what the user reads. */
 	private record End(Status status, String stopReason, String reply) {
 	}
@@ -96,10 +104,17 @@ public class ApprovalService {
 			.forEach(approval -> finish(approval.getId(), State.WAITING, isOver(approval) ? State.EXPIRED : State.REPLACED));
 	}
 
-	/** An email replaces an email. The events of a brief replace those of an earlier brief, other events replace nothing. */
+	/**
+	 * An email replaces an email. The events of a brief replace those of an earlier brief, corrected events replace their
+	 * card, and other events replace nothing.
+	 */
 	private Card save(Run run, EventsDraft draft) {
 		if (draft.fromBrief()) {
 			replace(run, Approval::isFromBrief);
+		}
+		if (draft.replaces() != null) {
+			// A card that was approved a moment ago stays as it is
+			replace(run, older -> older.getId().equals(draft.replaces()));
 		}
 		List<String> fingerprints = new ArrayList<>();
 		for (EventsDraft.Event event : draft.events()) {
@@ -108,7 +123,7 @@ public class ApprovalService {
 		Instant now = Instant.now();
 		Approval approval = new Approval(run.getId(), run.getUserId(), Action.CHANGE_CALENDAR,
 				Fingerprint.ofCard(run.getUserId(), run.getId(), fingerprints), now, now.plus(validFor));
-		approvals.save(draft.fromBrief() ? approval.ofBrief(draft.sourceMissing()) : approval);
+		approvals.save(draft.fromBrief() ? approval.ofBrief(draft.sourceMissing()) : approval.replacing(draft.replaces()));
 		for (int i = 0; i < fingerprints.size(); i++) {
 			EventsDraft.Event event = draft.events().get(i);
 			changes.save(new CalendarChange(approval.getId(), i + 1, event.messageId(), cipher.encrypt(event.values().toJson()),
@@ -150,17 +165,31 @@ public class ApprovalService {
 	}
 
 	/** What the user can approve in this conversation right now: at most one kind of email, and events. */
-	public Set<Action> waitingActions(UUID conversationId) {
-		return open(conversationId).filter(ApprovalService::canBeApproved).map(Approval::getAction).collect(Collectors.toSet());
+	public Set<Waiting> waitingKinds(UUID conversationId) {
+		return open(conversationId).filter(ApprovalService::canBeApproved).map(approval -> switch (approval.getAction()) {
+			case SEND_REPLY -> Waiting.REPLY;
+			case SEND_NEW_EMAIL -> Waiting.NEW_EMAIL;
+			case CHANGE_CALENDAR -> card(approval).hasOwnEvents() ? Waiting.OWN_EVENTS : Waiting.EVENTS_FROM_EMAILS;
+		}).collect(Collectors.toSet());
 	}
 
-	/** The events on the cards of the conversation that can be approved right now. */
+	/** The events from emails on the cards of the conversation that can be approved right now. */
 	public List<EventsDraft.Event> waitingEvents(UUID conversationId) {
-		return open(conversationId).filter(ApprovalService::canBeApproved)
-			.map(this::card)
+		return waitingCards(conversationId).filter(card -> !card.hasOwnEvents())
 			.flatMap(card -> card.events().stream())
 			.map(event -> new EventsDraft.Event(event.messageId(), event.values()))
 			.toList();
+	}
+
+	/** The cards of the conversation with events that the user described and that can be approved right now, oldest first. */
+	public List<Card> waitingOwnEvents(UUID conversationId) {
+		return waitingCards(conversationId).filter(Card::hasOwnEvents).toList();
+	}
+
+	private Stream<Card> waitingCards(UUID conversationId) {
+		return open(conversationId).filter(ApprovalService::canBeApproved)
+			.sorted(Comparator.comparing(Approval::getCreatedAt))
+			.map(this::card);
 	}
 
 	/** Events of these emails that the user denied or left out before. */
@@ -331,7 +360,7 @@ public class ApprovalService {
 		}
 		boolean events = approval.getAction() == Action.CHANGE_CALENDAR;
 		List<Card.Event> ticked = events ? events(id).stream().filter(Card.Event::ticked).toList() : List.of();
-		End end = events ? endOfEvents(to, ticked)
+		End end = events ? endOfEvents(to, ticked, approval.isFromBrief())
 				: end(to, approval.getAction(), emails.findById(id).map(OutgoingEmail::getRecipient).orElse(null));
 		Run run = runs.findById(approval.getRunId()).orElseThrow();
 		if (approval.isFromBrief()) {
@@ -356,7 +385,7 @@ public class ApprovalService {
 				ticked.stream().filter(event -> event.reason() != null).map(event -> event.reason().name()).sorted().toList());
 	}
 
-	private static End endOfEvents(State state, List<Card.Event> ticked) {
+	private static End endOfEvents(State state, List<Card.Event> ticked, boolean fromBrief) {
 		String done = titles(ticked, CalendarChange.State.DONE);
 		String notDone = titles(ticked, CalendarChange.State.NOT_DONE);
 		String unknown = titles(ticked, CalendarChange.State.UNKNOWN);
@@ -375,7 +404,8 @@ public class ApprovalService {
 			case EXPIRED -> new End(Status.COMPLETED, "APPROVAL_EXPIRED",
 					"The time to approve the events was over, so your calendar was not changed. You can ask me again.");
 			case REPLACED -> new End(Status.COMPLETED, "APPROVAL_REPLACED",
-					"A newer brief took the place of this card, so your calendar was not changed.");
+					(fromBrief ? "A newer brief" : "A corrected card")
+							+ " took the place of this card, so your calendar was not changed.");
 			case CANCELLED -> new End(Status.COMPLETED, "APPROVAL_CANCELLED",
 					"Google was disconnected, so your calendar was not changed.");
 			case WAITING, SENDING -> throw new IllegalArgumentException("Not an end: " + state);

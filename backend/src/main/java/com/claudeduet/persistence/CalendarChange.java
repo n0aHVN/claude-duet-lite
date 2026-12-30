@@ -39,8 +39,8 @@ public class CalendarChange {
 	@EmbeddedId
 	private Key key;
 
-	/** Gmail ID of the email that announces the event. */
-	@Column(nullable = false, updatable = false)
+	/** Gmail ID of the email that announces the event. Null when the user described it in the chat. */
+	@Column(updatable = false)
 	private String sourceMessageId;
 
 	@Column(nullable = false)

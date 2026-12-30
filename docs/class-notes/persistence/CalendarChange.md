@@ -43,7 +43,7 @@
 
 ## 6. Important Notes
 
-- Business rules: deleted when the user disconnects Google.
+- Business rules: the source email is empty for an event that the user described. Deleted when the user disconnects Google.
 - Design patterns: entity with a combined key of card and position.
 - Things to be careful about: it has no setters; only the queries of its repository change it, each with the expected old state.
 

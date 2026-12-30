@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.claudeduet.approval.ApprovalService;
+import com.claudeduet.approval.ApprovalService.Waiting;
 import com.claudeduet.connectors.SourceType;
 import com.claudeduet.conversation.ConversationContext;
 import com.claudeduet.conversation.KnownItem;
@@ -23,7 +24,6 @@ import com.claudeduet.mcp.AppStoppingException;
 import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
 import com.claudeduet.orchestrator.ReviewOrchestrator;
-import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.EvidencePassageRepository;
 import com.claudeduet.persistence.EvidenceRepository;
@@ -37,12 +37,12 @@ import com.claudeduet.persistence.RunRepository;
 import com.claudeduet.persistence.RunStepRepository;
 import com.claudeduet.routing.PolicyEngine.Resources;
 import com.claudeduet.routing.PolicyEngine.Route;
-import com.claudeduet.routing.RequestAnalysis.Intent;
 import com.claudeduet.routing.RequestAnalysis.Relation;
 import com.claudeduet.routing.WorkflowRegistry.Workflow;
 import com.claudeduet.workflows.BriefWorkflow;
 import com.claudeduet.workflows.EventWorkflow;
 import com.claudeduet.workflows.NewEmailWorkflow;
+import com.claudeduet.workflows.OwnEventWorkflow;
 import com.claudeduet.workflows.ReplyWorkflow;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -91,6 +91,8 @@ public class RunService {
 
 	private final EventWorkflow event;
 
+	private final OwnEventWorkflow ownEvent;
+
 	private final ReviewOrchestrator review;
 
 	private final ApprovalService approvals;
@@ -119,7 +121,7 @@ public class RunService {
 
 	public RunService(RequestAnalyzer analyzer, PolicyEngine policy, ContextAnswer contextAnswer, DirectLookup lookup,
 			AgentLoop agent, WorkflowRegistry workflows, BriefWorkflow brief, ReplyWorkflow reply, NewEmailWorkflow newEmail,
-			EventWorkflow event,
+			EventWorkflow event, OwnEventWorkflow ownEvent,
 			ReviewOrchestrator review, ApprovalService approvals, ModelCallRecorder recorder, RunBudgets budgets, RunRepository runs, RouteDecisionRepository routes,
 			EvidenceRepository evidence, EvidencePassageRepository passages, RunStepRepository steps,
 			ProgressFile progress, ActiveRuns active, AuditTrail audit, TransactionTemplate transaction) {
@@ -133,6 +135,7 @@ public class RunService {
 		this.reply = reply;
 		this.newEmail = newEmail;
 		this.event = event;
+		this.ownEvent = ownEvent;
 		this.review = review;
 		this.approvals = approvals;
 		this.recorder = recorder;
@@ -184,7 +187,7 @@ public class RunService {
 		Outcome outcome = null;
 		try {
 			// Null when both answers were invalid; the policy engine then asks the user.
-			Set<Action> waiting = approvals.waitingActions(run.getConversationId());
+			Set<Waiting> waiting = approvals.waitingKinds(run.getConversationId());
 			analysis = analyzer.analyze(request, context, waiting, recorder.forRun(run.getId()), budget).value();
 			List<KnownItem> named = (analysis != null) ? analysis.named(context) : List.of();
 			route = policy.select(analysis, named, new Resources(WORKERS, budgets.hasRoomForReview(budget)));
@@ -209,7 +212,8 @@ public class RunService {
 				outcome = switch (workflow.name()) {
 					case WorkflowRegistry.EMAIL_REPLY -> reply.run(run, before, named, budget);
 					case WorkflowRegistry.EMAIL_EVENT -> event.run(run, before, named, budget);
-					// It gets no part of the conversation, because that can hold words of emails
+					// These two get no part of the conversation, because that can hold words of emails
+					case WorkflowRegistry.OWN_EVENT -> ownEvent.run(run, before != ConversationContext.NEW, budget);
 					case WorkflowRegistry.NEW_EMAIL -> newEmail.run(run, before != ConversationContext.NEW, budget);
 					default -> brief.run(run, new BriefWorkflow.Task(workflow.name(), workflow.skill(),
 							workflow.capabilities().contains(Capability.CALENDAR)), budget);
@@ -240,9 +244,8 @@ public class RunService {
 		return end(run, route, switch (route.selected()) {
 			case ANSWER_FROM_CONTEXT, DIRECT_TOOL, SINGLE_AGENT, WORKFLOW, MULTI_AGENT -> outcome;
 			case CLARIFY -> new Outcome(Status.COMPLETED, CLARIFICATION_ASKED, route.question());
-			case DENY -> new Outcome(Status.COMPLETED, DECLINED, (analysis.intent() == Intent.OWN_EVENT)
-					? "I can only create an event from an email that you received. Please add this one yourself in Google Calendar."
-					: "I cannot do that. I never forward or delete emails, delete events, or invite people.");
+			case DENY -> new Outcome(Status.COMPLETED, DECLINED,
+					"I cannot do that. I never forward or delete emails, invite people, or change or delete events in your calendar.");
 		});
 	}
 

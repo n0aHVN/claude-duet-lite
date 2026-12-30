@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -45,6 +46,10 @@ public class EventWorkflow {
 					+ " on which the email was sent, so never use it as the period.",
 			"Which email has the meeting?", "I prepared no event", true);
 
+	/** {@code found} is whether an email with a meeting fits, or several emails do. */
+	private record Attempt(Outcome outcome, boolean found) {
+	}
+
 	private final EmailTarget target;
 
 	private final MeetingReader reader;
@@ -76,20 +81,34 @@ public class EventWorkflow {
 	 */
 	public Outcome run(Run run, ConversationContext before, List<KnownItem> named, RunBudget budget) {
 		if (connections.findUsable(run.getUserId(), GoogleConnectionService.CALENDAR_WRITE_SCOPE).isEmpty()) {
-			return new Outcome(Status.FAILED, Outcome.CREATING_NOT_ALLOWED, "I am not allowed to create calendar events yet, so I"
-					+ " prepared nothing. Open the start page, connect Google again and allow it. Then ask me once more.");
+			return creatingNotAllowed();
 		}
 		List<EventsDraft.Event> waiting = approvals.waitingEvents(run.getConversationId());
 		if (!waiting.isEmpty() && named.isEmpty() && before != ConversationContext.NEW) {
 			return useCard(List.of());
 		}
+		return prepare(run, before, named, waiting, budget).outcome();
+	}
+
+	/**
+	 * For an event that the user described without a day and a time: an email can say more. Empty when no email with a
+	 * meeting fits, or the mailbox cannot be read.
+	 * @throws com.claudeduet.llm.ModelException when the model gives no answer or a limit of the run is reached
+	 */
+	Optional<Outcome> search(Run run, RunBudget budget) {
+		Attempt attempt = prepare(run, ConversationContext.NEW, List.of(), approvals.waitingEvents(run.getConversationId()), budget);
+		return attempt.found() ? Optional.of(attempt.outcome()) : Optional.empty();
+	}
+
+	private Attempt prepare(Run run, ConversationContext before, List<KnownItem> named, List<EventsDraft.Event> waiting,
+			RunBudget budget) {
 		Target email = target.find(run, before, named, null, WORDING, budget);
 		if (email.end() != null) {
-			return email.end();
+			return new Attempt(email.end(), Outcome.HANDED_OVER.equals(email.end().stopReason()));
 		}
 		Opened opened = target.open(run, email.messageId(), WORDING, budget);
 		if (opened.end() != null) {
-			return opened.end();
+			return new Attempt(opened.end(), false);
 		}
 
 		Instant now = target.now(budget);
@@ -102,14 +121,20 @@ public class EventWorkflow {
 		audit.stage(run.getId(), "READ_MEETINGS", (found != null) ? "DONE" : "FAILED", null,
 				Map.of("meetings", (found != null) ? found.size() : 0), Duration.ofNanos(System.nanoTime() - start));
 		if (found == null) {
-			return new Outcome(Status.FAILED, Outcome.STAGE_FAILED, "I could not prepare the event. Please try again.",
-					opened.evidence());
+			return new Attempt(new Outcome(Status.FAILED, Outcome.STAGE_FAILED, "I could not prepare the event. Please try again.",
+					opened.evidence()), true);
 		}
 		if (found.isEmpty()) {
-			return new Outcome(Status.COMPLETED, Outcome.NO_EVENT, "I found no meeting in this email that I can put in your calendar.",
-					opened.evidence());
+			return new Attempt(new Outcome(Status.COMPLETED, Outcome.NO_EVENT,
+					"I found no meeting in this email that I can put in your calendar.", opened.evidence()), false);
 		}
-		return outcome(proposals.prepare(run.getId(), run.getUserId(), found, false, now, budget), waiting, opened.evidence());
+		return new Attempt(outcome(proposals.prepare(run.getId(), run.getUserId(), found, false, now, budget), waiting,
+				opened.evidence()), true);
+	}
+
+	static Outcome creatingNotAllowed() {
+		return new Outcome(Status.FAILED, Outcome.CREATING_NOT_ALLOWED, "I am not allowed to create calendar events yet, so I"
+				+ " prepared nothing. Open the start page, connect Google again and allow it. Then ask me once more.");
 	}
 
 	private static String question(ConversationContext before) {

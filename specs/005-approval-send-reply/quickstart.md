@@ -32,15 +32,23 @@ your other address: "Alpha meeting tomorrow at 10:00 in Room 3" and "Beta meetin
 15. "Add the Beta meeting from that email to my calendar": a card with Beta. Change its time so that it overlaps with another event: the card names it, and
     Approve still works.
 16. Send yourself "Let's have the Gamma meeting next week", then "Add the Gamma meeting to my calendar": the app asks for date and time. Answer: a card appears. Deny it.
-17. "Add lunch on Friday at 12:00 to my calendar": the app says that it needs an email.
+17. (Removed: the app declined events without an email until CDL-58.)
+
+Event from your own message (CDL-58). No email is needed:
+
+18. "Add lunch on Friday at 12:00 to my calendar": a card with Lunch on the coming Friday, 12:00 to 13:00, "From your message". Then "make it 13:00 instead": a new card with 13:00, and the old one says
+    that it was replaced. Approve: the calendar has it once.
+19. "Add gym on Saturday at 8:00 and dinner on Saturday at 19:00 to my calendar": one card with both. Untick dinner and approve: only gym is created.
+20. "Add coffee with Nam to my calendar": without a fitting email the app asks for day and time. Answer: a card appears. Deny it.
+21. "Move gym to 9:00" after it was created: the app declines and gives the reason.
 
 Moving an event (CDL-57), only with an event that you created for this test, without guests:
 
-18. Send yourself "The Alpha meeting moves to <another day> at 15:00", then ask for the brief: the card shows old and new time. Approve: the same event has the new time,
+22. Send yourself "The Alpha meeting moves to <another day> at 15:00", then ask for the brief: the card shows old and new time. Approve: the same event has the new time,
     and there is no second one.
-19. Repeat with another time, but change the event in Google Calendar before you press Approve: nothing is changed, and the app says why.
+23. Repeat with another time, but change the event in Google Calendar before you press Approve: nothing is changed, and the app says why.
 
 Delete the test events by hand; the app cannot do it.
 
 Expected results of each state: [data model](./data-model.md). Calls: [REST](./contracts/rest-api.md), [tools](./contracts/tools.md). Reading a
-meeting: [contract](./contracts/meeting-reading.md).
+meeting: [contract](./contracts/meeting-reading.md). Reading an own event: [contract](./contracts/own-event.md).

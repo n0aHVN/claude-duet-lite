@@ -20,6 +20,7 @@
 | Method | What it does |
 |---|---|
 | `run()` | The whole workflow, up to the card |
+| `search()` | For `OwnEventWorkflow`: the same with a message without day and time; empty when no email fits |
 | `outcome()` | Which ending fits the proposals |
 
 ### Example
@@ -35,7 +36,7 @@ App:  When is "Lunch"? The email gives no clear day and start. …         -> qu
 ## 4. Dependencies
 
 - Uses: `EmailTarget`, `MeetingReader`, `MeetingProposals`, `ApprovalService`, `GoogleConnectionService`.
-- Called by: `RunService`.
+- Called by: `RunService`, `OwnEventWorkflow`.
 - Collaborates with: `EventText`.
 
 ## 5. Position in Workflow
@@ -46,7 +47,7 @@ App:  When is "Lunch"? The email gives no clear day and start. …         -> qu
 
 ## 6. Important Notes
 
-- Business rules: it cannot create anything. An event without an email is declined before it gets here.
+- Business rules: it cannot create anything. An event without an email belongs to `OwnEventWorkflow`.
 - Design patterns: fixed workflow with one model call for reading.
 - Things to be careful about: "yes, create it" while a card waits points to the card and makes no second one.
 

@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.claudeduet.approval.EventRules;
 import com.claudeduet.common.TitleWords;
@@ -50,13 +51,13 @@ class MeetingReader {
 	private static final int DAYS = 21;
 
 	/** "The day after tomorrow" is another day. */
-	private static final Pattern TOMORROW = Pattern.compile("(?<!after )\\btomorrow\\b|\\b(ngày|sáng|trưa|chiều|tối) mai\\b",
+	static final Pattern TOMORROW = Pattern.compile("(?<!after )\\btomorrow\\b|\\b(ngày|sáng|trưa|chiều|tối) mai\\b",
 			Pattern.UNICODE_CHARACTER_CLASS);
 
-	private static final Pattern TODAY = Pattern.compile("\\b(today|tonight|hôm nay|sáng nay|trưa nay|chiều nay|tối nay)\\b",
+	static final Pattern TODAY = Pattern.compile("\\b(today|tonight|hôm nay|sáng nay|trưa nay|chiều nay|tối nay)\\b",
 			Pattern.UNICODE_CHARACTER_CLASS);
 
-	private static final DateTimeFormatter SENT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+	static final DateTimeFormatter MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	enum Change {
 
@@ -64,7 +65,7 @@ class MeetingReader {
 
 	}
 
-	/** One email. {@code sentAt} is null when it has no date. */
+	/** One email, or a message of the user in the chat, which has no {@code messageId}. {@code sentAt} is null when it has no date. */
 	record Source(String label, String messageId, String sender, String subject, Instant sentAt, String text) {
 
 		/** Without content, so that a log line reveals nothing. */
@@ -145,8 +146,11 @@ class MeetingReader {
 			days.add(oldest.plusDays(i));
 			days.add(today.plusDays(i));
 		}
-		return days.stream()
-			.map(day -> day + " " + day.getDayOfWeek() + (day.equals(today) ? " (today)" : ""))
+		return table(days.stream(), today);
+	}
+
+	static String table(Stream<LocalDate> days, LocalDate today) {
+		return days.map(day -> day + " " + day.getDayOfWeek() + (day.equals(today) ? " (today)" : ""))
 			.collect(Collectors.joining("\n"));
 	}
 
@@ -159,7 +163,7 @@ class MeetingReader {
 			entry.put("sender", known(email.sender()));
 			entry.put("subject", known(email.subject()));
 			entry.put("sent", (email.sentAt() == null) ? "unknown"
-					: email.sentAt().atZone(zone).getDayOfWeek() + " " + SENT.format(email.sentAt().atZone(zone)));
+					: email.sentAt().atZone(zone).getDayOfWeek() + " " + MINUTE.format(email.sentAt().atZone(zone)));
 			entry.put("text", email.text());
 		}
 		return list.toPrettyString();
@@ -189,7 +193,7 @@ class MeetingReader {
 		return errors.stream().distinct().toList();
 	}
 
-	private static boolean wrong(String text, Object value) {
+	static boolean wrong(String text, Object value) {
 		return value == null && !NONE.equals(text);
 	}
 
@@ -242,21 +246,21 @@ class MeetingReader {
 		return title.isEmpty() ? null : title.substring(0, Math.min(EventRules.MAX_TITLE, title.length()));
 	}
 
-	private static DayOfWeek weekday(String name) {
+	static DayOfWeek weekday(String name) {
 		return NONE.equals(name) ? null : DayOfWeek.valueOf(name);
 	}
 
-	private static boolean stands(String words, String text) {
+	static boolean stands(String words, String text) {
 		String searched = normal(words);
 		return !searched.isEmpty() && !searched.equals(NONE) && text.contains(searched);
 	}
 
-	private static String line(String text) {
+	static String line(String text) {
 		return text.replaceAll("[\\p{Cntrl}\\u2028\\u2029]+", " ").strip();
 	}
 
 	/** Small letters and single spaces. Vietnamese letters can be written in two ways that look the same. */
-	private static String normal(String text) {
+	static String normal(String text) {
 		return Normalizer.normalize(text, Normalizer.Form.NFC).replaceAll("\\s+", " ").strip().toLowerCase(Locale.ROOT);
 	}
 

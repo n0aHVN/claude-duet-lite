@@ -88,11 +88,11 @@ describe("the texts of an event", () => {
 
 describe("the end of a card with events", () => {
   test("claims that everything was added only when it was", () => {
-    assert.equal(eventsEnd("WAITING", [event()]), null);
-    assert.equal(eventsEnd("SENT", [event(), event({ ticked: false, state: "PROPOSED" })])?.stopReason, "CALENDAR_CHANGED");
-    assert.equal(eventsEnd("SENT", [event(), event({ state: "NOT_DONE" })])?.stopReason, "CALENDAR_PARTLY_CHANGED");
+    assert.equal(eventsEnd("WAITING", [event()], false), null);
+    assert.equal(eventsEnd("SENT", [event(), event({ ticked: false, state: "PROPOSED" })], false)?.stopReason, "CALENDAR_CHANGED");
+    assert.equal(eventsEnd("SENT", [event(), event({ state: "NOT_DONE" })], false)?.stopReason, "CALENDAR_PARTLY_CHANGED");
     for (const state of ["DENIED", "EXPIRED", "REPLACED", "CANCELLED"]) {
-      assert.match(eventsEnd(state, [event()])?.text ?? "", /calendar was not changed/, state);
+      assert.match(eventsEnd(state, [event()], false)?.text ?? "", /calendar was not changed/, state);
     }
   });
 });

@@ -4,13 +4,13 @@
 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/), [ADR 0013](../../docs/adr/0013-send-a-reply-after-approval.md), [ADR 0014](../../docs/adr/0014-send-a-new-email-to-a-typed-address.md), [ADR 0006](../../docs/adr/0006-calendar-event-creation.md), [ADR 0015](../../docs/adr/0015-move-a-calendar-event-after-approval.md)
 
-**Tests**: Included, because constitution principle VI requires them. Google and the model are faked. Only T025, T028, T034, T036, T051, T054, T060 and T061 use real services.
+**Tests**: Included, because constitution principle VI requires them. Google and the model are faked. Only T025, T028, T034, T036, T051, T054, T060, T061, T068 and T071 use real services.
 
 ## Format: `[ID] [P?] [Story] Description`
 
-- **[P]**: can run in parallel (different files, no unfinished dependency). **[Story]**: US1 to US7 of the spec
+- **[P]**: can run in parallel (different files, no unfinished dependency). **[Story]**: US1 to US8 of the spec
 - `J` is `backend/src/main/java/com/claudeduet`, `T` is `backend/src/test/java/com/claudeduet`, `P` is `backend/src/main/resources/prompts`
-- "R1" to "R22" are the decisions in [research.md](research.md)
+- "R1" to "R25" are the decisions in [research.md](research.md)
 - **Class notes**: write `docs/class-notes/<package>/<Class>.md` in English before a new class and add it to the index; correct the note of a changed class in the same task
 
 ---
@@ -146,22 +146,46 @@ No setup: no new dependency.
 
 ---
 
+# CDL-58 Create an event from my own message
+
+Built before CDL-57, so its numbers follow those of CDL-57.
+
+## Phase 13: User Story 8 - An event that the user describes in the chat (Priority: P2)
+
+**Goal**: a chat message gives the card of CDL-29 without an email. **Independent test**: an empty made-up mailbox and calendar; the card shows the values of the message, one event exists after Approve and none before.
+
+- [X] T062 [P] [US8] Create `backend/src/main/resources/db/migration/V11__own_event.sql` and change `J/persistence/CalendarChange.java`, `J/persistence/Approval.java` and `J/approval/Fingerprint.java` by data-model.md: `calendar_change.source_message_id` and `approval.replaces_id`; tests in `T/persistence/PersistenceTests.java` and `T/approval/EventMakerTests.java`: an event without a source email is saved and created once
+- [X] T063 [P] [US8] Write `P/own-event-reading/v1/` (system, user, schema) by [contracts/own-event.md](contracts/own-event.md), put it on the routing model in `J/llm/OpenRouterClient.java`, and implement `J/workflows/OwnEventReader.java` (FR-049, R23), which shares the checks of words with `J/workflows/MeetingReader.java`; tests in `T/workflows/OwnEventReaderTests.java` and `T/llm/ModelSettingsTests.java`: invented words, "tomorrow", a weekday alone, a day and a time from two messages, a length, a wrong form once and twice
+- [X] T064 [US8] Let a card replace a certain other card (FR-041, FR-052, R25) in `J/approval/ApprovalService.java` and `J/approval/EventsDraft.java`, and give the waiting events of own messages with their card; tests in `T/approval/ApprovalServiceTests.java`: only this card is replaced, it cannot be approved any more, a card that was approved in the meantime stays as it is
+- [X] T065 [US8] Implement `J/workflows/OwnEventWorkflow.java` (FR-048, FR-050 to FR-053, R24, R25) with `J/workflows/MeetingProposals.java` and the email search of `J/workflows/EventWorkflow.java`; tests in `T/workflows/OwnEventWorkflowTests.java`: each acceptance scenario of story 8, each end of a stage in the contract, several events, one clear and one unclear, more than 5, repeated and all-day, an email that fits, none, several and an unreadable mailbox, a correction of one of two events, an unclear one and one with a wrong value (the old card stays open), a correction after the card was decided, and that no text of an email, of the calendar or of a reply is in the prompt
+- [X] T066 [US8] Route it: `P/request-analysis/v8/`, `J/routing/RequestAnalysis.java`, `J/routing/RequestAnalyzer.java`, `J/routing/WorkflowRegistry.java`, `J/routing/PolicyEngine.java` and `J/routing/RunService.java` (also its text for what is declined, FR-051); tests in `T/routing/PolicyEngineTests.java`, `T/routing/RequestAnalyzerTests.java` and `T/routing/WorkflowRegistryTests.java`: moving and deleting an own event are declined, the two kinds of waiting events are told apart
+- [X] T067 [US8] Return `replaces` in `J/api/CardResponse.java` and show the older card as replaced in `frontend/lib/api.ts`, `frontend/lib/card.ts`, `frontend/lib/conversation.ts` and `frontend/lib/events.ts`, by [contracts/rest-api.md](contracts/rest-api.md); tests in `T/workflows/OwnEventWorkflowTests.java`, over the API, and `frontend/lib/conversation.test.ts`
+
+## Phase 14: Polish for CDL-58
+
+- [X] T068 [P] Add 6 requests to `evaluation/cases/route.json` (describe an event, several events, an answer, change and move an own event) and change the expected path of those that CDL-58 changes; run the labelled cases once with v8, and 12 made-up messages once in `T/workflows/LiveOwnEventTests.java` (SC-012: 70%), which also holds the corrections, because a labelled case cannot have a waiting card; write the numbers to `docs/08-test-and-evaluation-plan.md`
+- [X] T069 [P] Update `docs/03-architecture.md`, `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md`, `docs/07-ui-design.md`, `docs/project-summary.md`, the diagrams in `docs/diagrams/` and the code map in `CLAUDE.md`
+- [X] T070 Run all backend and frontend tests, compare the classes with their notes, and tick the verified criteria of CDL-58 in `docs/backlog.md`
+- [X] T071 Hand test with the user by steps 18 to 21 of [quickstart.md](quickstart.md)
+
+---
+
 # CDL-57 Move a calendar event after approval
 
-## Phase 13: User Story 7 - A meeting that was moved gets its new time (Priority: P3)
+## Phase 15: User Story 7 - A meeting that was moved gets its new time (Priority: P3)
 
 **Goal**: the card shows old and new time, and one press changes the existing event. **Independent test**: a made-up calendar with an own event without guests and an email that moves it; after Approve this event has the new time, all else is unchanged, and there is no second event.
 
-- [ ] T055 [P] [US7] Create `backend/src/main/resources/db/migration/V11__move_event.sql` and change `J/persistence/CalendarChange.java` by data-model.md: `calendar_change.kind`, `calendar_change.event_id` and `calendar_change.event_version`, and the reason `EVENT_CHANGED` of `calendar_change.reason`; tests in `T/persistence/PersistenceTests.java`
+- [ ] T055 [P] [US7] Create `backend/src/main/resources/db/migration/V12__move_event.sql` and change `J/persistence/CalendarChange.java` by data-model.md: `calendar_change.kind`, `calendar_change.event_id` and `calendar_change.event_version`, and the reason `EVENT_CHANGED` of `calendar_change.reason`; tests in `T/persistence/PersistenceTests.java`
 - [ ] T056 [P] [US7] Add moving an event with a patch of start and end, `sendUpdates=none` and `If-Match`, and the further facts of an event found by ID, to `J/connectors/calendar/CalendarConnector.java` (R22); tests in `T/connectors/calendar/CalendarConnectorTests.java`: only the two fields are sent, 412, an unclear answer; `T/security/ReadOnlyTests.java` allows `events.patch` in one place and proves that no deletion exists
 - [ ] T057 [US7] Implement `J/approval/EventToMove.java` (FR-044, R22); tests in `T/approval/EventToMoveTests.java`: none (a new event), one, two (a question with their names), one that already has the new time (nothing to do), with and without the old time, an incomplete list, guests, another creator, repeated, all day, over
 - [ ] T058 [US7] Add `calendar_move_event` in `J/mcp/ToolPolicy.java`, `J/mcp/ToolDefinitions.java`, `J/mcp/McpServerConfig.java` and `J/mcp/ToolExecutor.java`, moving in `J/approval/EventMaker.java`, and the proposal of a move with the kept length in `J/workflows/MeetingProposals.java`; tests in their test classes: an event that was changed or deleted in the meantime, a double press, a restart, two moves with one unticked, a move and a new event on one card, title and location of a move refused
 - [ ] T059 [US7] Show a move with old and new time, and let only date, start and end be edited, in `J/api/CardResponse.java`, `frontend/components/EventsCard.tsx` and `frontend/lib/events.ts`; tests in `T/api/ApprovalTests.java` and `frontend/lib/events.test.ts`
 
-## Phase 14: Polish for CDL-57
+## Phase 16: Polish for CDL-57
 
 - [ ] T060 Run 4 made-up emails about a moved meeting once in `T/workflows/LiveMeetingTests.java`; update `docs/03-architecture.md`, `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md`, `docs/07-ui-design.md`, `docs/08-test-and-evaluation-plan.md`, `docs/mcp.md`, the diagrams and `CLAUDE.md`; run all backend and frontend tests, compare the classes with their notes, and tick the verified criteria of CDL-57 in `docs/backlog.md`
-- [ ] T061 Hand test with the user by steps 18 and 19 of [quickstart.md](quickstart.md), only with an event that the user created for it
+- [ ] T061 Hand test with the user by steps 22 and 23 of [quickstart.md](quickstart.md), only with an event that the user created for it
 
 ---
 
@@ -173,12 +197,13 @@ No setup: no new dependency.
 - CDL-56 (T029–T036) starts after T028. T029 → T031, T030 → T032; T033 needs T031 and T032, T034 needs T033.
 - CDL-29 (T037–T054): T037 → T040 → T041 → T042; T041 also needs T039, T042 needs T038. T044 → T045 → T046 and T048; T046 → T047. T049 needs T042 and T045, T050 needs T049.
 - A real event cannot be created before T043.
-- CDL-57 (T055–T061) starts after T054 and only adds to it. Without it a moved meeting gives one line with both times (T045).
+- CDL-58 (T062–T071) starts after T054: T062 → T064 → T065; T063 → T065 → T066 → T067. Nothing reaches the new workflow before T066.
+- CDL-57 (T055–T061) starts after T071 and only adds to CDL-29. Without it a moved meeting gives one line with both times (T045).
 - Inside a story: tests first, then the classes, then the endpoint, then the page.
 
 ## Parallel examples
 
-- Foundational: T001 and T002. US1: T004, T005 and T006. US2: T012 and T013. Polish: T025 and T026. US5: T029 and T030. Events: T037, T038, T039 and T043; then T044 next to T040 to T042. CDL-57: T055 and T056.
+- Foundational: T001 and T002. US1: T004, T005 and T006. US2: T012 and T013. Polish: T025 and T026. US5: T029 and T030. Events: T037, T038, T039 and T043; then T044 next to T040 to T042. CDL-57: T055 and T056. CDL-58: T062 and T063.
 - US3 and US4 change different classes, except `ReplyWorkflow` and the API client of the page.
 
 ## Implementation strategy
@@ -187,4 +212,4 @@ No setup: no new dependency.
 2. US2 and US3 belong together before anybody uses the feature: a card that can be approved must also be deniable and expire.
 3. US4 makes real sending possible, so it comes last in CDL-55, after every refusal is tested.
 4. CDL-56 adds a second kind of card to a path that was already tried by hand.
-5. CDL-29 first makes creating safe (T037 to T043), then lets something propose an event. CDL-57 comes last and can be dropped.
+5. CDL-29 first makes creating safe (T037 to T043), then lets something propose an event. CDL-58 adds a second source for the same card. CDL-57 comes last and can be dropped.

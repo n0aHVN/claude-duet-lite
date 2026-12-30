@@ -72,9 +72,9 @@ Khi tin nhắn nói tới một email đã biết:
 
 - Business rules, theo thứ tự:
   1. Không có mô tả hợp lệ → `CLARIFY`
-  2. `NOT_SUPPORTED` và `OWN_EVENT` → `DENY`
+  2. `NOT_SUPPORTED`, gồm cả dời, sửa hoặc xóa sự kiện → `DENY`
   3. Có nghi ngờ → `CLARIFY`
-  4. `NEW_EMAIL` → workflow `new-email`, không cần nguồn; `EMAIL_REPLY` → workflow `email-reply` và `EMAIL_EVENT` → workflow `email-event`, workflow tự tìm email
+  4. `NEW_EMAIL` → workflow `new-email`, không cần nguồn; `EMAIL_REPLY` → workflow `email-reply` và `EMAIL_EVENT` → workflow `email-event`, workflow tự tìm email; `OWN_EVENT` → workflow `own-event`, không cần nguồn
   5. Trỏ chung chung mà nhiều mục khớp → `CLARIFY`
   6. Nói tới mục đã biết, không hỏi về hiện tại, và không phải yêu cầu so sánh mới (`asksForReview()`) → `ANSWER_FROM_CONTEXT` nếu mọi chi tiết đã lưu, không thì `SINGLE_AGENT`
   7. Có workflow đã đăng ký → `WORKFLOW`

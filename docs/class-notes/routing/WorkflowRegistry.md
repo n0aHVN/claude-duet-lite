@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Khai báo năm workflow: `daily-brief` và `urgent-emails` (Skill `morning-brief`), `email-reply`, `new-email` và `email-event` (không có Skill, vì prompt của chúng đã đủ).
+1. Khai báo sáu workflow: `daily-brief` và `urgent-emails` (Skill `morning-brief`), `email-reply`, `new-email`, `email-event` và `own-event` (không có Skill, vì prompt của chúng đã đủ).
 2. Tìm workflow theo tên.
 
 ## 3. Key Methods (Các phương thức quan trọng)
@@ -35,7 +35,7 @@ find("send-mail")   → Optional.empty
 
 - Uses: `Capability`.
 - Called by: `RequestAnalyzer`, `PolicyEngine`, `RunService`, `EvaluationTask`.
-- Collaborates with: `SkillLibrary`, qua tên Skill; `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow` và `EventWorkflow` chạy workflow.
+- Collaborates with: `SkillLibrary`, qua tên Skill; `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow`, `EventWorkflow` và `OwnEventWorkflow` chạy workflow.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
 

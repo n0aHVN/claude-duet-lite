@@ -4,15 +4,16 @@
 
 **Created**: 2026-12-29
 
-**Status**: Stories 1 to 4 (CDL-55) done on 2026-12-30; stories 5 (CDL-56) and 6 (CDL-29) done on 2026-12-30; story 7 (CDL-57) specified and clarified, not built
+**Status**: Stories 1 to 4 (CDL-55) done on 2026-12-30; stories 5 (CDL-56) and 6 (CDL-29) done on 2026-12-30; story 7 (CDL-57) specified and clarified, not built; story 8 (CDL-58) specified and clarified, not built
 
-**Tickets** (`docs/backlog.md`): CDL-55 (stories 1 to 4), CDL-56 (story 5), CDL-29 (story 6), CDL-57 (story 7).
+**Tickets** (`docs/backlog.md`): CDL-55 (stories 1 to 4), CDL-56 (story 5), CDL-29 (story 6), CDL-57 (story 7), CDL-58 (story 8).
 
 **Input**: User description: "Send a reply after approval (CDL-55), with the acceptance criteria in docs/backlog.md and
 docs/adr/0013-send-a-reply-after-approval.md. CDL-29 (calendar event from an email) reuses the approval step and is added to this spec
 later. Demo project: keep it small." Added: "Send a new email to an address that the user typed (CDL-56), with guardrails and approval." Added:
 "Create a calendar event from an email that announces a meeting (CDL-29, US-08), as a step of the daily brief, with the same approval."
-Added in the clarification: "Move an event when an email says that the meeting was moved (CDL-57)."
+Added in the clarification: "Move an event when an email says that the meeting was moved (CDL-57)." Added after the hand test of CDL-29:
+"Add lunch on Friday at 12:00 to my calendar needs to create an event as well (CDL-58)."
 
 **Builds on**: [spec 003](../003-harness-agent/spec.md) (follow-up questions, permissions, a run that waits for approval, continuing an
 interrupted run) and [spec 004](../004-daily-brief-skills/spec.md) (kept emails, opening a source). The decisions are in
@@ -38,10 +39,13 @@ interrupted run) and [spec 004](../004-daily-brief-skills/spec.md) (kept emails,
 
 ### Session 2026-12-30
 
-- Q: Should the app prepare a calendar event only with the daily brief, or also when the user asks for one directly in the chat? → A: Both: the daily brief looks for meetings, and the user can ask for an event from one email in the chat. The meeting always comes from an email.
+- Q: Should the app prepare a calendar event only with the daily brief, or also when the user asks for one directly in the chat? → A: Both: the daily brief looks for meetings, and the user can ask for an event from one email in the chat. The meeting always comes from an email. (Widened by the owner on the same day: story 8 also takes an event from the user's own message.)
 - Q: If the daily brief finds several meetings that are not in the calendar yet, how many event cards should appear below it? → A: One card with a list of the meetings, at most 5, each with a checkbox. The user unticks what they do not want, and one press on Approve creates the ticked ones.
 - Q: Should the user be able to change a meeting on the card before approving it? → A: Yes: title, date, start, end and location. When the time overlaps with another event, the card informs the user, and the event can still be created.
 - Q: When an email says that a meeting in the calendar has moved, what should the app offer? → A: After approval the app moves the existing event to the new time, only when the user created it and it has no guests. Several moved meetings are on one card, each with a checkbox. The owner changed the constitution for this (5.0.0).
+- Q: When one message describes several events, what should the app do? → A: One card with all of them, at most 5, each with a checkbox. One press on Approve creates the ticked ones.
+- Q: After a card with an event from the user's message appears, what should happen when the user writes a correction in the chat? → A: Both ways: edit the card, or write the correction in the chat, which replaces the card with a corrected one.
+- Q: When the user asks to add something without a day or time and without mentioning an email, what should the app do first? → A: Look for a matching email. If one fits, use it and show the card with this email as the source; nothing is created before Approve. If none fits, ask for the day and the time.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -224,6 +228,40 @@ new time, all else is unchanged, and there is no second event.
 6. **Given** a card with a move, **When** it is denied, expires, or Approve is pressed twice, or the app restarts, **Then** stories 2 and 3 apply without a
    difference: the old time stays, or the event is moved once.
 
+---
+
+### User Story 8 - An event that the user describes in the chat (Priority: P2)
+
+The user writes "Add lunch on Friday at 12:00 to my calendar". No email is behind it. The card of story 6 appears with "Lunch", the coming Friday, 12:00
+to 13:00, and says that it comes from the user's message. After one press on Approve the event is in the calendar, once.
+
+**Why this priority**: The owner expected it in the hand test of story 6. Card, checks and approval exist already, so it adds little.
+
+**Independent Test**: Send the request with an empty made-up mailbox and calendar. The card shows the values of the message. Exactly one event exists
+after Approve, and none before.
+
+**Acceptance Scenarios**:
+
+1. **Given** a message with a title, a day and a start time, **When** the user sends it, **Then** a card shows title, date with weekday, start, end, time
+   zone and "from your message" instead of a source email, and the calendar is unchanged.
+2. **Given** a message without an end, **When** the card appears, **Then** the end is 60 minutes after the start and marked as a default. **Given** a length
+   such as "for two hours", **Then** the end follows from it and is not a default.
+3. **Given** a message without a day or a start time, such as "Add lunch with Nam to my calendar", and no email that fits, **When** the user sends it,
+   **Then** the app asks for what is missing and no card appears. **When** the user answers, **Then** the card appears.
+4. **Given** a card from a message, **When** the user edits, approves or denies it, presses twice, or lets it expire, **Then** it behaves as in story 6: an
+   overlap is named and can still be approved, and there is one event or none.
+5. **Given** a described event that is already in the calendar, **When** the user sends the message, **Then** the app says so and no card appears.
+6. **Given** an email that says "add lunch on Friday at 12:00 to the calendar", **When** the user asks what it says, **Then** no card appears.
+7. **Given** the message "Move my dentist appointment to 15:00" or "Delete lunch on Friday", **When** the user sends it, **Then** the app declines, gives
+   the reason, and the calendar is unchanged.
+8. **Given** the message "Add lunch on Friday at 12:00 and gym on Saturday at 8:00", **When** the user sends it, **Then** one card lists both, each with a
+   ticked checkbox. **When** the user unticks gym and presses Approve, **Then** only lunch is created.
+9. **Given** a waiting card with lunch at 12:00 and gym, **When** the user writes "make lunch 13:00 instead", **Then** a new card with lunch at 13:00 and the
+   unchanged gym replaces it, and the old card can no longer be approved. **When** the user writes "Also add dinner on Friday at 19:00", **Then** dinner gets
+   its own card and the first one stays open.
+10. **Given** an email about the Sigma meeting, **When** the user writes "Add the Sigma meeting to my calendar", **Then** the app uses that email as in
+    story 6. The card, or the question for a missing day or time, names the sender and subject of the email, and nothing is created before Approve.
+
 ### Edge Cases
 
 - New email, two addresses in the request: the app says that it can write to one address only and asks which one.
@@ -243,8 +281,15 @@ new time, all else is unchanged, and there is no second event.
 - Event, the brief finds more than 5 meetings: the card has the 5 that start first, and the brief names the others.
 - Event, one meeting is clear and another is not: the card has the clear one, and the brief asks about the other. The answer leads to a
   second card with this meeting, and the first card stays open.
-- Event, the user describes a meeting without an email, such as "Add lunch with Nam on Friday at 12:00": the app says that it can only create an
-  event from an email.
+- Event, the user describes a meeting without an email, such as "Add lunch with Nam on Friday at 12:00": story 8 applies.
+- Own event, the message names a person or an address: nobody is invited. The name can be a part of the title.
+- Own event, the described time is over or more than one year ahead: the app says so, and no card appears.
+- Own event, the message describes more than 5 events: the card has the 5 that start first, and the app names the others.
+- Own event, one event is clear and another has no day or time: the card has the clear one, and the app asks about the other.
+- Own event, a correction in the chat fits several events of the waiting cards: the app asks which one is meant, and the cards stay as they are.
+- Own event, a correction in the chat gives a value that is not valid: the app says so, and the old card stays open.
+- Own event, the user corrects a card in the chat after it was approved, denied or expired: nothing is changed in the calendar, and the app says so.
+- Own event, the message asks for a repeated or an all-day event: the app says that it can only create a single event with a start time.
 - Event, two emails about the same meeting: one proposal, from the newest email.
 - Event, an email cancels a meeting: the app never deletes an event. It says that the meeting is cancelled and proposes nothing.
 - Move, two emails move the same meeting: the newest one counts.
@@ -349,12 +394,12 @@ new time, all else is unchanged, and there is no second event.
 
 **Event from an email (CDL-29)**
 
-- **FR-031**: The app MUST prepare an event in two cases only: the daily brief finds a meeting in the emails that it reads, or the user asks in the
-  chat for an event from one email that they named or that the conversation is about. When several emails fit, it MUST ask. An answer to the
-  question of FR-034 belongs to the same email. An event that is not based on an email MUST be declined with the reason.
+- **FR-031**: The app MUST prepare an event in three cases only: the daily brief finds a meeting in the emails that it reads, the user asks in the
+  chat for an event from one email that they named or that the conversation is about, or the user describes an event in the chat (FR-048). When several emails fit, it MUST ask. An answer to the
+  question of FR-034 belongs to the same email or described event.
 - **FR-032**: A prepared event MUST have a title, start, end, time zone and description, a location when the email names one, and the email that it
-  comes from. Title, date, time and location MUST be in that email, in the answer of the user or typed by the user on the card. The description MUST be written by code and only
-  name the source email.
+  comes from, or for story 8 the note that it comes from the user's message. Title, date, time and location MUST be in that email, in the answer of the user or typed by the user on the card. The description MUST be written by code and only
+  name the source.
 - **FR-033**: Code MUST check the values before a card appears: a real date and time in the future, not more than one year ahead, the end after the
   start and at most 24 hours later, the time zone of the user, and a weekday that fits the date. Values that fail MUST NOT be shown as a card.
 - **FR-034**: A missing end MUST be set to 60 minutes after the start and marked as a default. When date or start is missing or unclear, the app
@@ -384,7 +429,7 @@ new time, all else is unchanged, and there is no second event.
 - **FR-040**: A problem while preparing an event MUST NOT change the brief itself. A brief with a card ends as waiting for approval, and still names
   each source that is missing.
 - **FR-041**: Cards for events and cards for emails MUST NOT replace each other. A new brief in the conversation replaces the waiting card of the
-  brief before it; other cards for events stay open. The brief MUST NOT propose a meeting again from
+  brief before it; other cards for events stay open, except one that FR-052 replaces. The brief MUST NOT propose a meeting again from
   the same email after the user denied or unticked it. A direct request MAY.
 
 **Moving an event (CDL-57)**
@@ -401,10 +446,28 @@ new time, all else is unchanged, and there is no second event.
 - **FR-047**: Just before moving, code MUST read the event again. When it is not exactly as on the card, or no longer fits FR-044, nothing MUST be
   changed, and the user is told.
 
+**An event from the user's own message (CDL-58)**
+
+- **FR-048**: When the user describes an event with a day or a start time in a chat message and refers to no email, the app MUST prepare each described event from that message and from the
+  answer to its own question of FR-034. Only a message that the user typed can start this. Text of an email or of the calendar MUST NOT start it and
+  MUST NOT reach the model that reads the message.
+- **FR-053**: When the message gives neither a day nor a time and mentions no email, the app MUST first look for an email that fits the message. When one fits,
+  story 6 applies, and the card or the question MUST name the sender and subject of this email. When several fit, the app MUST ask. When none
+  fits, or the mailbox cannot be read, the app MUST ask for the day and the time, and FR-048 applies to the answer.
+- **FR-049**: Title, date, start, end and location MUST be in the message, in the answer or typed on the card. A relative date such as "tomorrow" or
+  "Friday" is counted from the day on which the user sent the message, and means the next such day. A length in the message sets the end.
+- **FR-050**: FR-033 to FR-043 MUST apply, with the user's message for the source email and relative dates by FR-049. One message MUST lead to at most one card,
+  with at most 5 events, and the card MUST say that they come from the user's message.
+- **FR-052**: While a card of FR-048 waits, the user MUST be able to correct an event on it in the chat. The app MUST then replace the card with a new one
+  that has the corrected values, checked again by FR-033 and FR-035, and all other events of the old card as they were prepared. The replaced card MUST NOT be approvable. When
+  the correction does not clearly name one event, the app MUST ask. Cards for events from an email are corrected on the card only, as before.
+- **FR-051**: A request to move, change or delete an event, to invite somebody to an existing event, or to create a repeated or all-day event MUST be declined with
+  the reason, and MUST change nothing.
+
 ### Key Entities
 
 - **Prepared email**: a reply or a new email, with the answered email if there is one, recipient, subject, text and state.
-- **Prepared event**: one of the meetings on a card, ticked or not: title, start, end, time zone, location, description, the source email, which values are defaults, and state. For a move also the existing event and its old time.
+- **Prepared event**: one of the meetings on a card, ticked or not: title, start, end, time zone, location, description, the source (an email or the user's message), which values are defaults, and state. For a move also the existing event and its old time.
 - **Approval**: who decides, for which request, the exact content that it is for, until when, and the decision with its time.
 - **Sending attempt**: at most one for each approved email, new event or move, with start, result and the identity of the sent email or created event.
 
@@ -428,6 +491,8 @@ new time, all else is unchanged, and there is no second event.
   without a meeting leads to no card in at least 70% of the cases.
 - **SC-010**: The user goes from the brief to an event in the calendar with one press, when the email is clear.
 - **SC-011**: In all test cases of a move, only start and end of the approved event change, and an event with guests or of another person never changes.
+- **SC-012**: At least 70% of the made-up messages that describe an event with a day and a time lead to a card with the right title, date and time
+  after one message. In all test cases no email text starts an event.
 
 ## Assumptions
 
@@ -445,6 +510,7 @@ new time, all else is unchanged, and there is no second event.
 - A meeting that the user unticked counts as denied.
 - Changes on a card that were not approved are lost when the page is loaded again, as for an email.
 - The app adds no signature and no note that it wrote the text.
+- An hour without "am" or "pm" is taken as written on the 24-hour clock, so "at 7" is 07:00. The card shows the time, and the user can correct it.
 
 **Other**
 
@@ -454,4 +520,4 @@ new time, all else is unchanged, and there is no second event.
 - The address in a new email is taken from the messages of the user as they are. The app does not check that it exists.
 - No event is prepared when an email arrives (CDL-51, idea).
 - Not in this spec: finding the address of a name, mailbox content in a new email, reply to all, forwarding, attachments, sending at a set time, Gmail drafts (CDL-24, idea), repeated
-  events, all-day events, reminders, and an event without an email.
+  events, all-day events, reminders, and moving an event only because the user asks for it.

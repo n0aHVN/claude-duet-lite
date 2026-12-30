@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.claudeduet.approval.ApprovalService.Waiting;
 import com.claudeduet.conversation.ConversationContext;
 import com.claudeduet.conversation.KnownItem;
 import com.claudeduet.llm.CheckedCall;
@@ -19,7 +20,6 @@ import com.claudeduet.llm.OutputValidator.Result;
 import com.claudeduet.llm.PromptTemplate;
 import com.claudeduet.llm.RunBudget;
 import com.claudeduet.llm.RunBudgets;
-import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.routing.RequestAnalysis.Intent;
 import com.claudeduet.routing.RequestAnalysis.Relation;
 import com.claudeduet.routing.RequestAnalysis.Subtask;
@@ -33,7 +33,7 @@ public class RequestAnalyzer {
 
 	private static final int MAX_SUBTASKS = 5;
 
-	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v7");
+	private final PromptTemplate template = PromptTemplate.load("request-analysis", "v8");
 
 	private final OutputValidator<RequestAnalysis> validator = new OutputValidator<>(template.schema(),
 			RequestAnalysis.class);
@@ -52,8 +52,8 @@ public class RequestAnalyzer {
 		return analyze(request, context, Set.of(), listener, RunBudgets.defaults());
 	}
 
-	/** {@code waiting} is what the cards of the conversation would do that wait for the user. */
-	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, Set<Action> waiting,
+	/** {@code waiting} are the kinds of cards in the conversation that wait for the user. */
+	public Outcome<RequestAnalysis> analyze(String request, ConversationContext context, Set<Waiting> waiting,
 			ModelCallListener listener, RunBudget budget) {
 		Map<String, String> values = Map.of("capabilities", capabilities(), "workflows", workflows(),
 				"last_reply", context.lastReply().name().toLowerCase(Locale.ROOT), "conversation",
@@ -61,11 +61,12 @@ public class RequestAnalyzer {
 		return call.run(values, analysis -> check(analysis, context), listener, budget);
 	}
 
-	private static String waitingCard(Set<Action> waiting) {
-		return waiting.isEmpty() ? NONE : waiting.stream().sorted().map(action -> switch (action) {
-			case SEND_REPLY -> "reply";
-			case SEND_NEW_EMAIL -> "new email";
-			case CHANGE_CALENDAR -> "events";
+	private static String waitingCard(Set<Waiting> waiting) {
+		return waiting.isEmpty() ? NONE : waiting.stream().sorted().map(kind -> switch (kind) {
+			case REPLY -> "reply";
+			case NEW_EMAIL -> "new email";
+			case EVENTS_FROM_EMAILS -> "events from emails";
+			case OWN_EVENTS -> "events from the user's message";
 		}).collect(Collectors.joining(" and "));
 	}
 

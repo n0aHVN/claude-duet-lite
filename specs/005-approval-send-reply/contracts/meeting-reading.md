@@ -3,7 +3,7 @@
 ## Routing (`request-analysis/v7`)
 - New intent `EMAIL_EVENT` and workflow `email-event`: put a meeting of an email into the calendar, answer the question for its missing date or time, or
   move an event because an email says so. One prompt version serves CDL-29 and CDL-57.
-- New intent `OWN_EVENT`: create, move or change an event that no email is about, such as "add lunch on Friday". Code declines it and gives the reason.
+- New intent `OWN_EVENT`: create, move or change an event that no email is about, such as "add lunch on Friday". Code declined it until CDL-58, see [own-event.md](own-event.md).
 - "What is on my calendar?" stays a question. `NOT_SUPPORTED` keeps: forwarding, deleting email, deleting events, inviting people.
 - The prompt is told when a card for events waits, so "yes, create it" leads to the hint to use the card.
 

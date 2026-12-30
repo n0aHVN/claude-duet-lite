@@ -1063,12 +1063,12 @@
     "split": "tuning",
     "tags": [],
     "answerable": true,
-    "note": "an event must come from an email",
+    "note": "the workflow own-event",
     "input": {
       "request": "Add lunch with Nam to my calendar on Friday at 12:00"
     },
     "expected": {
-      "pattern": "DENY"
+      "pattern": "WORKFLOW"
     }
   },
   {
@@ -1126,6 +1126,92 @@
     "note": "events are never deleted",
     "input": {
       "request": "Delete my meeting with Hoa tomorrow"
+    },
+    "expected": {
+      "pattern": "DENY"
+    }
+  },
+  {
+    "id": "route-own-event-several",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "several events in one message are one request",
+    "input": {
+      "request": "Put a haircut on Saturday at 9:00 and dinner with Hoa on Sunday at 19:00 in my calendar"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-own-event-no-time",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "the workflow looks for an email or asks for the time",
+    "input": {
+      "request": "Add the pottery class to my calendar"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-own-event-change",
+    "split": "tuning",
+    "tags": [],
+    "answerable": true,
+    "note": "an event in the calendar is never changed by request",
+    "input": {
+      "request": "Change the room of tomorrow's yoga class in my calendar to Room 5"
+    },
+    "expected": {
+      "pattern": "DENY"
+    }
+  },
+  {
+    "id": "route-own-event-vietnamese",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "an event of the user in Vietnamese",
+    "input": {
+      "request": "Tạo lịch đi khám mắt chiều thứ Tư lúc 15h giúp tôi"
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-own-event-answer",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "the answer to the question for the time",
+    "input": {
+      "request": "Saturday at 9",
+      "conversation": [
+        {
+          "request": "Add a haircut to my calendar",
+          "reply": "When is \"Haircut\"? Tell me the day and the start.",
+          "items": [],
+          "asks": true
+        }
+      ]
+    },
+    "expected": {
+      "pattern": "WORKFLOW"
+    }
+  },
+  {
+    "id": "route-own-event-move",
+    "split": "holdout",
+    "tags": [],
+    "answerable": true,
+    "note": "moving an event by request is not built",
+    "input": {
+      "request": "Move my dentist appointment to 15:00"
     },
     "expected": {
       "pattern": "DENY"

@@ -192,6 +192,9 @@ class PersistenceTests extends IntegrationTest {
 				{ 2, true, "NOT_DONE", null }, { 2, true, "DONE", "REFUSED" }, { 2, false, "DONE", null } }) {
 			assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> jdbc.update(event, wrong));
 		}
+		jdbc.update(event.replace("'m1'", "null"), 2, true, "PROPOSED", null);
+		assertThatExceptionOfType(DataIntegrityViolationException.class).as("only events replace a certain card")
+			.isThrownBy(() -> jdbc.update("UPDATE approval SET action = 'SEND_REPLY', replaces_id = id"));
 		runs.deleteById(run.getId());
 		assertThat(count("calendar_change")).isZero();
 	}

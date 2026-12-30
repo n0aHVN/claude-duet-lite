@@ -21,10 +21,11 @@ public final class Fingerprint {
 		return of(userId.toString(), runId.toString(), tool, (messageId != null) ? messageId : "", recipient, subject, text);
 	}
 
-	/** One event of a card. {@code start} and {@code end} are local times of {@code zone}, such as 2026-12-31T10:00. */
+	/** One event of a card. {@code messageId} is null when it comes from no email. {@code start} and {@code end} are local times of {@code zone}, such as 2026-12-31T10:00. */
 	public static String ofEvent(UUID userId, UUID runId, String tool, int position, String messageId, String title,
 			String start, String end, String zone, String location, String description) {
-		return of(userId.toString(), runId.toString(), tool, String.valueOf(position), messageId, title, start, end, zone, location,
+		return of(userId.toString(), runId.toString(), tool, String.valueOf(position),
+				(messageId != null) ? messageId : "", title, start, end, zone, location,
 				description);
 	}
 

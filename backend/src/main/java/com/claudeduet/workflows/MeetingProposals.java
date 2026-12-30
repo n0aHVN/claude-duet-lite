@@ -33,7 +33,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Decides without a model which of the meetings found in emails become proposed events, and what the user is told about
+ * Decides without a model which of the meetings found in emails, or described by the user, become proposed events, and what the user is told about
  * the others. It only reads the calendar. See specs/005-approval-send-reply/research.md, R14 and R17
  */
 @Component
@@ -222,6 +222,9 @@ class MeetingProposals {
 
 	/** Written by code, so that no text of an email gets into the calendar except its subject. */
 	private String description(Source email) {
+		if (email.messageId() == null) {
+			return "From your message in the chat, " + DAY.format(email.sentAt().atZone(calendar.zone())) + ".";
+		}
 		String sender = OutgoingMessage.address(email.sender())
 			.map(address -> address.name().isEmpty() ? address.address() : address.name())
 			.orElse("an unknown sender");

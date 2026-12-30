@@ -141,7 +141,7 @@ export function eventResult({ ticked, state, reason }: Pick<CalendarEvent, "tick
 }
 
 /** What became of a card with events, with the same stop reasons as the backend. Null while the user can decide. */
-export function eventsEnd(state: string, events: CalendarEvent[]): { stopReason: string; text: string } | null {
+export function eventsEnd(state: string, events: CalendarEvent[], fromBrief: boolean): { stopReason: string; text: string } | null {
   switch (state) {
     case "SENDING":
       return { stopReason: "CALENDAR_CHANGING", text: "The app is finding out whether the events were added to your calendar." };
@@ -166,7 +166,10 @@ export function eventsEnd(state: string, events: CalendarEvent[]): { stopReason:
         text: "The time to approve the events was over, so your calendar was not changed. You can ask me again.",
       };
     case "REPLACED":
-      return { stopReason: "APPROVAL_REPLACED", text: "A newer brief took the place of this card, so your calendar was not changed." };
+      return {
+        stopReason: "APPROVAL_REPLACED",
+        text: `${fromBrief ? "A newer brief" : "A corrected card"} took the place of this card, so your calendar was not changed.`,
+      };
     case "CANCELLED":
       return { stopReason: "APPROVAL_CANCELLED", text: "Google was disconnected, so your calendar was not changed." };
     default:

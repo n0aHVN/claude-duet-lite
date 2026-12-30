@@ -154,3 +154,24 @@
   changed since, and then nothing happens. This is FR-047 without a gap between reading and changing.
 - **Unclear answer**: read the event again. New time: moved. Old time or not readable: not known.
 - **Alternative**: delete and create. Can lose the meeting halfway, and the constitution forbids deleting.
+
+## R23. An event from the user's own message (CDL-58)
+- **Decision**: a workflow of its own, `own-event`, with its own prompt `own-event-reading`. It gets only messages that the user typed: the newest one, those before it that led to a question of the
+  app, and the events on waiting cards that came from such messages. It never gets a reply of the app, an email or the calendar (FR-048). The rest is reused: `MeetingProposals`, `EventRules`,
+  `SameMeeting`, the card and `EventMaker`.
+- **Checks in code**: the words for day, time, title and place must stand in the typed messages, as in R15. Code counts "today", "tomorrow" and a weekday alone, such as "on Friday", itself: the next
+  such day after today. Small models often count these wrong.
+- **Not possible**: the model marks a repeated or all-day event; code declines that one and says why.
+- **Alternative**: give the message to `meeting-reading` as if it were an email. No new prompt, but its rules speak about senders and sending days, and it knows no corrections.
+
+## R24. An email first when nothing else is said (CDL-58)
+- **Decision**: when the newest message gives neither day nor time and answers no question, `own-event` calls the search of `email-event` once. An email with a meeting that fits is used from there on as in story 6.
+  No email, no meeting in it, or an unreadable mailbox: the app asks for day and time. Several emails: it asks which one.
+- **Order**: the message is read before the search, so a request with a day or time never touches the mailbox.
+
+## R25. Correcting a card in the chat (CDL-58)
+- **Decision**: the model gives the label of the waiting event and only the values that change; code merges them into the old values. A new start keeps the length. Then the event is checked as a new one.
+  The other events of that card are copied as they were prepared.
+- **Replacing**: the draft names the card that it replaces. That card becomes `REPLACED` in the same transaction that saves the new one. When the corrected value fails a check, nothing is saved and the old card stays open.
+- **Unclear**: with several waiting events and no clear one, the app asks. Changes that the user typed on the card but did not approve are lost, as everywhere.
+- **Cards from an email** are corrected on the card only: their values would bring email text to this model.

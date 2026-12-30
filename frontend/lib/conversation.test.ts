@@ -308,6 +308,7 @@ describe("cards", () => {
     warning: null,
     events: [],
     fromBrief: false,
+    replaces: null,
     expiresAt: "2026-12-29T08:20:00Z",
     decidedAt: null,
   });
@@ -340,6 +341,16 @@ describe("cards", () => {
       runs.reduce((state, one) => receive(send(state, "Next"), one), newConversation).messages.flatMap((message) => (message.kind === "reply" ? [message.card?.state] : []));
     assert.deepEqual(states(events("a1", true), events("a2", true)), ["REPLACED", "WAITING"]);
     assert.deepEqual(states(events("a1", false), reply("a2"), events("a3", true), events("a4", false)), Array(4).fill("WAITING"));
+  });
+
+  test("with corrected events replace only the card that they name", () => {
+    const events = (id: string, replaces: string | null) => ({ ...reply(id), card: { ...card(id), kind: "EVENTS" as const, replaces } });
+    const state = [events("a1", null), events("a2", null), events("a3", "a1")].reduce(
+      (now, one) => receive(send(now, "Next"), one),
+      newConversation,
+    );
+    assert.deepEqual(shown(state).map(([, end]) => end), ["REPLACED", "WAITING", "WAITING"]);
+    assert.match(state.messages[1].text, /^A corrected card took the place/);
   });
 
   test("below a brief leave its text and add what became of the events", () => {

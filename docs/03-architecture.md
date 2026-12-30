@@ -60,10 +60,11 @@ flowchart LR
 ```
 The model gets only messages that the user wrote: no email, event or answer of the app. So nothing from the mailbox can get into a new email.
 
-## From email to calendar event (CDL-29, CDL-57)
+## From email or message to calendar event (CDL-29, CDL-58, CDL-57)
 ```mermaid
 flowchart LR
   E[Daily Brief or a request in the chat] --> F[Find meeting: title, date, time]
+  O[Event that the user describes in the chat] --> F
   F --> C{Values valid and not in calendar?}
   C -->|unclear| Q[Ask the user]
   C -->|already there| N[Nothing to do]
@@ -73,7 +74,9 @@ flowchart LR
 ```
 Everything up to the approval card is automatic. The email's text can never skip the card. One card can list up to 5 meetings. When an email says that a meeting was moved, code finds the event and the card shows its old and new time (CDL-57, planned; until then the app only names both times).
 
-The model only reads the meeting out of the email (`MeetingReader`), and each date, time and title must stand in the email or in the user's message. Code checks the values, reads the calendar and leaves out what is there already (`MeetingProposals`). After the approval code reads the calendar once more and creates each event with an ID that it chose itself, so a second request cannot create it twice (`EventMaker`). An event that the user describes without an email is declined.
+The model only reads the meeting out of the email (`MeetingReader`), and each date, time and title must stand in the email or in the user's message. Code checks the values, reads the calendar and leaves out what is there already (`MeetingProposals`). After the approval code reads the calendar once more and creates each event with an ID that it chose itself, so a second request cannot create it twice (`EventMaker`).
+
+An event that the user describes in the chat (`OwnEventWorkflow`, CDL-58) uses the same check, card and approval. The model that reads it (`OwnEventReader`) gets only messages that the user typed, so no email can start or change such an event. Without a day, a time and an email in the message, the app looks for a fitting email first. A correction in the chat makes a new card, which replaces the old one.
 
 ## Daily brief (CDL-16)
 Five fixed stages: read, facts, rank, write, check. Code does the facts and the check; the model ranks and writes. Picture with all

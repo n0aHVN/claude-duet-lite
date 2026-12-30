@@ -1,6 +1,6 @@
 # Data Model
 
-Status: `app_user`, `oauth_credential`, `run`, `span` and the session tables are built (CDL-8, migration `V2`), and so are `route_decision` (CDL-14, `V3`), `conversation` and `evidence` (CDL-52, `V4`). `V5` adds `ASK` to `span.decision` (CDL-17). `approval` and `outgoing_email` are built (CDL-55, `V9`), and `calendar_change` (CDL-29, `V10`). The rest is planned.
+Status: `app_user`, `oauth_credential`, `run`, `span` and the session tables are built (CDL-8, migration `V2`), and so are `route_decision` (CDL-14, `V3`), `conversation` and `evidence` (CDL-52, `V4`). `V5` adds `ASK` to `span.decision` (CDL-17). `approval` and `outgoing_email` are built (CDL-55, `V9`), and `calendar_change` (CDL-29, `V10`). `V11` allows an event without a source email and adds `approval.replaces_id` (CDL-58). The rest is planned.
 Field rules: [connectors](../specs/001-connectors-mcp/data-model.md), [prompts and routing](../specs/002-prompts-routing/data-model.md).
 
 ```mermaid
@@ -36,7 +36,7 @@ erDiagram
 | `evidence` | run_id, position, source_id, source_type, provider_id, retrieved_at, and sender, subject and time of an email or title, start and end of an event; never the text |
 | `evidence_passage` (CDL-18) | run_id, position of the source, start, length: which characters of an email support the answer; never the words |
 | `email` (CDL-53) | id, user_id, gmail_message_id, gmail_thread_id, sender, subject, received_at, encrypted_preview, encrypted_text (empty until the email is opened), text_cut, priority, priority_reason, uncertain, suspicious, quote_start and quote_length (where the reason is in the text), rubric_version, first_read_at, expires_at (always empty until CDL-54); unique on user_id + gmail_message_id, because a Gmail ID is unique only within one mailbox. See [ADR 0011](adr/0011-keep-email-text.md) |
-| `approval` | id, run_id (one card for each run), user_id, action (`SEND_REPLY`, `SEND_NEW_EMAIL`, `CHANGE_CALENDAR`), from_brief and source_missing (a card below a brief, and whether that brief missed a source), fingerprint, state (`WAITING`, `SENDING`, `SENT`, `FAILED`, `UNKNOWN`, `DENIED`, `EXPIRED`, `REPLACED`, `CANCELLED`), created_at, expires_at, decided_at |
+| `approval` | id, run_id (one card for each run), user_id, action (`SEND_REPLY`, `SEND_NEW_EMAIL`, `CHANGE_CALENDAR`), from_brief and source_missing (a card below a brief, and whether that brief missed a source), replaces_id (the card that this one corrects, only for events), fingerprint, state (`WAITING`, `SENDING`, `SENT`, `FAILED`, `UNKNOWN`, `DENIED`, `EXPIRED`, `REPLACED`, `CANCELLED`), created_at, expires_at, decided_at |
 | `span`, type `TOOL` | one tool call, also a refused one: dates, limits and flags; only the length of search words, senders and message IDs |
 | `span`, type `MODEL_CALL` | prompt name, version and hash, model, tokens and cost of one model call; effort is planned (CDL-34) |
 | `run_step` (CDL-31) | run_id, step_key, kind (`MODEL`, `READ` or `CHANGE`), status, prompt_hash, result, created_at; unique on run_id + step_key, used as the idempotency key. A read holds only the IDs that it found or an error code. An answer of the model is kept as it is and can hold a few words of an email, such as a quote. Both are deleted when the run ends, 23 hours after the last step, or at the next start. A `CHANGE` row stays with the ID of what was made |
@@ -47,7 +47,7 @@ erDiagram
 | `day_review_item` (idea, CDL-48) | id, question_run_id, position, source_type (`CALENDAR`, `TASKS`, `USER`), provider_id, status (`UNANSWERED`, `DONE`, `IN_PROGRESS`, `BLOCKED`, `MOVED`), note, answered_at |
 | `user_memory`, new field (idea, CDL-50) | rule: none, `NO_URGENT` or `MUTE` |
 | `outgoing_email` | approval_id, reply_to_message_id and thread_id (both empty for a new email), recipient, recipient_name, subject, encrypted_text, gmail_message_id and sent_at after sending. Deleted on disconnect; the approval stays |
-| `calendar_change` (CDL-29) | approval_id, position (1 to 5), source_message_id, encrypted_values (title, times, zone, place, description), fingerprint, ticked, state (`PROPOSED`, `STARTED`, `DONE`, `NOT_DONE`, `UNKNOWN`), reason when it was not done. One row for each event of a card. Deleted on disconnect |
+| `calendar_change` (CDL-29) | approval_id, position (1 to 5), source_message_id (empty for an event from the user's own message), encrypted_values (title, times, zone, place, description), fingerprint, ticked, state (`PROPOSED`, `STARTED`, `DONE`, `NOT_DONE`, `UNKNOWN`), reason when it was not done. One row for each event of a card. Deleted on disconnect |
 | `document` (idea, CDL-30) | id, user_id (empty for sample documents), title, version_date, origin |
 | `document_chunk` (idea, CDL-30) | id, document_id, section, text, search_vector |
 | `feedback` (CDL-35) | run_id, rating, comment, created_at |

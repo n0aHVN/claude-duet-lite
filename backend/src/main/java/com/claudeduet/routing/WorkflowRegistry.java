@@ -19,6 +19,9 @@ public class WorkflowRegistry {
 	/** Prepares a calendar event from one email. Nothing is created before the user approves the card. */
 	public static final String EMAIL_EVENT = "email-event";
 
+	/** Prepares events that the user describes in the chat. Nothing is created before the user approves the card. */
+	public static final String OWN_EVENT = "own-event";
+
 	/**
 	 * {@code skill} names the written procedure that the workflow follows, as far as its capabilities go. Null when its own
 	 * prompt says everything.
@@ -43,6 +46,10 @@ public class WorkflowRegistry {
 				new Workflow(EMAIL_EVENT,
 						"a calendar event for a meeting that an email is about, shown on a card before it is created; not for an event that"
 								+ " the user describes without an email",
+						Set.of(Capability.GMAIL, Capability.CALENDAR), null),
+				new Workflow(OWN_EVENT,
+						"new calendar events that the user describes in the chat without naming an email, shown on a card before they are"
+								+ " created, and corrections of this card",
 						Set.of(Capability.GMAIL, Capability.CALENDAR), null)));
 	}
 

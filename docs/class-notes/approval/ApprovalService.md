@@ -22,6 +22,8 @@
 |---|---|
 | `save()` | Saves a card at the end of its run |
 | `find(), ofRuns(), waiting()` | Read cards; `waiting()` gives only one that can be approved right now |
+| `waitingKinds()` | Which kinds of card wait: reply, new email, events from emails, own events |
+| `waitingEvents(), waitingOwnEvents()` | The waiting events from emails; the cards with events that the user described |
 | `approve()` | True only for the first decision in time; sets the state to `SENDING` |
 | `unwanted()` | Events that the user denied or left out before, so a later brief does not propose them again |
 | `deny(), expire()` | End a card without sending |
@@ -41,7 +43,7 @@ Two clicks at the same time: both call `approve()`, the database changes the row
 ## 4. Dependencies
 
 - Uses: `ApprovalRepository`, `OutgoingEmailRepository`, `CalendarChangeRepository`, `RunRepository`, `TokenCipher`, `Fingerprint`, `AuditTrail`, setting `app.approval.valid-for`.
-- Called by: `RunService`, `EmailSender`, `EventMaker`, `EventWorkflow`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow`, `RunController`, `ConversationController`, `ApprovalController`, `GoogleConnectionService`.
+- Called by: `RunService`, `EmailSender`, `EventMaker`, `EventWorkflow`, `OwnEventWorkflow`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow`, `RunController`, `ConversationController`, `ApprovalController`, `GoogleConnectionService`.
 - Collaborates with: `ToolExecutor`, which checks the same approval again before it sends.
 
 ## 5. Position in Workflow
@@ -52,7 +54,7 @@ Two clicks at the same time: both call `approve()`, the database changes the row
 
 ## 6. Important Notes
 
-- Business rules: a card is valid for 15 minutes. At most one card with an email and one with events wait in a conversation. The result of a card below a brief is added to the brief; it does not replace it. A decided card never changes again, except from `SENDING` to its result.
+- Business rules: a card is valid for 15 minutes. At most one card with an email waits in a conversation. Events of a brief replace those of an earlier brief, and a corrected card replaces only the card that it names. The result of a card below a brief is added to the brief; it does not replace it. A decided card never changes again, except from `SENDING` to its result.
 - Design patterns: state machine; compare-and-set in the database.
 - Things to be careful about: no timer ends a card: `expire()` runs whenever cards are read. The state is checked by the update itself, never by reading first.
 

@@ -61,7 +61,7 @@
     {
       "from": 448,
       "to": 680,
-      "label": "2. Approve, create"
+      "label": "2. Approve"
     },
     {
       "from": 698,
@@ -231,7 +231,7 @@
       "dot": "rose",
       "title": "Simplified",
       "items": [
-        "RunService saves the card and ApprovalController receives the buttons. The meetings are read by MeetingReader and checked by MeetingProposals. Opening the emails and traces are left out."
+        "RunService saves the card and ApprovalController receives the buttons. The meetings are read by MeetingReader, or by OwnEventReader from the user's own message, and checked by MeetingProposals. Opening the emails and traces are left out."
       ]
     }
   ]

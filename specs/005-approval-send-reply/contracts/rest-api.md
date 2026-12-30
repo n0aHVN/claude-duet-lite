@@ -10,7 +10,7 @@ Part of the answer of `POST /api/runs`, `POST /api/runs/{id}/resume` and of each
   "id": "…", "kind": "REPLY | NEW_EMAIL | EVENTS", "state": "WAITING",
   "recipient": "lan@example.com", "recipientName": "Lan", "subject": "Re: Alpha Testing",
   "text": "I can join at 22:00.", "answers": "Email from Lan <lan@example.com>, \"Alpha Testing\", 2026-12-29 13:47",
-  "warning": null, "events": null, "fromBrief": false, "expiresAt": "2026-12-29T15:20:00Z", "decidedAt": null
+  "warning": null, "events": null, "fromBrief": false, "replaces": null, "expiresAt": "2026-12-29T15:20:00Z", "decidedAt": null
 }
 ```
 
@@ -29,6 +29,8 @@ For `EVENTS` the fields of the email are null, and `events` holds 1 to 5 entries
 }
 ```
 
+For an event from the user's own message (CDL-58) `source` and `sourcePosition` are null, and `description` says "From your message in the chat, 30/12/2026." `replaces` is the ID of the card that this
+one took the place of, otherwise null.
 `sourcePosition` is the number of the email among the sources of the run, and opens it as any other source. With CDL-57 `kind` can also be `MOVE`, and `oldStart` and `oldEnd` are added.
 
 ## `POST /api/approvals/{id}/approve`

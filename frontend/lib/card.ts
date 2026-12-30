@@ -35,6 +35,8 @@ export type Card = {
   events: CalendarEvent[];
   /** The card stands below a daily brief, whose text stays. */
   fromBrief: boolean;
+  /** The card that this one took the place of after a correction in the chat. */
+  replaces: string | null;
   expiresAt: string;
   decidedAt: string | null;
 };
@@ -76,8 +78,8 @@ export function millisecondsLeft(card: Card, now: number): number {
 }
 
 /** What became of the email or the events, with the same stop reasons as the backend. Null while the user can decide. */
-export function cardEnd({ kind, state, recipient, events }: Card): { stopReason: string; text: string } | null {
-  if (kind === "EVENTS") return eventsEnd(state, events);
+export function cardEnd({ kind, state, recipient, events, fromBrief }: Card): { stopReason: string; text: string } | null {
+  if (kind === "EVENTS") return eventsEnd(state, events, fromBrief);
   switch (state) {
     case "WAITING":
       return null;

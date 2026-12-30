@@ -37,7 +37,7 @@ title Alpha meeting, date 2026-12-29, start 10:00, end unknown, location Room 3,
 
 - Uses: `CheckedCall`, `PromptTemplate`, `EventRules`, `TitleWords`.
 - Called by: `BriefWorkflow`, `EventWorkflow`.
-- Collaborates with: `MeetingProposals`, which decides what to do with them.
+- Collaborates with: `OwnEventReader`, which shares its word checks, and `MeetingProposals`, which decides what to do with them.
 
 ## 5. Position in Workflow
 

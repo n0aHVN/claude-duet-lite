@@ -22,7 +22,7 @@ Path of a chat message:
 ```text
 Chat.tsx -> app/actions.ts -> lib/api.ts -> RunController -> ConversationService -> RunService
   -> RequestAnalyzer (the model describes) -> PolicyEngine (code selects the path)
-  -> DirectLookup | AgentLoop | BriefWorkflow | ReplyWorkflow | NewEmailWorkflow | EventWorkflow | ContextAnswer | ReviewOrchestrator (two Workers)
+  -> DirectLookup | AgentLoop | BriefWorkflow | ReplyWorkflow | NewEmailWorkflow | EventWorkflow | OwnEventWorkflow | ContextAnswer | ReviewOrchestrator (two Workers)
   -> ToolExecutor -> McpToolClient -> McpServerConfig -> GmailConnector | CalendarConnector
   -> CompletionCheck -> reply with its sources
 ```
@@ -46,7 +46,7 @@ EventsCard.tsx -> … -> ApprovalController -> EventMaker (reads the calendar ag
 | `routing` | Describes a request, selects its path, starts and ends the run | `RunService`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry` |
 | `harness` | Paths of one read (`DirectLookup`) and of several reads (`AgentLoop`), with plan, compaction, repeat check and saved steps | `AgentLoop`, `DirectLookup`, `Planner`, `History`, `StepLog` |
 | `approval` | Cards that wait for the user, sending an approved email once, creating approved events once | `ApprovalService`, `EmailSender`, `EventMaker`, `EventRules`, `SameMeeting`, `Fingerprint` |
-| `workflows` | Daily brief and urgent emails, in five fixed stages; a reply to one email, a new email to a typed address and an event from an email, up to the card | `EventWorkflow`, `MeetingReader`, `MeetingProposals`, `EmailTarget`, `ReplyWorkflow`, `ReplyWriter`, `NewEmailWorkflow`, `TypedAddresses`, `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
+| `workflows` | Daily brief and urgent emails, in five fixed stages; a reply to one email, a new email to a typed address, an event from an email and events that the user describes, up to the card | `EventWorkflow`, `OwnEventWorkflow`, `OwnEventReader`, `MeetingReader`, `MeetingProposals`, `EmailTarget`, `ReplyWorkflow`, `ReplyWriter`, `NewEmailWorkflow`, `TypedAddresses`, `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
 | `agent` | Workers of a multi-agent review: brief, reads, checked findings | `Worker`, `WorkerBrief`, `FindingCheck` |
 | `orchestrator` | Review of emails and calendar: reads topic and days, runs both workers at the same time, compares their findings, writes the report | `ReviewOrchestrator`, `ReviewScope`, `FindingPairs`, `ReviewText` |
 | `skills` | Finds, chooses and loads the app's own Skills | `SkillService`, `SkillSelector`, `SkillLibrary` |

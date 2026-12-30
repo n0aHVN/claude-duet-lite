@@ -36,13 +36,13 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Progress | Polls the run about once a second; streaming only if time allows |
 | Sources (CDL-18, built) | A numbered list below the reply. A click shows exactly the passage behind the answer and a link to Gmail, or says that the email is gone. Text only |
 | Helpers of a review (CDL-23, built) | One short line for each helper below the path: what it read, how many findings, how long, or why it did not finish. Also after a reload |
-| Approval card | Inline: reply (recipient, subject, full text) or event preview, expiry, **Approve and send** (for an event: **Approve and create**) / **Deny**. The text of a reply can be edited on the card. A new email (CDL-56, built) says "A new email will be sent to this address with this content"; its subject can be edited too, its address not. It stays open while other tasks run, and shows its result after the decision. A card with events (CDL-29, built) lists up to 5, each with a checkbox, its source email, and title, date, start, end and place that can be changed; it marks a default end time, names events that overlap and does not stop the user, and shows the result of each event |
+| Approval card | Inline: reply (recipient, subject, full text) or event preview, expiry, **Approve and send** (for an event: **Approve and create**) / **Deny**. The text of a reply can be edited on the card. A new email (CDL-56, built) says "A new email will be sent to this address with this content"; its subject can be edited too, its address not. It stays open while other tasks run, and shows its result after the decision. A card with events (CDL-29, built) lists up to 5, each with a checkbox, its source email, and title, date, start, end and place that can be changed; it marks a default end time, names events that overlap and does not stop the user, and shows the result of each event. An event that the user described (CDL-58, built) says "From your message in the chat" instead of a source email; after a correction in the chat a new card appears and the old one says that it was replaced |
 | Run details | Recommended and selected pattern, reason, tool calls, stop reason, cost |
 | Memory page | Remembered senders with source and date; edit and delete (CDL-37) |
 | Cost and feedback | Cost per run and per day; rate a result (CDL-35) |
 | Documents page | Upload `.md` or `.txt`, list, delete (idea, CDL-39) |
 
-## Event from an email (CDL-29)
+## Event from an email (CDL-29) or from the user's message (CDL-58)
 ```text
 ┌───────────────────────────────────────┐
 │ Create these events?                  │

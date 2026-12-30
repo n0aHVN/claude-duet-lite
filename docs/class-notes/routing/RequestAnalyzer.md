@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities (Trách nhiệm)
 
-1. Điền prompt `request-analysis` với danh sách khả năng, workflow, tin nhắn trước, loại thẻ đang chờ duyệt (`waiting_card`) và yêu cầu.
+1. Điền prompt `request-analysis` với danh sách khả năng, workflow, tin nhắn trước, loại thẻ đang chờ duyệt (`waiting_card`, phân biệt sự kiện từ email và sự kiện người dùng tả) và yêu cầu.
 2. Gọi model qua `CheckedCall`.
 3. Kiểm tra các luật mà JSON schema không diễn tả được.
 

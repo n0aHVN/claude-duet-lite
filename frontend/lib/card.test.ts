@@ -23,6 +23,7 @@ const card = (state: CardState): Card => ({
   warning: null,
   events: [],
   fromBrief: false,
+  replaces: null,
   expiresAt: "2026-12-29T08:20:00Z",
   decidedAt: null,
 });

@@ -11,7 +11,7 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 - **For:** one person who organizes their day through Gmail and Google Calendar.
 - **Main result:** a daily brief that ranks emails, shows meetings and conflicts, and cites a source for every claim.
 - **Main idea:** the model suggests, the backend decides. Model output never grants a permission or raises a limit.
-- **Never:** delete email or events, or invite people. Sending a reply (CDL-55), sending a new email to an address that the user typed (CDL-56), creating an event from an email (CDL-29) and moving one (planned, CDL-57) need the user's approval.
+- **Never:** delete email or events, or invite people. Sending a reply (CDL-55), sending a new email to an address that the user typed (CDL-56), creating an event from an email (CDL-29) or from the user's own message (CDL-58) and moving one (planned, CDL-57) need the user's approval.
 - **Context:** a training project, run locally only. The demo is on 15/01/2027.
 
 ## What works today
@@ -34,7 +34,7 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Gmail connector: search and open emails, send an approved reply or new email | Built. Lookups search, the agent also opens emails |
 | Calendar connector: list events, create an approved event | Built |
 | MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups and the agent |
-| Workflows | Daily brief (CDL-16), urgent emails (CDL-19), reply to an email (CDL-55), new email (CDL-56), event from an email (CDL-29) |
+| Workflows | Daily brief (CDL-16), urgent emails (CDL-19), reply to an email (CDL-55), new email (CDL-56), event from an email (CDL-29), event from the user's own message (CDL-58) |
 | Review: emails and calendar read separately by two workers, then compared | Built |
 | Reply to an email: a card with the text, sent once after approval | Built |
 | New email to an address that the user typed: same card, no mailbox content | Built |

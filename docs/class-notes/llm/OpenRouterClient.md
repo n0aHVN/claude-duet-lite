@@ -24,7 +24,7 @@
 | `complete()` | Hỏi `CircuitBreaker`, gọi một lần, rồi báo kết quả cho nó |
 | `send()` | Gọi `/chat/completions` một lần |
 | `longestAttempt()` | Timeout kết nối cộng timeout đọc |
-| `modelId()` | Routing, chọn Skill, tra cứu đơn giản, viết thư trả lời và viết email mới dùng model routing, email có thể dùng model riêng, còn lại dùng mặc định |
+| `modelId()` | Routing, chọn Skill, tra cứu đơn giản, viết thư trả lời, viết email mới, đọc cuộc họp và đọc sự kiện người dùng tả dùng model routing, email có thể dùng model riêng, còn lại dùng mặc định |
 | `requireConfigured()` | Dừng sớm nếu thiếu API key hoặc model |
 | `read()` | Đọc câu trả lời; phát hiện bị cắt, bị từ chối, rỗng |
 | `failure()` | Đổi mã HTTP thành lý do lỗi |

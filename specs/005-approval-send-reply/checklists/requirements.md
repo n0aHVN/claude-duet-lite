@@ -36,3 +36,5 @@
 - The owner answered three questions in `/speckit-clarify` and postponed one, the time limit of a card. Its default is under Assumptions.
 - 2026-12-30: story 6 (CDL-29) added and all items checked again. The owner answered four questions in
   `/speckit-clarify`. The last answer added story 7 (CDL-57, moving an event) and changed the constitution to 5.0.0.
+- 2026-12-30: story 8 (CDL-58) added after the hand test of CDL-29 and all items checked again. The owner answered three questions in
+  `/speckit-clarify`.

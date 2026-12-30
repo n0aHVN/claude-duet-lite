@@ -13,7 +13,7 @@
 
 1. Nhận run đã lưu và ngữ cảnh từ `ConversationService`, tạo một `RunBudget` cho cả run.
 2. Gọi `RequestAnalyzer`, rồi đưa kết quả cho `PolicyEngine`.
-3. Chạy `ContextAnswer` khi pattern là `ANSWER_FROM_CONTEXT`, `DirectLookup` khi là `DIRECT_TOOL`, `AgentLoop` khi là `SINGLE_AGENT`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow` hoặc `EventWorkflow` khi là `WORKFLOW` (theo tên), `ReviewOrchestrator` khi là `MULTI_AGENT`.
+3. Chạy `ContextAnswer` khi pattern là `ANSWER_FROM_CONTEXT`, `DirectLookup` khi là `DIRECT_TOOL`, `AgentLoop` khi là `SINGLE_AGENT`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow`, `EventWorkflow` hoặc `OwnEventWorkflow` khi là `WORKFLOW` (theo tên), `ReviewOrchestrator` khi là `MULTI_AGENT`.
 4. Kết thúc run với trạng thái, lý do và câu trả lời; lưu `RouteDecision` và các nguồn (`Evidence`) mà câu trả lời nêu, và thẻ duyệt nếu run đã viết một email hoặc chuẩn bị sự kiện.
 5. Bỏ các lượt trước khi tin nhắn là một câu hỏi mới (`NEW`).
 
@@ -51,7 +51,7 @@ SourceType.valueOf("GMAIL")      → SourceType.GMAIL
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `RunBudgets`, `RequestAnalyzer`, `PolicyEngine`, `ContextAnswer`, `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow`, `EventWorkflow`, `ApprovalService`, `ReviewOrchestrator`, `ModelCallRecorder`, `RunRepository`, `RouteDecisionRepository`, `EvidenceRepository`, `TransactionTemplate`.
+- Uses: `RunBudgets`, `RequestAnalyzer`, `PolicyEngine`, `ContextAnswer`, `DirectLookup`, `AgentLoop`, `BriefWorkflow`, `ReplyWorkflow`, `NewEmailWorkflow`, `EventWorkflow`, `OwnEventWorkflow`, `ApprovalService`, `ReviewOrchestrator`, `ModelCallRecorder`, `RunRepository`, `RouteDecisionRepository`, `EvidenceRepository`, `TransactionTemplate`.
 - Called by: `ConversationService`.
 - Collaborates with: `Run`, `RouteDecision`, `ModelException`, `ConversationContext`.
 

@@ -11,7 +11,7 @@
 
 ## 2. Responsibilities
 
-1. Hold what the user must see before approving: recipient, subject, text, answered email, warning, time limit; for events each value, its source, overlaps and result.
+1. Hold what the user must see before approving: recipient, subject, text, answered email, warning, time limit; for events each value, its source, overlaps and result, and which card a corrected one replaces.
 
 ## 3. Key Methods
 

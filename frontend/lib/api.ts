@@ -160,10 +160,10 @@ function workersOf(workers: Worker[] | undefined): Worker[] {
   }));
 }
 
-/** A backend from before CDL-55 sends no card, and one from before CDL-29 no events. */
+/** A backend from before CDL-55 sends no card, one from before CDL-29 no events, and one from before CDL-58 no replaced card. */
 function cardOf(card: Card | null | undefined): Card | null {
   if (!card) return null;
-  const { id, kind, state, recipient, recipientName, subject, text, answers, warning, events, fromBrief, expiresAt, decidedAt } = card;
+  const { id, kind, state, recipient, recipientName, subject, text, answers, warning, events, fromBrief, replaces, expiresAt, decidedAt } = card;
   return {
     id,
     kind,
@@ -176,6 +176,7 @@ function cardOf(card: Card | null | undefined): Card | null {
     warning,
     events: events ?? [],
     fromBrief: fromBrief ?? false,
+    replaces: replaces ?? null,
     expiresAt,
     decidedAt,
   };

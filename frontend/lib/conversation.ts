@@ -246,7 +246,7 @@ function withCard(messages: Message[], card: Card): Message[] {
   );
 }
 
-/** A new email takes the place of the older one, and the events of a new brief that of the brief before it. */
+/** A new email takes the place of the older one, the events of a new brief that of the brief before it, and corrected events that of their card. */
 function afterNewCard(messages: Message[], added: Card | null): Message[] {
   if (added === null) return messages;
   return messages
@@ -257,7 +257,7 @@ function afterNewCard(messages: Message[], added: Card | null): Message[] {
 
 function standsFor(added: Card, older: Card): boolean {
   if (added.kind !== "EVENTS") return older.kind !== "EVENTS";
-  return added.fromBrief && older.fromBrief;
+  return (added.fromBrief && older.fromBrief) || added.replaces === older.id;
 }
 
 function isInterrupted(message: Message, runId: string | null): boolean {

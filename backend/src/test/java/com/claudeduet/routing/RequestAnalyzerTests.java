@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import com.claudeduet.approval.ApprovalService.Waiting;
 import com.claudeduet.conversation.ConversationContext;
 import com.claudeduet.conversation.ConversationContext.LastReply;
 import com.claudeduet.conversation.ConversationContext.Past;
@@ -21,7 +22,6 @@ import com.claudeduet.llm.ModelClient.Reply;
 import com.claudeduet.llm.OutputValidator.Step;
 import com.claudeduet.llm.PromptTemplate;
 import com.claudeduet.llm.RunBudgets;
-import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.RoutePattern;
 import com.claudeduet.routing.RequestAnalysis.Detail;
@@ -172,7 +172,7 @@ class RequestAnalyzerTests {
 
 	@Test
 	void theSchemaListsExactlyWhatIsRegistered() {
-		JsonNode fields = PromptTemplate.load("request-analysis", "v7").schema().path("properties");
+		JsonNode fields = PromptTemplate.load("request-analysis", "v8").schema().path("properties");
 		List<String> capabilities = Arrays.stream(Capability.values()).map(Capability::id).toList();
 		List<String> workflows = Stream
 			.concat(new WorkflowRegistry().all().stream().map(Workflow::name), Stream.of(RequestAnalysis.NONE))
@@ -193,10 +193,10 @@ class RequestAnalyzerTests {
 
 	@Test
 	void tellsTheModelThatACardWaits() {
-		answering(new WorkflowRegistry(), DAILY_BRIEF).analyze("Make it shorter", ConversationContext.NEW, Set.of(Action.SEND_REPLY, Action.CHANGE_CALENDAR),
+		answering(new WorkflowRegistry(), DAILY_BRIEF).analyze("Make it shorter", ConversationContext.NEW, Set.of(Waiting.REPLY, Waiting.EVENTS_FROM_EMAILS, Waiting.OWN_EVENTS),
 				ModelCallListener.NONE, RunBudgets.defaults());
 
-		assertThat(prompt()).contains("<waiting_card>reply and events</waiting_card>");
+		assertThat(prompt()).contains("<waiting_card>reply and events from emails and events from the user's message</waiting_card>");
 	}
 
 	private static List<String> names(JsonNode list) {

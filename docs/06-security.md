@@ -44,6 +44,8 @@ Status: Draft. Controls are planned unless marked as in place.
 - An event (CDL-29, in place) starts from text of an email, so its values are shown in full on the card with the email they come from. Code
   checks them, creates only what is ticked, never adds guests (`calendar_create_event` has no field for them) and never tells anyone. An email
   that a model marked as suspicious gives no event. The brief needs no new permission: without `calendar.events` it only says so.
+- An event from the user's own message (CDL-58, in place) needs no email. The model that reads it gets only what the user typed: no email,
+  no event and no answer of the app; a test searches its prompt for marked mailbox text. Code drops words that the user did not write.
 - `CompletionCheck` decides in code whether a run may end as `COMPLETED`: never without a read source (CDL-17, in place).
 - The user comes from the run, never from the arguments, which a model writes.
 - Each worker of a review has its own tools: the Email Worker the two of Gmail, the Calendar Worker the one of the calendar. A tool of the

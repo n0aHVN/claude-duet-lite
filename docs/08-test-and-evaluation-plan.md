@@ -479,3 +479,17 @@ Two workers ran at the same time and never more. The interrupted review ended as
 - **Hand test** (T054): passed on 2026-12-30, with emails from the user's own second address. The first round found three faults, all corrected: the app asked which email was meant although the request named it;
   "tomorrow" became a wrong day, so code counts it now; an answer with day and time was asked for again (prompt v2). A brief took about 23 seconds.
   Known weakness: one of three requests for a meeting without a date was answered with "no meeting in this email"; asking again worked.
+
+### CDL-58 Event from the user's own message (2026-12-30)
+- **All tests**: 1,228 backend tests and 65 frontend tests, lint and type check passed.
+- **Automated tests**: a card appears only from what the user typed, and no email, event or answer of the app is in the prompt; a missing day or time
+  is asked for; a corrected card replaces only the card that it corrects, which cannot be approved any more; a wrong correction leaves the old card open;
+  repeated and all-day events and moving, changing or deleting an event are declined.
+- **Routing**, all 82 cases once with `upstage/solar-mini-4-5` and prompt v8: 62 of 64 routes right (97%), with all 6 new ones
+  ([report](../evaluation/baseline-own-events/report.md)). Wrong are the same two as with v7. `route-event-no-email` expected `DENY` until CDL-58 and
+  expects `WORKFLOW` now.
+- **Reading messages**, 12 made-up messages with the real model (`LiveOwnEventTests`): 11 as expected in both runs (92%, goal 70%). The other one:
+  "next Sunday", said on a Tuesday, became the coming Sunday, not the one after. The card shows weekday and date for this reason.
+- **Answers and corrections**: 7 more messages. "Move the gym to Sunday" lost its day in the first run; code now also knows "to Sunday".
+- **Hand test** (T071): passed on 2026-12-30, no email needed. A corrected card replaced the first one, two approved events were created once each, and an unticked
+  one was not created.

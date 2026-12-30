@@ -59,9 +59,6 @@ public class PolicyEngine {
 		if (analysis.intent() == Intent.NOT_SUPPORTED) {
 			return route(analysis, RoutePattern.DENY, "The app never does what is asked for");
 		}
-		if (analysis.intent() == Intent.OWN_EVENT) {
-			return route(analysis, RoutePattern.DENY, "An event can only come from an email");
-		}
 		Optional<String> doubt = doubt(analysis);
 		if (doubt.isPresent()) {
 			return new Route(analysis.recommendedPattern(), RoutePattern.CLARIFY, null, analysis.confidence(),
@@ -69,6 +66,9 @@ public class PolicyEngine {
 		}
 		if (analysis.intent() == Intent.NEW_EMAIL) {
 			return workflow(analysis, WorkflowRegistry.NEW_EMAIL);
+		}
+		if (analysis.intent() == Intent.OWN_EVENT) {
+			return workflow(analysis, WorkflowRegistry.OWN_EVENT);
 		}
 		// These two find their email themselves, also when the conversation names several.
 		if (analysis.intent() == Intent.EMAIL_REPLY) {

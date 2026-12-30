@@ -115,7 +115,7 @@
         160,
         80
       ],
-      "detail": "BriefWorkflow, EmailRanker, BriefWriter. ReplyWorkflow, NewEmailWorkflow and EventWorkflow prepare a reply, a new email or an event, up to the card.",
+      "detail": "BriefWorkflow, EmailRanker, BriefWriter. ReplyWorkflow, NewEmailWorkflow, EventWorkflow and OwnEventWorkflow prepare a reply, a new email or events, up to the card.",
       "sources": [
         {
           "path": "backend/src/main/java/com/claudeduet/workflows/package-info.java"

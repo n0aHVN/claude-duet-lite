@@ -13,12 +13,14 @@
 
 1. Hold run, user, action, fingerprint, state and times.
 2. For a card with events, remember whether it stands below a brief, and whether that brief missed a source.
+3. Remember which card a corrected card replaces.
 
 ## 3. Key Methods
 
 | Method | What it does |
 |---|---|
 | `getState()` | `WAITING`, `SENDING` or one of seven ends |
+| `getReplacesId()` | The card that this one corrects, or null |
 
 ### Example
 

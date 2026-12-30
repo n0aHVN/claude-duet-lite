@@ -133,6 +133,17 @@ class EventMakerTests extends IntegrationTest {
 	}
 
 	@Test
+	void createsAnEventWithoutAnEmailOnce() {
+		Run run = new Run(user, "Add lunch", conversation, null);
+		run.end(Status.WAITING_APPROVAL, "APPROVAL_REQUIRED", "Please check it.");
+		card = approvals.save(runs.save(run), EventsDraft.of(new EventsDraft.Event(null, event("Lunch", TEN).values())));
+
+		assertThat(results(approve())).containsExactly("DONE");
+		approve();
+		assertThat(createdTitles()).containsExactly("Lunch");
+	}
+
+	@Test
 	void createsOnlyTickedEventsWithTheValuesOfTheCard() {
 		Card done = maker.approve(user, card.id(),
 				List.of(new EventInput(2, " Beta 2 ", TEN.plusHours(5).toString(), TEN.plusHours(6).toString(), ""))).orElseThrow();

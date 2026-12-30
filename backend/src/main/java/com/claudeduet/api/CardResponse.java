@@ -19,10 +19,11 @@ import com.claudeduet.persistence.Run;
 
 /**
  * An email or events that wait for the user, or what became of them. {@code answers} is the line of the answered email.
- * {@code events} is null for an email. {@code fromBrief}: the card stands below a daily brief, whose text stays. The content is null, and {@code events} empty, after Google was disconnected.
+ * {@code events} is null for an email. {@code fromBrief}: the card stands below a daily brief, whose text stays. {@code replaces} is the card that this one corrected, or null.
+ * The content is null, and {@code events} empty, after Google was disconnected.
  */
 record CardResponse(UUID id, Kind kind, State state, String recipient, String recipientName, String subject, String text,
-		String answers, Warning warning, List<Event> events, boolean fromBrief, Instant expiresAt, Instant decidedAt) {
+		String answers, Warning warning, List<Event> events, boolean fromBrief, UUID replaces, Instant expiresAt, Instant decidedAt) {
 
 	enum Kind {
 
@@ -43,7 +44,7 @@ record CardResponse(UUID id, Kind kind, State state, String recipient, String re
 	}
 
 	/**
-	 * One event of the card. {@code source} is the line of its email and {@code sourcePosition} its number among the sources
+	 * One event of the card. {@code source} is the line of its email, null when the user described the event, and {@code sourcePosition} its number among the sources
 	 * of the run, both null when it is unknown. {@code reason} is null unless the event was certainly not created.
 	 */
 	record Event(int position, EventKind kind, boolean ticked, String title, LocalDateTime start, LocalDateTime end, String zone,
@@ -75,7 +76,7 @@ record CardResponse(UUID id, Kind kind, State state, String recipient, String re
 		if (card.hasEvents()) {
 			return new CardResponse(card.id(), Kind.EVENTS, card.state(), null, null, null, null, null, null,
 					card.events().stream().map(event -> Event.of(event, run, sources, zone)).toList(), card.fromBrief(),
-					card.expiresAt(), card.decidedAt());
+					card.replaces(), card.expiresAt(), card.decidedAt());
 		}
 		boolean reply = card.action() == Action.SEND_REPLY;
 		Draft email = card.email();
@@ -83,7 +84,7 @@ record CardResponse(UUID id, Kind kind, State state, String recipient, String re
 				(email != null) ? email.recipient() : null, (email != null) ? email.recipientName() : null,
 				(email != null) ? email.subject() : null, (email != null) ? email.text() : null,
 				(reply && !sources.isEmpty()) ? FoundEntries.sourceLine(sources.getFirst(), run.getStartedAt(), zone) : null,
-				card.noReplyAddress() ? Warning.NO_REPLY_ADDRESS : null, null, false, card.expiresAt(), card.decidedAt());
+				card.noReplyAddress() ? Warning.NO_REPLY_ADDRESS : null, null, false, null, card.expiresAt(), card.decidedAt());
 	}
 
 	/** Without content, so that a log line reveals nothing. */

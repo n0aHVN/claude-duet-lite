@@ -8,7 +8,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
+import com.claudeduet.approval.ApprovalService.Waiting;
 import com.claudeduet.persistence.Approval.Action;
 import com.claudeduet.persistence.Approval.State;
 import com.claudeduet.persistence.CalendarChange;
@@ -240,7 +242,7 @@ class ApprovalServiceTests extends IntegrationTest {
 		assertThat(state(email)).isEqualTo(State.WAITING);
 		assertThat(state(brief)).isEqualTo(State.WAITING);
 		assertThat(approvals.waiting(conversation).orElseThrow().id()).isEqualTo(email.id());
-		assertThat(approvals.waitingActions(conversation)).containsExactlyInAnyOrder(Action.SEND_REPLY, Action.CHANGE_CALENDAR);
+		assertThat(approvals.waitingKinds(conversation)).containsExactlyInAnyOrder(Waiting.REPLY, Waiting.EVENTS_FROM_EMAILS);
 
 		Card newBrief = events(true, false);
 		assertThat(state(brief)).isEqualTo(State.REPLACED);
@@ -251,6 +253,42 @@ class ApprovalServiceTests extends IntegrationTest {
 		assertThat(state(email)).isEqualTo(State.REPLACED);
 		assertThat(state(newBrief)).isEqualTo(State.WAITING);
 		assertThat(state(request)).isEqualTo(State.WAITING);
+	}
+
+	private Card own(UUID replaces, String... titles) {
+		Run run = new Run(user, "Add them", conversation, null);
+		run.end(Status.WAITING_APPROVAL, "APPROVAL_REQUIRED", "Please check it.");
+		return approvals.save(runs.save(run), new EventsDraft(false, false, replaces,
+				Stream.of(titles).map(title -> new EventsDraft.Event(null, event(title).values())).toList()));
+	}
+
+	@Test
+	void aCorrectedCardReplacesOnlyTheOneThatItNames() {
+		Card fromEmail = events(false, false);
+		Card lunch = own(null, "Lunch");
+		Card dinner = own(null, "Dinner");
+		assertThat(approvals.waitingKinds(conversation)).containsExactlyInAnyOrder(Waiting.EVENTS_FROM_EMAILS, Waiting.OWN_EVENTS);
+		assertThat(approvals.waitingOwnEvents(conversation)).extracting(Card::id).containsExactly(lunch.id(), dinner.id());
+		assertThat(approvals.waitingEvents(conversation)).extracting(event -> event.values().title())
+			.containsExactly("Alpha wallaby", "Beta");
+
+		Card corrected = own(lunch.id(), "Late lunch");
+
+		assertThat(corrected.replaces()).isEqualTo(lunch.id());
+		assertThat(state(lunch)).isEqualTo(State.REPLACED);
+		assertThat(run(lunch).getReply()).startsWith("A corrected card took the place");
+		assertThat(List.of(state(fromEmail), state(dinner), state(corrected))).containsOnly(State.WAITING);
+		assertThat(approvals.approve(lunch, Map.of(1, lunch.events().getFirst().values()))).isFalse();
+	}
+
+	@Test
+	void aCardThatWasApprovedInTheMeantimeStaysAsItIs() {
+		Card lunch = own(null, "Lunch");
+		assertThat(approvals.approve(lunch, Map.of(1, lunch.events().getFirst().values()))).isTrue();
+
+		own(lunch.id(), "Late lunch");
+
+		assertThat(state(lunch)).isEqualTo(State.SENDING);
 	}
 
 	@ParameterizedTest
@@ -292,7 +330,7 @@ class ApprovalServiceTests extends IntegrationTest {
 	@Test
 	void knowsAddressesThatNobodyReads() {
 		for (String address : List.of("noreply@example.com", "no-reply-42@example.com", "do_not_reply@example.com")) {
-			assertThat(new Card(null, null, Action.SEND_REPLY, State.WAITING, new Draft("m", "t", address, null, "s", "x"), List.of(), false, null, null)
+			assertThat(new Card(null, null, Action.SEND_REPLY, State.WAITING, new Draft("m", "t", address, null, "s", "x"), List.of(), false, null, null, null)
 				.noReplyAddress()).as(address).isTrue();
 		}
 		assertThat(card(conversation, "x").noReplyAddress()).isFalse();

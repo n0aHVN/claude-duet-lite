@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 180 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 30/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 182 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 30/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -45,6 +45,8 @@ flowchart TD
   RS -- WORKFLOW email-event --> EW[EventWorkflow] --> ET[EmailTarget] --> TE
   EW --> MD[MeetingReader] --> CC
   EW --> MP[MeetingProposals]
+  RS -- WORKFLOW own-event --> OW[OwnEventWorkflow] --> OR[OwnEventReader] --> CC
+  OW --> MP
   RW --> CC
   RS -- MULTI_AGENT --> RO[ReviewOrchestrator] --> WK[2 x Worker]
   WK --> TE
@@ -72,6 +74,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   BW[BriefWorkflow hoặc EventWorkflow] --> MR[MeetingReader: model đọc cuộc họp] --> MP[MeetingProposals: code kiểm tra]
+  OW[OwnEventWorkflow] --> OR[OwnEventReader: model đọc lời người dùng] --> MP
   MP -- EventsDraft --> RS[RunService] --> AS[ApprovalService] --> DB[(Approval, CalendarChange)]
   AC[ApprovalController: nút bấm] --> EM[EventMaker]
   EM --> AS
@@ -334,6 +337,8 @@ The daily brief. The stages as a picture: [daily brief workflow](../diagrams/dai
 | [NewEmailWriter](workflows/NewEmailWriter.md) | Let the model write subject and text of a new email |
 | [TypedAddresses](workflows/TypedAddresses.md) | Select the recipient from what the user typed |
 | [EventWorkflow](workflows/EventWorkflow.md) | From a request about one email to a card with an event; cannot create |
+| [OwnEventWorkflow](workflows/OwnEventWorkflow.md) | From events that the user describes to a card, or to a corrected card; cannot create |
+| [OwnEventReader](workflows/OwnEventReader.md) | Let the model read the user's own message and check its words |
 | [EmailTarget](workflows/EmailTarget.md) | Find the one email that a request is about |
 | [MeetingReader](workflows/MeetingReader.md) | Let the model read the meetings of emails and check its words |
 | [MeetingProposals](workflows/MeetingProposals.md) | Decide in code which meetings go on the card |

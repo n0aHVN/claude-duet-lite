@@ -38,7 +38,7 @@
 ## 4. Dependencies
 
 - Uses: `ApprovalService`, `EventCalendar`, `EventRules`, `SameMeeting`.
-- Called by: `BriefWorkflow`, `EventWorkflow`.
+- Called by: `BriefWorkflow`, `EventWorkflow`, `OwnEventWorkflow`.
 - Collaborates with: `EventText`, which turns notes into sentences.
 
 ## 5. Position in Workflow
@@ -51,7 +51,7 @@
 
 - Business rules: when the calendar cannot be read, nothing is proposed.
 - Design patterns: pure decision with one read per day.
-- Things to be careful about: the description is written by code; of the email it holds only subject, sender and date.
+- Things to be careful about: the description is written by code; of the email it holds only subject, sender and date. For an event of the user it says "From your message in the chat".
 
 ## 7. My Understanding
 

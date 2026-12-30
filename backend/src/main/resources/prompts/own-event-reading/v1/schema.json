@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["events"],
+  "properties": {
+    "events": {
+      "type": "array",
+      "description": "0 to 10 events",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["changes", "title", "date", "date_words", "weekday", "start", "end", "time_words", "location", "kind"],
+        "properties": {
+          "changes": { "type": "string", "description": "Label such as W1, none or unclear" },
+          "title": { "type": "string", "description": "Words of the user or none" },
+          "date": { "type": "string", "description": "YYYY-MM-DD or none" },
+          "date_words": { "type": "string", "description": "Copied words or none" },
+          "weekday": { "type": "string", "enum": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY", "none"] },
+          "start": { "type": "string", "description": "HH:MM or none" },
+          "end": { "type": "string", "description": "HH:MM or none" },
+          "time_words": { "type": "string", "description": "Copied words or none" },
+          "location": { "type": "string", "description": "Copied words or none" },
+          "kind": { "type": "string", "enum": ["SINGLE", "REPEATED", "ALL_DAY"] }
+        }
+      }
+    }
+  }
+}

@@ -292,7 +292,7 @@
       "id": "event",
       "label": "EventWorkflow",
       "kind": "class",
-      "sublabel": "Event from an email, up to its card",
+      "sublabel": "Events up to the card; also OwnEventWorkflow",
       "methods": [
         {
           "name": "run",

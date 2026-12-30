@@ -192,12 +192,12 @@ class EventWorkflowTests extends IntegrationTest {
 	}
 
 	@Test
-	void anEventWithoutAnEmailIsDeclinedWithTheReason() {
-		JsonNode run = send("Add lunch with Nam on Friday",
-				EVENT.replace("EMAIL_EVENT", "OWN_EVENT").replace("email-event", "none").replace("WORKFLOW", "DENY"));
+	void changingAnEventInTheCalendarIsDeclined() {
+		JsonNode run = send("Move my dentist appointment to 15:00",
+				EVENT.replace("EMAIL_EVENT", "NOT_SUPPORTED").replace("email-event", "none").replace("WORKFLOW", "DENY"));
 
 		assertEnds(run, "COMPLETED", "DECLINED");
-		assertThat(run.path("reply").asString()).startsWith("I can only create an event from an email");
+		assertThat(run.path("reply").asString()).contains("change or delete events in your calendar");
 	}
 
 }

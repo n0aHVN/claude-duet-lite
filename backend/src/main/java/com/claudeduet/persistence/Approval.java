@@ -69,6 +69,10 @@ public class Approval {
 	@Column(nullable = false, updatable = false)
 	private boolean sourceMissing;
 
+	/** The card that this one took the place of after a correction in the chat, otherwise null. */
+	@Column(updatable = false)
+	private UUID replacesId;
+
 	protected Approval() {
 	}
 
@@ -87,6 +91,12 @@ public class Approval {
 	public Approval ofBrief(boolean sourceMissing) {
 		this.fromBrief = true;
 		this.sourceMissing = sourceMissing;
+		return this;
+	}
+
+	/** For a card with corrected events. */
+	public Approval replacing(UUID older) {
+		this.replacesId = older;
 		return this;
 	}
 
@@ -132,6 +142,10 @@ public class Approval {
 
 	public boolean isSourceMissing() {
 		return sourceMissing;
+	}
+
+	public UUID getReplacesId() {
+		return replacesId;
 	}
 
 }
