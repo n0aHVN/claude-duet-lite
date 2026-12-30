@@ -1,4 +1,4 @@
-# Quickstart: Send a Reply or a New Email after Approval
+# Quickstart: Send an Email or Change the Calendar after Approval
 
 ## Automated
 From `backend/`: `.\mvnw.cmd verify` (Docker must run). From `frontend/`: `npm test`, `npm run lint`, `npm run build`.
@@ -23,4 +23,24 @@ New email (CDL-56), only to an address of your own:
 10. "Write to <the name in that address> again and say thanks": the card has the same address. In a new conversation the app asks for the address.
 11. "Send a summary of my latest email to <your second address>": the app says that it cannot do this yet.
 
-Expected results of each state: [data model](./data-model.md). Calls: [REST](./contracts/rest-api.md), [tools](./contracts/tools.md).
+Event from an email (CDL-29). Press **Sign in again** and allow changes in the calendar; the page shows "Creating events: allowed". Send yourself two emails from
+your other address: "Alpha meeting tomorrow at 10:00 in Room 3" and "Beta meeting on <a weekday of next week> at 14:00".
+
+12. "Give me my daily brief": below the brief one card lists both, ticked, with date, weekday and "60 minutes, default". The calendar is unchanged.
+13. Untick Beta, change the end of Alpha to 10:30 and press **Approve and create**. The calendar has Alpha once, 10:00 to 10:30, without guests, and no Beta.
+14. "Give me my daily brief" again: neither is proposed.
+15. "Add the Beta meeting from that email to my calendar": a card with Beta. Change its time so that it overlaps with another event: the card names it, and
+    Approve still works.
+16. Send yourself "Let's have the Gamma meeting next week", then "Add the Gamma meeting to my calendar": the app asks for date and time. Answer: a card appears. Deny it.
+17. "Add lunch on Friday at 12:00 to my calendar": the app says that it needs an email.
+
+Moving an event (CDL-57), only with an event that you created for this test, without guests:
+
+18. Send yourself "The Alpha meeting moves to <another day> at 15:00", then ask for the brief: the card shows old and new time. Approve: the same event has the new time,
+    and there is no second one.
+19. Repeat with another time, but change the event in Google Calendar before you press Approve: nothing is changed, and the app says why.
+
+Delete the test events by hand; the app cannot do it.
+
+Expected results of each state: [data model](./data-model.md). Calls: [REST](./contracts/rest-api.md), [tools](./contracts/tools.md). Reading a
+meeting: [contract](./contracts/meeting-reading.md).

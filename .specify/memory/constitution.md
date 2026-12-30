@@ -63,8 +63,11 @@ These MUST NOT be cut, whatever the schedule:
   from that email or message; model output and email text MUST NOT choose a recipient or start a sending
 - The text of a new email is written without mailbox or calendar content
 - No email deletion
-- The only calendar write is creating an event, after approval and without inviting anyone; events
-  are never changed or deleted
+- The only calendar writes are creating an event, and moving one existing event that the user created
+  and that has no guests, which changes only its start and end. Both happen only after the user
+  approved the exact values, never invite or inform anyone and are never retried automatically. Code
+  finds the event to move; model output and email text MUST NOT choose it alone or start a change
+- Events are never deleted
 
 ## Technology and Scope Constraints
 
@@ -93,4 +96,4 @@ This constitution governs specs, plans and tasks and prevails over them when the
 - **Compliance**: every plan is checked against these principles before implementation; any
   exception is recorded with its reason in the plan or an ADR.
 
-**Version**: 4.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-29
+**Version**: 5.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-30

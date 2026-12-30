@@ -35,11 +35,12 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `gmail_find_sent` | approval, since | ALLOW, only for the approval step |
 | `gmail_send_new` | recipient, subject, text, approval; all filled in by code from the approved card, the recipient is an address that the user typed | ASK, only for the approval step |
 | `calendar_create_event` (CDL-29) | title, start, end, time zone, location, description | ASK |
+| `calendar_move_event` (CDL-57) | event, new start, new end | ASK |
 | `docs_search` (idea, CDL-30) | query, max_results | ALLOW |
 | `memory_save_sender` (CDL-37) | sender, note | ASK |
 | `day_review_list` (idea, CDL-48) | from, to | ALLOW |
 
-The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply`, `gmail_send_new` and `gmail_find_sent` are built (CDL-55 and CDL-56, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email, or changes or deletes events. The only calendar write is creating an approved event.
+The first three are built (CDL-11), see [MCP in this project](mcp.md) and the [contract](../specs/001-connectors-mcp/contracts/mcp-tools.md). `gmail_send_reply`, `gmail_send_new` and `gmail_find_sent` are built (CDL-55 and CDL-56, [contract](../specs/005-approval-send-reply/contracts/tools.md)); no model sees them. The others are planned. `gmail_search_messages` takes separate fields and not Gmail's search language, so an operator typed into a field is plain text. All arguments of the two list tools are optional. No tool deletes email or events. The only calendar writes are creating an approved event (CDL-29) and moving one (CDL-57), both planned.
 Writes carry an idempotency key of run and step.
 
 ## Run statuses

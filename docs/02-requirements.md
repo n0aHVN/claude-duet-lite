@@ -13,6 +13,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | US-06 | each request routed to a suitable pattern | CDL-14 |
 | US-07 | email and calendar analyzed independently, then reconciled | CDL-23 |
 | US-08 | a meeting announced in an email prepared as a calendar event, created once I approve its exact details | CDL-29 |
+| US-21 | an event moved to its new time after I approved it, when an email says that the meeting was moved | CDL-57 |
 | US-09 | answers about my project documents with their sources | CDL-30 (idea) |
 | US-10 | the app to remember which senders matter to me | CDL-37 |
 | US-11 | to upload a document and ask about it | CDL-39 (idea) |
@@ -40,7 +41,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | FR-09 | Require approval before sending a reply | CDL-55 |
 | FR-10 | Record a trace for every run | CDL-16, CDL-26 |
 | FR-11 | Trigger the brief on a local schedule | CDL-27 |
-| FR-12 | Prepare a calendar event from a meeting email and require approval before creating it; never change, delete or invite | CDL-29 |
+| FR-12 | Prepare a calendar event from a meeting email and require approval before creating it, or before moving an existing one; never delete or invite | CDL-29, CDL-57 |
 | FR-13 | Search project documents and cite the chunks used | CDL-30 (idea) |
 | FR-14 | Continue a stopped run without repeating finished steps or side effects | CDL-31 |
 | FR-15 | Score a brief and revise it at most once, returning the better version | CDL-32 |

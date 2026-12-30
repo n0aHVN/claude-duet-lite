@@ -140,7 +140,7 @@ As a user, I want email and calendar analyzed independently and then reconciled 
 As a user, I want a meeting announced in an email prepared as an event so that I only have to approve it.
 
 - Acceptance: the event is created only after approval of its exact title, time, time zone, location and description.
-- Acceptance: no duplicates, no attendees or invitations, and no way to change or delete events.
+- Acceptance: no duplicates, no attendees or invitations, and no way to delete events. Moving one needs an approval too (CDL-57).
 
 **US-09: Ask about project documents** (CDL-30, idea)  
 As a user, I want answers about my project documents with their sources so that I can check them.
@@ -211,7 +211,7 @@ As a user, I want the app to write a new email to an address that I typed and se
 
 ### 2.6 Explicit non-goals
 
-- Sending email other than an approved reply or an approved new email to a typed address, deleting email, changing or deleting calendar events, or inviting attendees.
+- Sending email other than an approved reply or an approved new email to a typed address, deleting email, deleting calendar events or changing them other than an approved move, or inviting attendees.
 - Any side effect without human approval.
 - Browser automation or arbitrary shell execution.
 - Natural-language workflow generation or a visual workflow editor.
@@ -366,7 +366,7 @@ The model cannot select unregistered tools, skip workflow stages, raise its budg
 | `gmail_send_new` | Send a new email to an address that the user typed | `ASK` |
 | `calendar_create_event` | Create an event without attendees | `ASK` |
 | `memory_save_sender` | Remember a sender | `ASK` |
-| Send any other email; delete email; change or delete events; invite attendees | – | `DENY` or not registered |
+| Send any other email; delete email; delete events or change them in another way; invite attendees | – | `DENY` or not registered |
 
 ### 4.5 Worker contracts
 
@@ -449,7 +449,7 @@ These values are **starting defaults**, not achieved results. A gateway is `PASS
 - A pre-tool hook checks tool, arguments, user, permission and risk before each call.
 - Approval is bound to user, run, exact action and expiry. Any changed argument invalidates it, and it is checked again just before the write.
 - Credentials and tokens never enter prompts or traces. The Google refresh token is encrypted at rest.
-- `gmail.send` permits sending to anyone, and `calendar.events` permits changing and deleting events. The code allows only an approved reply, an approved new email to a typed address and an approved new event, and tests must prove it.
+- `gmail.send` permits sending to anyone, and `calendar.events` permits changing and deleting events. The code allows only an approved reply, an approved new email to a typed address an approved new event and an approved move, and tests must prove it.
 - Email, event and document excerpts go to the model provider through OpenRouter, so the demo uses a test account with made-up data.
 
 ### 6.3 Failure taxonomy
@@ -570,7 +570,7 @@ If the schedule slips, drop in this order. No DoD item needs these:
 
 **Keep small:** two fixed workers, a static Orchestrator. No dynamic planning, extra agents or vector search.
 
-**Never cut:** server-side authorization, secret redaction, bounded execution, explicit failure states, approval for side effects, no email sent except an approved reply, no email deletion, and event creation as the only calendar write.
+**Never cut:** server-side authorization, secret redaction, bounded execution, explicit failure states, approval for side effects, no email sent except an approved reply, no email deletion, and an approved new or moved event as the only calendar writes.
 
 ### 8.2 Main risks
 
@@ -660,7 +660,7 @@ The project succeeds when it delivers a usable end-to-end outcome and explains i
 | Timebox | 40 h, 2 h/day | About 82.5 h, 4.1 h/day | Work needed to cover the DoD without RAG |
 | Order | Connectors first | Prompt and Skill first | Hand-in dates of the training program |
 | RAG | Deferred | Designed, then postponed on 26/12/2026 | Owner's decision; the design is in [ADR 0008](adr/0008-small-document-rag.md) |
-| Calendar writes | Denied | Creating an event after approval | Owner's decision ([ADR 0006](adr/0006-calendar-event-creation.md)) |
+| Calendar writes | Denied | Creating or moving an event after approval | Owner's decision ([ADR 0006](adr/0006-calendar-event-creation.md), [ADR 0015](adr/0015-move-a-calendar-event-after-approval.md)) |
 | Multi-agent, drafts, history | P1, may be cut | P0 | Required by the DoD |
 | Skills | One | Two | Shows that the right Skill is chosen |
 | Correction rounds | Up to 2 | 1 correction and 1 revision | Project constitution |

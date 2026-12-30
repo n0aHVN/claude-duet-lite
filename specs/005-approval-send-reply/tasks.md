@@ -1,16 +1,16 @@
-# Tasks: Send a Reply or a New Email after Approval
+# Tasks: Send an Email or Change the Calendar after Approval
 
 **Input**: Design documents from `specs/005-approval-send-reply/`
 
-**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/), [ADR 0013](../../docs/adr/0013-send-a-reply-after-approval.md), [ADR 0014](../../docs/adr/0014-send-a-new-email-to-a-typed-address.md)
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/), [ADR 0013](../../docs/adr/0013-send-a-reply-after-approval.md), [ADR 0014](../../docs/adr/0014-send-a-new-email-to-a-typed-address.md), [ADR 0006](../../docs/adr/0006-calendar-event-creation.md), [ADR 0015](../../docs/adr/0015-move-a-calendar-event-after-approval.md)
 
-**Tests**: Included, because constitution principle VI requires them. Google and the model are faked. Only T025, T028, T034 and T036 use real services.
+**Tests**: Included, because constitution principle VI requires them. Google and the model are faked. Only T025, T028, T034, T036, T051, T054, T060 and T061 use real services.
 
 ## Format: `[ID] [P?] [Story] Description`
 
-- **[P]**: can run in parallel (different files, no unfinished dependency). **[Story]**: US1 to US5 of the spec
+- **[P]**: can run in parallel (different files, no unfinished dependency). **[Story]**: US1 to US7 of the spec
 - `J` is `backend/src/main/java/com/claudeduet`, `T` is `backend/src/test/java/com/claudeduet`, `P` is `backend/src/main/resources/prompts`
-- "R1" to "R13" are the decisions in [research.md](research.md)
+- "R1" to "R22" are the decisions in [research.md](research.md)
 - **Class notes**: write `docs/class-notes/<package>/<Class>.md` in English before a new class and add it to the index; correct the note of a changed class in the same task
 
 ---
@@ -107,17 +107,78 @@ No setup: no new dependency.
 
 ---
 
+# CDL-29 Create a calendar event from an email
+
+## Phase 10: Foundational for events
+
+**Purpose**: ticked events of a card can be created once in tests. Nothing proposes an event yet.
+
+- [ ] T037 Create `backend/src/main/resources/db/migration/V10__calendar_change.sql`, `J/persistence/CalendarChange.java` and its repository, and change `J/persistence/Approval.java`, by data-model.md: `approval.action`, `approval.from_brief`, `approval.source_missing`, `calendar_change.approval_id`, `calendar_change.position`, `calendar_change.source_message_id`, `calendar_change.encrypted_values`, `calendar_change.fingerprint`, `calendar_change.ticked`, `calendar_change.state` and `calendar_change.reason`; tests in `T/persistence/PersistenceTests.java`
+- [ ] T038 [P] Implement `J/approval/EventRules.java` (FR-033, R16) and `J/approval/SameMeeting.java` (FR-035, R17); move the common title words of `J/orchestrator/FindingPairs.java` to a place that both use, without a change of its behaviour; tests in `T/approval/EventRulesTests.java` and `T/approval/SameMeetingTests.java`: each problem code of [contracts/rest-api.md](contracts/rest-api.md), a time that does not exist, a wrong weekday, "Alpha meeting" and "Beta meeting" at the same start are different, Vietnamese titles
+- [ ] T039 [P] Add creating an event and finding one by its ID to `J/connectors/calendar/CalendarConnector.java` (R18), without a parameter for guests and without a retry; let `J/connectors/ConnectorException.java` name the missing permission of the calendar; let `T/support/FakeGoogle.java` accept a creation; tests in `T/connectors/calendar/CalendarConnectorTests.java`: the request holds only the allowed fields and `sendUpdates=none`, an ID that exists, a refusal, an unclear answer; `T/security/ReadOnlyTests.java` allows `events.get` and `events.insert`, each in one place, and no deletion
+- [ ] T040 Save a card for events in `J/approval/ApprovalService.java` with `J/approval/EventsDraft.java`, `J/approval/Card.java`, `J/approval/Fingerprint.java` (R19) and `J/harness/Outcome.java`; keep email cards and event cards apart in replacing and in "the waiting card" (R20); add the result of a decision to the reply of a brief instead of replacing it in `J/persistence/Run.java`; delete the events on disconnect; record by the last section of data-model.md in `J/observability/AuditTrail.java`; tests in `T/approval/ApprovalServiceTests.java`: each pair of cards of R20, changed values and ticks, a changed row, the status for each result, a brief with a missing source
+- [ ] T041 Add `calendar_create_event` and `calendar_find_event`, and `calendar_list_events` for the caller `APPROVAL`, in `J/mcp/ToolPolicy.java`, `J/mcp/ToolDefinitions.java`, `J/mcp/McpServerConfig.java` and `J/mcp/ToolExecutor.java` by [contracts/tools.md](contracts/tools.md); tests in `T/mcp/ToolExecutorTests.java` and `T/harness/AgentToolsTests.java`: every other caller is refused, no model is shown the tools, an event that is not ticked or has another value is refused
+- [ ] T042 Implement `J/approval/EventMaker.java` (R18): search for the same meeting, create, read by ID after an unclear answer, the next event after a problem, the check after a restart; tests in `T/approval/EventMakerTests.java`: a double press, a stop before and after a request, one of two events refused, a meeting that appeared in the meantime, a calendar that cannot be read (nothing is created), the limit of 60 seconds, never a second request for one event
+- [ ] T043 [P] Ask for `calendar.events` at sign-in and tell whether it was granted (R21) in `backend/src/main/resources/application.properties`, `J/security/GoogleConnectionService.java`, `J/api/ConnectionController.java`, `frontend/components/ConnectionCard.tsx` and `frontend/lib/api.ts`; everything else works without it; tests in the existing connection tests and `T/security/ReadOnlyTests.java`
+
+**Checkpoint**: all existing tests pass; events are created only in tests
+
+## Phase 11: User Story 6 - A meeting from an email becomes a calendar event (Priority: P2)
+
+**Goal**: the brief or a direct request gives one card with up to 5 events. **Independent test**: a brief with a made-up mailbox with one meeting email and an empty calendar; the card shows its values, one event exists after Approve and none before.
+
+- [ ] T044 [P] [US6] Write `P/meeting-reading/v1/` (system, user, schema) by [contracts/meeting-reading.md](contracts/meeting-reading.md), put it on the routing model in `J/llm/OpenRouterClient.java`, and implement `J/workflows/MeetingReader.java` (R15) with the table of days and the check of the words; tests in `T/workflows/MeetingReaderTests.java`: words that are not in the email, a relative date, a time in another zone (the app asks), a wrong form once and twice, an email with an instruction, and in `T/llm/ModelSettingsTests.java`
+- [ ] T045 [US6] Implement `J/workflows/MeetingProposals.java` (R14, R17): checks, the newest email of a meeting, the same meeting, overlaps, meetings that were denied or unticked before, at most 5 in the order of their start with the others named in the text, one line for a cancelled meeting, the default end, the description, the question for a missing date or start, one line with both times for a moved meeting; tests in `T/workflows/MeetingProposalsTests.java`, also with an unreadable or incomplete calendar
+- [ ] T046 [US6] Move the search for one email from `J/workflows/ReplyWorkflow.java` to `J/workflows/EmailTarget.java` without a change of behaviour, and implement `J/workflows/EventWorkflow.java`; tests in `T/workflows/EventWorkflowTests.java`: each end of a stage in the contract, several emails, an old email, the answer to a question, no permission without a model call, a hint to the waiting card
+- [ ] T047 [US6] Add the intents `EMAIL_EVENT` and `OWN_EVENT` and the workflow `email-event`: `P/request-analysis/v7/`, `J/routing/RequestAnalysis.java`, `J/routing/RequestAnalyzer.java`, `J/routing/WorkflowRegistry.java`, `J/routing/PolicyEngine.java` and `J/routing/RunService.java` (also its text about what the app never does); tests in `T/routing/PolicyEngineTests.java` and `T/routing/RequestAnalyzerTests.java`: an event without an email and a deletion are declined, a question about the calendar stays a question
+- [ ] T048 [US6] Add the event step after the text in `J/workflows/BriefWorkflow.java`, with its lines in both languages in `J/workflows/BriefText.java` (FR-040, R14); tests in `T/api/BriefTests.java`: the text of the brief is the same with and without the step, a failure in each part of the step, no permission, `urgent-emails` has no step, a new brief replaces the card of the one before
+- [ ] T049 [US6] Return and approve events, and add `POST /api/approvals/{id}/check`, by [contracts/rest-api.md](contracts/rest-api.md) in `J/api/CardResponse.java` and `J/api/ApprovalController.java`; tests in `T/api/ApprovalTests.java`: each refusal keeps the card open, a card of another user, nothing ticked, exactly the shown values are created, the check changes nothing and logs no title
+- [ ] T050 [US6] Show the events in `frontend/components/EventsCard.tsx` with rules and texts in `frontend/lib/events.ts`: checkbox, title, start with weekday, end with "60 minutes, default", zone, location, description, source email to open, overlaps, the check after a change of time, **Approve and create**, **Deny**, the result of each event; use it in `frontend/components/Chat.tsx`, `frontend/lib/api.ts`, `frontend/lib/conversation.ts` and `frontend/app/actions.ts`; tests in `frontend/lib/events.test.ts`; all values are rendered as text, never as HTML
+
+**Checkpoint**: CDL-29 works in tests from the email to the event
+
+## Phase 12: Polish for CDL-29
+
+- [ ] T051 [P] Add 6 requests to `evaluation/cases/route.json` (an event from an email, an answer with date and time, an event without an email, a question about the calendar) and run the labelled cases once with v7; run 15 made-up emails, 5 without a meeting, once in `T/workflows/LiveMeetingTests.java` (SC-009: 70%); write the numbers to `docs/08-test-and-evaluation-plan.md`
+- [ ] T052 [P] Update `docs/03-architecture.md`, `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md`, `docs/07-ui-design.md`, `docs/09-runbook.md` (sign in again, permission in Google Cloud), `docs/mcp.md`, the diagrams in `docs/diagrams/` and the code map in `CLAUDE.md`
+- [ ] T053 Run all backend and frontend tests, compare the classes with their notes, and tick the verified criteria of CDL-29 in `docs/backlog.md`
+- [ ] T054 Hand test with the user by steps 12 to 17 of [quickstart.md](quickstart.md), only with emails from the user's own second address; note the time of a brief with a card
+
+---
+
+# CDL-57 Move a calendar event after approval
+
+## Phase 13: User Story 7 - A meeting that was moved gets its new time (Priority: P3)
+
+**Goal**: the card shows old and new time, and one press changes the existing event. **Independent test**: a made-up calendar with an own event without guests and an email that moves it; after Approve this event has the new time, all else is unchanged, and there is no second event.
+
+- [ ] T055 [P] [US7] Create `backend/src/main/resources/db/migration/V11__move_event.sql` and change `J/persistence/CalendarChange.java` by data-model.md: `calendar_change.kind`, `calendar_change.event_id` and `calendar_change.event_version`, and the reason `EVENT_CHANGED` of `calendar_change.reason`; tests in `T/persistence/PersistenceTests.java`
+- [ ] T056 [P] [US7] Add moving an event with a patch of start and end, `sendUpdates=none` and `If-Match`, and the further facts of an event found by ID, to `J/connectors/calendar/CalendarConnector.java` (R22); tests in `T/connectors/calendar/CalendarConnectorTests.java`: only the two fields are sent, 412, an unclear answer; `T/security/ReadOnlyTests.java` allows `events.patch` in one place and proves that no deletion exists
+- [ ] T057 [US7] Implement `J/approval/EventToMove.java` (FR-044, R22); tests in `T/approval/EventToMoveTests.java`: none (a new event), one, two (a question with their names), one that already has the new time (nothing to do), with and without the old time, an incomplete list, guests, another creator, repeated, all day, over
+- [ ] T058 [US7] Add `calendar_move_event` in `J/mcp/ToolPolicy.java`, `J/mcp/ToolDefinitions.java`, `J/mcp/McpServerConfig.java` and `J/mcp/ToolExecutor.java`, moving in `J/approval/EventMaker.java`, and the proposal of a move with the kept length in `J/workflows/MeetingProposals.java`; tests in their test classes: an event that was changed or deleted in the meantime, a double press, a restart, two moves with one unticked, a move and a new event on one card, title and location of a move refused
+- [ ] T059 [US7] Show a move with old and new time, and let only date, start and end be edited, in `J/api/CardResponse.java`, `frontend/components/EventsCard.tsx` and `frontend/lib/events.ts`; tests in `T/api/ApprovalTests.java` and `frontend/lib/events.test.ts`
+
+## Phase 14: Polish for CDL-57
+
+- [ ] T060 Run 4 made-up emails about a moved meeting once in `T/workflows/LiveMeetingTests.java`; update `docs/03-architecture.md`, `docs/04-data-model.md`, `docs/05-api-spec.md`, `docs/06-security.md`, `docs/07-ui-design.md`, `docs/08-test-and-evaluation-plan.md`, `docs/mcp.md`, the diagrams and `CLAUDE.md`; run all backend and frontend tests, compare the classes with their notes, and tick the verified criteria of CDL-57 in `docs/backlog.md`
+- [ ] T061 Hand test with the user by steps 18 and 19 of [quickstart.md](quickstart.md), only with an event that the user created for it
+
+---
+
 ## Dependencies
 
 - T001 → T003; T002 can run next to T001. T003 needs both.
 - US1 (T004–T011) → US2 (T012–T018) → US3 (T019–T021). US4 (T022–T024) needs only US1.
 - T028 needs T001 to T027. A real email cannot leave before T022.
 - CDL-56 (T029–T036) starts after T028. T029 → T031, T030 → T032; T033 needs T031 and T032, T034 needs T033.
+- CDL-29 (T037–T054): T037 → T040 → T041 → T042; T041 also needs T039, T042 needs T038. T044 → T045 → T046 and T048; T046 → T047. T049 needs T042 and T045, T050 needs T049.
+- A real event cannot be created before T043.
+- CDL-57 (T055–T061) starts after T054 and only adds to it. Without it a moved meeting gives one line with both times (T045).
 - Inside a story: tests first, then the classes, then the endpoint, then the page.
 
 ## Parallel examples
 
-- Foundational: T001 and T002. US1: T004, T005 and T006. US2: T012 and T013. Polish: T025 and T026. US5: T029 and T030.
+- Foundational: T001 and T002. US1: T004, T005 and T006. US2: T012 and T013. Polish: T025 and T026. US5: T029 and T030. Events: T037, T038, T039 and T043; then T044 next to T040 to T042. CDL-57: T055 and T056.
 - US3 and US4 change different classes, except `ReplyWorkflow` and the API client of the page.
 
 ## Implementation strategy
@@ -126,3 +187,4 @@ No setup: no new dependency.
 2. US2 and US3 belong together before anybody uses the feature: a card that can be approved must also be deniable and expire.
 3. US4 makes real sending possible, so it comes last in CDL-55, after every refusal is tested.
 4. CDL-56 adds a second kind of card to a path that was already tried by hand.
+5. CDL-29 first makes creating safe (T037 to T043), then lets something propose an event. CDL-57 comes last and can be dropped.

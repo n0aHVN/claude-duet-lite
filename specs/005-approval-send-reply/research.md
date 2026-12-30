@@ -89,3 +89,68 @@
 ## R13. Editing the subject
 - **Decision**: Approve sends the shown text, and for a new email also the shown subject. A subject sent for a reply is refused, so it stays the one of the
   answered email.
+
+## R14. Where events are prepared
+- **Decision**: one shared step, `MeetingProposals`, with two callers: the brief, after its text is ready, and the workflow `email-event`. In the brief it uses the
+  emails that were opened anyway and makes one model call for all of them.
+- **The brief is safe**: the step runs last. A model error, a used-up budget or an unreadable calendar gives one line below the finished brief.
+- **Without the permission** the step does not start, and the brief gets the line about connecting Google again.
+- **Alternatives**: a field for meetings in the fact stage of the brief. One call less, but it changes a measured prompt and does not serve a direct request.
+
+## R15. What the model returns
+- **Decision**: values plus the words of the email that they come from (`date_words`, `time_words`). Code checks that these words stand in the email or in
+  the message of the user. The prompt has a table of days with weekdays, because small models count dates badly.
+- **Zone**: always the one of the user. The model only says whether the email gives its time in another zone; then the time counts as unclear and the app asks.
+  Converting is left out for now (owner, 2026-12-30), see the assumptions of the spec.
+- **Model**: the one for routing (`OPENROUTER_MODEL_ROUTING`), as for the other short reading steps.
+- **Several emails about one meeting**: code keeps the newest email.
+
+## R16. Rules for values
+- **Decision**: one class, `EventRules`, checks FR-033 before the card, for the overlap check of the page and again after Approve. Nobody else repeats these rules
+  in Java. The page checks only what a form can: nothing empty, end after start.
+- **Local times**: the page sends date and time without an offset, and code adds the zone of the event. A time that does not exist on that day is refused.
+
+## R17. The same meeting and overlaps
+- **Decision**: for each day with a proposed event code reads the calendar once (`calendar_list_events`, whole day, at most 20 events). `SameMeeting` applies FR-035:
+  same day and same title, or same start and one title word in common. Words that many meetings share, such as "meeting", "call" or "họp", do not
+  count; the list already exists in `FindingPairs` and is shared.
+- **An incomplete list** (more than 20 events on that day) counts as not readable: nothing is proposed for that day.
+- **Repeated** for each event just before its creation. Found: not created, reason `ALREADY_THERE`. Not readable: not created, reason `CALENDAR_UNREADABLE`.
+- **Denied or unticked before**: the brief leaves out a meeting whose source email and start, or source email and title, are on an earlier card where it was denied
+  or unticked. A direct request ignores this.
+
+## R18. Creating once
+- **Decision**: code chooses the ID of the event: `cdl`, the approval ID without hyphens and the position on the card. Google allows the letters a to v and
+  digits, and refuses a second event with the same ID (409). Before the request a `CHANGE` row `create-event-N` is inserted; if it is there, nothing is sent.
+- **Unclear answer**: read the event by this ID. Found: created. Not found or not readable: not known, and the user is asked to look in the calendar.
+  After a restart, as in R6: not found counts as not created. So no mark in the event is needed, as it was for emails.
+- **The request**: main calendar, `sendUpdates=none`, and only title, start, end, zone, location and description. The connector has no parameter for guests.
+- **Several events** go out one after the other. After 60 seconds no further one starts; the rest counts as not created.
+- **Checked on 2026-12-30** in Google's API description: rules for IDs, values of `sendUpdates`, and which permission each call needs.
+- **Alternatives**: a batch request. Faster, but a lost answer would leave all events unclear.
+
+## R19. Binding a list
+- **Decision**: each event has a fingerprint over user, run, tool, position, source email and all its values. The fingerprint of the approval covers the
+  fingerprints of the ticked events in their order. Approve saves the shown values and ticks with new fingerprints in the same update that moves
+  the card from `WAITING` to `SENDING`. The executor compares both before each request.
+
+## R20. The run of a brief with a card
+- **Decision**: the run waits, and its reply stays the brief. A decision adds one line to the reply instead of replacing it. A brief with a missing source ends as
+  `PARTIAL` after every decision, because the source is still missing; the approval row remembers this.
+- **Which card replaces which**: an email card replaces an email card. The card of a brief replaces the waiting card of an earlier brief. A card of a direct request
+  replaces nothing.
+
+## R21. Permission
+- **Decision**: `calendar.events` in addition to `calendar.events.readonly`. The user signs in again once, for both tickets.
+- **Alternative**: `calendar.events.owned` is narrower and would be enough for the main calendar. ADR 0006 and 0015 name `calendar.events`, so it stays; a change
+  later needs one line and a new sign-in.
+
+## R22. Moving an event (CDL-57)
+- **Finding it**: code reads the days of the old time when the email names it, otherwise searches the title words from today to one year ahead. `SameMeeting` decides which
+  events fit. The list must be complete. None: a normal new event. Several: the app names them and asks; the answer goes the same way again, with the
+  start that the user gives. One: then the event is read by ID for the facts that the list does not give: created by
+  the user (`creator.self`), guests, repeated, all day, and its version (`etag`).
+- **Changing it**: a patch with only `start` and `end`, `sendUpdates=none` and the header `If-Match` with the version of the card. Google answers 412 when the event has
+  changed since, and then nothing happens. This is FR-047 without a gap between reading and changing.
+- **Unclear answer**: read the event again. New time: moved. Old time or not readable: not known.
+- **Alternative**: delete and create. Can lose the meeting halfway, and the constitution forbids deleting.

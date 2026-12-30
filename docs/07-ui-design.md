@@ -45,11 +45,14 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 ## Event from an email (CDL-29)
 ```text
 ┌───────────────────────────────────────┐
-│ Create this event?                    │
-│ Project Alpha meeting                 │
-│ 16/01/2027, 10:00–11:00 (default 1 h) │
-│ Source: email from Lan [E1]           │
-│      [ Approve and send ]   [ Deny ]  │
+│ Change your calendar?                 │
+│ [x] New: Project Alpha meeting        │
+│     16/01/2027, 10:00–11:00 (default) │
+│     Source: email from Lan [E1]       │
+│ [x] Move: Beta meeting (CDL-57)       │
+│     Wed 09:00 → Thu 14:00             │
+│     Source: email from Nam [E2]       │
+│    [ Approve and create ]   [ Deny ]  │
 └───────────────────────────────────────┘
 ```
 

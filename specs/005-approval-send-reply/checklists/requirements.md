@@ -34,3 +34,5 @@
 - The approval, the single sending and the test that nothing else is sent come from the constitution (4.0.0) and the training program
   (G3.6, G4.14), not from design choices.
 - The owner answered three questions in `/speckit-clarify` and postponed one, the time limit of a card. Its default is under Assumptions.
+- 2026-12-30: story 6 (CDL-29) added and all items checked again. The owner answered four questions in
+  `/speckit-clarify`. The last answer added story 7 (CDL-57, moving an event) and changed the constitution to 5.0.0.

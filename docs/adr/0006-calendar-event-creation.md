@@ -17,3 +17,4 @@ The event can be prepared automatically. The Daily Brief finds a meeting in an e
 - Estimated at 3 h, P1. It is fourth in the [cut order](../backlog.md#cut-order).
 - Emails are checked when the brief runs, not continuously.
 - Update 2026-12-26: CDL-51 (idea) would also prepare the event from the email watch and ask in the chat. The approval stays the same.
+- Update 2026-12-30: the event can also be prepared on request in the chat. One card lists up to 5 meetings and its values can be edited. Moving an existing event is allowed by [ADR 0015](0015-move-a-calendar-event-after-approval.md).

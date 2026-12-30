@@ -59,10 +59,10 @@ flowchart LR
 ```
 The model gets only messages that the user wrote: no email, event or answer of the app. So nothing from the mailbox can get into a new email.
 
-## From email to calendar event (CDL-29)
+## From email to calendar event (CDL-29, CDL-57)
 ```mermaid
 flowchart LR
-  E[Daily Brief reads email] --> F[Find meeting: title, date, time]
+  E[Daily Brief or a request in the chat] --> F[Find meeting: title, date, time]
   F --> C{Values valid and not in calendar?}
   C -->|unclear| Q[Ask the user]
   C -->|already there| N[Nothing to do]
@@ -70,7 +70,7 @@ flowchart LR
   A -->|approve| G[Create event once]
   A -->|deny or expire| X[No event]
 ```
-Everything up to the approval card is automatic. The email's text can never skip the card.
+Everything up to the approval card is automatic. The email's text can never skip the card. One card can list up to 5 meetings. When an email says that a meeting was moved, code finds the event and the card shows its old and new time (CDL-57).
 
 ## Daily brief (CDL-16)
 Five fixed stages: read, facts, rank, write, check. Code does the facts and the check; the model ranks and writes. Picture with all

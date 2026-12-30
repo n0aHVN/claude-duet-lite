@@ -7,14 +7,30 @@ Part of the answer of `POST /api/runs`, `POST /api/runs/{id}/resume` and of each
 
 ```json
 {
-  "id": "…", "kind": "REPLY | NEW_EMAIL", "state": "WAITING",
+  "id": "…", "kind": "REPLY | NEW_EMAIL | EVENTS", "state": "WAITING",
   "recipient": "lan@example.com", "recipientName": "Lan", "subject": "Re: Alpha Testing",
   "text": "I can join at 22:00.", "answers": "Email from Lan <lan@example.com>, \"Alpha Testing\", 2026-12-29 13:47",
-  "warning": null, "expiresAt": "2026-12-29T15:20:00Z", "decidedAt": null
+  "warning": null, "events": null, "expiresAt": "2026-12-29T15:20:00Z", "decidedAt": null
 }
 ```
 
 `answers` is null for a new email. `warning` is `NO_REPLY_ADDRESS` or null. After a disconnect `recipient`, `subject` and `text` are null.
+
+For `EVENTS` the fields of the email are null, and `events` holds 1 to 5 entries (an empty list after a disconnect):
+
+```json
+{
+  "position": 1, "kind": "CREATE | MOVE", "ticked": true,
+  "title": "Alpha meeting", "start": "2026-12-31T10:00", "end": "2026-12-31T11:00", "zone": "Asia/Ho_Chi_Minh", "endIsDefault": true,
+  "location": "Room 3", "description": "From the email \"Alpha\" of Lan, 30/12/2026.",
+  "source": "Email from Lan <lan@example.com>, \"Alpha\", 2026-12-30 09:12", "sourceId": "…",
+  "oldStart": null, "oldEnd": null,
+  "overlaps": [{"title": "Design review", "start": "2026-12-31T10:30", "end": "2026-12-31T11:30"}],
+  "state": "PROPOSED | STARTED | DONE | NOT_DONE | UNKNOWN", "reason": null
+}
+```
+
+`sourceId` opens the email as any other source. `oldStart` and `oldEnd` are filled only for a move (CDL-57).
 
 ## `POST /api/approvals/{id}/approve`
 Body: `{"text": "the text as shown", "subject": "only for a new email"}`. Sends once. Returns after the result is known.
@@ -26,8 +42,24 @@ Body: `{"text": "the text as shown", "subject": "only for a new email"}`. Sends 
 | 400 | `{"code": "INVALID_SUBJECT"}` | new email: missing, empty, longer than 200 characters or with a line break; reply: any subject; the card still waits |
 | 404 | `{"code": "APPROVAL_NOT_FOUND"}` | unknown, or of another user |
 
+For `EVENTS` the body holds only the ticked events, and `text` and `subject` are refused:
+`{"events": [{"position": 1, "title": "…", "start": "2026-12-31T10:00", "end": "2026-12-31T10:30", "location": "…"}]}`
+
+| Status | Body | When |
+|---|---|---|
+| 200 | the card with its state and the result of each event | as above |
+| 400 | `{"code": "INVALID_EVENTS", "problems": [{"position": 1, "code": "END_BEFORE_START"}]}` | nothing ticked, an unknown or repeated position, or a value that fails FR-033; the card still waits |
+
+Problem codes: `NOTHING_TICKED`, `UNKNOWN_POSITION`, `TITLE`, `LOCATION`, `TIME_NOT_REAL`, `IN_THE_PAST`, `TOO_FAR`, `END_BEFORE_START`, `TOO_LONG`, `NOT_EDITABLE`
+(title or location of a move).
+
+## `POST /api/approvals/{id}/check`
+Only for a waiting card of kind `EVENTS`. The page calls it after a change of a time. Same body as Approve. Reads the calendar, saves and changes nothing.
+200: `{"events": [{"position": 1, "problem": null, "checked": true, "overlaps": […]}]}`. `checked` is false when the calendar cannot be read. 404 as above.
+A POST, so that titles and times do not stand in an address or a log.
+
 ## `POST /api/approvals/{id}/deny`
 No body. 200 with the card, 404 as above. A card that was decided before stays as it is.
 
 ## `GET /api/connection`
-New field `sending`: `GRANTED` or `MISSING`.
+New fields `sending` and, with CDL-29, `creating`: `GRANTED` or `MISSING`.

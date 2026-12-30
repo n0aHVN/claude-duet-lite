@@ -14,6 +14,7 @@ Status: Draft. Controls are planned unless marked as in place.
 | Runaway cost | Turn, time, token, cost and repetition limits; daily cap; off switch (CDL-35) | Spending up to the cap |
 | Network exposure | Backend and database bind to `127.0.0.1` (in place) | Other programs on this computer |
 | Fake meeting email creates an event (CDL-29) | The app only prepares the event; one approval of the exact details, with the source email shown | A convincing fake is approved |
+| Fake email moves a real event (CDL-57) | Code finds the event; only own events without guests; the card shows sender, old and new time; only the time changes, nothing is deleted | A convincing fake is approved; the user can move the event back |
 | Hidden instructions in a project document (ideas CDL-30, CDL-39) | Chunks are data in the user turn; type and size limits on upload | A wrong fact in a document is quoted |
 | Injection that stays in memory (CDL-37) | Email text alone cannot write memory; source and date kept; user can delete | A wrong entry until the user removes it |
 | An email makes the app send a false urgent message (CDL-47) | Ranked by content, not by its own claims; a message is the only result and it names the source; no tool call follows | A convincing fake is reported as urgent |
@@ -81,7 +82,7 @@ a limit.
   place of a passage is saved with the run; the words come from Gmail each time (CDL-18).
 - A reply can contain a web address as text. The user can copy it and open it.
 - An email can make the agent open other emails of the user. Their text then goes to the model provider too, and can appear in the answer to this user.
-- Sending a reply (CDL-55) or a new email (CDL-56) opens the third leg, and new events (CDL-29) a little. Each one needs an approval of its exact content. A reply goes only to the sender of the chosen email, a new email only to an address that the user typed and without mailbox content, and no event has guests. See [ADR 0013](adr/0013-send-a-reply-after-approval.md) and [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md).
+- Sending a reply (CDL-55) or a new email (CDL-56) opens the third leg, and new events (CDL-29) a little. Each one needs an approval of its exact content. A reply goes only to the sender of the chosen email, a new email only to an address that the user typed and without mailbox content, and no event has guests, also when one is moved (CDL-57). See [ADR 0013](adr/0013-send-a-reply-after-approval.md) and [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md).
 
 ## Permission matrix
 | Action | Decision |
@@ -90,8 +91,9 @@ a limit.
 | Send a reply to the sender of the chosen email (CDL-55) | ASK |
 | Send a new email to an address that the user typed (CDL-56) | ASK |
 | Calendar event create, no attendees | ASK |
+| Move an own event without attendees (CDL-57) | ASK |
 | Save a remembered sender | ASK |
-| Send any other email; delete email; change or delete events; invite attendees | DENY or not registered |
+| Send any other email; delete email; delete events or change them in another way; invite attendees | DENY or not registered |
 
 ## Approval rules
 Bound to user, run, action fingerprint and expiry; any argument change invalidates it; revalidated on the server just before execution; no automatic retry. An idempotency key prevents a second email or event after a restart.
@@ -111,9 +113,9 @@ In place for replies (CDL-55):
 | `gmail.readonly` | Search and read |
 | `gmail.send` | Send a reply or a new email (CDL-55 and CDL-56 only). It cannot read, change or delete |
 | `calendar.events.readonly` | List events |
-| `calendar.events` | Create events (CDL-29 only) |
+| `calendar.events` | Create events (CDL-29) and move them (CDL-57) |
 
-`gmail.send` permits sending to anyone, so "only a reply or a new email to a typed address, only after approval" is enforced by our code, and a test must prove it. Likewise `calendar.events` permits changing and deleting events, so our code exposes only create, with the same kind of test.
+`gmail.send` permits sending to anyone, so "only a reply or a new email to a typed address, only after approval" is enforced by our code, and a test must prove it. Likewise `calendar.events` permits changing and deleting events, so our code exposes only create and move, with the same kind of test.
 
 ## Data sent to third parties
 A simple lookup sends the beginning of up to 20 emails, or up to 20 events, to the model provider through OpenRouter (CDL-44).
