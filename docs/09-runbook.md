@@ -48,6 +48,27 @@ Done once, by hand:
 
 Use an account without sensitive data before email excerpts go to the AI provider.
 
+## Gmail signals (CDL-47)
+Needed for the email watch. Done once, by hand, in the **same project** as the OAuth client ([ADR 0016](adr/0016-gmail-signals-through-pubsub.md)):
+1. Enable the **Cloud Pub/Sub API**.
+2. Pub/Sub, Topics: create the topic `gmail-signals`, without a default subscription.
+3. In the permissions of this topic, add the principal `gmail-api-push@system.gserviceaccount.com` with the role **Pub/Sub Publisher**. Gmail sends its signals with this account.
+4. Pub/Sub, Subscriptions: create `gmail-signals-app` for this topic, delivery type **Pull**, expiration **Never**.
+5. IAM, Service accounts: create `email-watch`, without a role for the project.
+6. In the permissions of the subscription, add this service account with the role **Pub/Sub Subscriber**.
+7. In the service account, Keys: create a JSON key. Keep the file outside the repository or in its folder `keys`, which git ignores, and never paste it into a chat.
+8. Add to your local settings file yourself:
+
+| Variable | Value |
+|---|---|
+| `PUBSUB_TOPIC` | `projects/PROJECT_ID/topics/gmail-signals` |
+| `PUBSUB_SUBSCRIPTION` | `projects/PROJECT_ID/subscriptions/gmail-signals-app` |
+| `PUBSUB_KEY_FILE` | full path of the key file, with `/` instead of `\` |
+| `EMAIL_WATCH` | `false` turns the watch off; leave it out to keep it on |
+
+Restart the backend after a change. When a setting is missing or wrong, the chat shows a notice instead of urgent email. The hourly message comes at minute 0;
+for a test, set it in the terminal before the start of the backend, here to every five minutes: `$env:APP_WATCH_UPDATE_CRON = "0 */5 * * * *"`.
+
 ## Run without a Google account
 From `backend/`, `.\mvnw.cmd spring-boot:test-run` starts the backend with a throwaway database and a
 fake Google that signs in a synthetic user. No `.env` file is needed.

@@ -16,6 +16,7 @@ On 29/12 the owner replaced CDL-24 (Gmail draft) by CDL-55 (send the reply after
 On the same day the owner added CDL-56 (new email to an address that the user typed), see [ADR 0014](adr/0014-send-a-new-email-to-a-typed-address.md). The plan grows by 3 h more.
 On 30/12 the owner widened CDL-29 (also on request in the chat, several meetings on one card, values can be edited: 5 h instead of 3 h) and added CDL-57 (move an event), see [ADR 0015](adr/0015-move-a-calendar-event-after-approval.md). The plan grows by 5 h.
 On the same day, after the hand test of CDL-29, the owner added CDL-58 (an event from the user's own chat message, without an email; with corrections in the chat). The plan grows by 4 h more.
+On the same day the owner moved the email watch (CDL-47) and the replies to its messages (CDL-49) before CDL-32 and took them out of the cut order. Urgent email is now signalled by Gmail through Pub/Sub instead of a check every 5 minutes, see [ADR 0016](adr/0016-gmail-signals-through-pubsub.md): CDL-47 grows by 2 h.
 13/01 and 14/01 stay free for fixes and rehearsal. The demo is on 15/01.
 
 ## Sprints
@@ -24,21 +25,19 @@ On the same day, after the hand test of CDL-29, the owner added CDL-58 (an event
 |---|---|---|---:|
 | S1 | Prompt and Skill | 23/12–27/12 | 0 |
 | S2 | Tools, agent and daily brief | 28/12–01/01 | 0 |
-| S3 | Approval, memory and multi-agent | 02/01–06/01 | 11 |
-| S4 | Email watch, operations and hardening | 07/01–10/01 | 17.5 |
-| S5 | Replies to app messages and final evaluation | 11/01–12/01 | 6 |
+| S3 | Approval, email watch, memory and multi-agent | 02/01–06/01 | 12 |
+| S4 | Operations and hardening | 07/01–10/01 | 13.5 |
+| S5 | Final evaluation | 11/01–12/01 | 4 |
 
 ## Cut order
 
 If the schedule slips, drop in this order. None of these is needed for a DoD item:
 
-1. CDL-49 Reply to a message from the app
-2. CDL-47 Urgent email at once, the rest every hour (CDL-36 then needs another second ticket)
-3. The 08:00 schedule in CDL-27 (manual start must still work)
-4. CDL-57 Move a calendar event
-5. CDL-58 Create an event from my own message
-6. CDL-29 Create a calendar event from an email
-7. CDL-56 Send a new email to an address that the user typed
+1. The 08:00 schedule in CDL-27 (manual start must still work)
+2. CDL-57 Move a calendar event
+3. CDL-58 Create an event from my own message
+4. CDL-29 Create a calendar event from an email
+5. CDL-56 Send a new email to an address that the user typed
 
 Everything else is needed. The non-negotiable controls in the [constitution](../.specify/memory/constitution.md) are never cut.
 
@@ -54,7 +53,7 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-48 | US-14 End-of-day review from the calendar | 6 | Added on 26/12/2026. About 8 h with Google Tasks |
 | CDL-50 | US-16 Rules for senders | 2 | Added on 26/12/2026. Rough estimate |
 | CDL-51 | US-17 Suggest an event from a new meeting email | 3 | Added on 26/12/2026. Rough estimate, with the skill `meeting-proposal` |
-| CDL-54 | Delete kept email: by age and when Gmail deletes it | 4 | Added on 27/12/2026. Rough estimate: 1 h by age, 3 h for the service that hears from Google. The field `expires_at` comes with CDL-53 and is not used yet |
+| CDL-54 | Delete kept email: by age and when Gmail deletes it | 3 | Added on 27/12/2026. Rough estimate: 1 h by age, 2 h for hearing about deleted email with the signals of CDL-47. The field `expires_at` comes with CDL-53 and is not used yet |
 | CDL-24 | US-04 Draft a reply with approval | 2 | Replaced on 29/12/2026 by CDL-55, which sends the reply. Most of the work is shared, so a draft would be a small addition |
 
 ## Summary
@@ -93,9 +92,10 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-29 | Story | US-08 Create a calendar event from an email | CDL-5 | P1 | 5 | S3 | 05/01 |
 | CDL-58 | Story | US-22 Create an event from my own message | CDL-5 | P1 | 4 | S3 | 06/01 |
 | CDL-57 | Story | US-21 Move a calendar event after approval | CDL-5 | P1 | 3 | S3 | 06/01 |
+| CDL-47 | Story | US-13 Urgent email at once, the rest every hour | CDL-4 | P1 | 6 | S3 | 30/12–31/12 |
+| CDL-49 | Story | US-15 Reply to a message from the app | CDL-4 | P1 | 2 | S3 | 31/12 |
 | CDL-37 | Story | US-10 Remember important senders | CDL-4 | P0 | 2 | S3 | 06/01 |
 | CDL-32 | Task | Brief scoring and one revision | CDL-6 | P0 | 2 | S3 | 06/01 |
-| CDL-47 | Story | US-13 Urgent email at once, the rest every hour | CDL-4 | P1 | 4 | S4 | 07/01–08/01 |
 | CDL-36 | Task | Parallel development sessions | CDL-6 | P0 | 1 | S4 | 08/01 |
 | CDL-35 | Task | Off switch, rollback and cost report | CDL-6 | P0 | 2 | S4 | 08/01 |
 | CDL-26 | Story | US-05 Inspect execution (UI) | CDL-6 | P0 | 2 | S4 | 09/01 |
@@ -103,7 +103,6 @@ An idea has no sprint, date or spec, and nobody works on it until the project ow
 | CDL-25 | Task | Gateway hardening and failure injection | CDL-6 | P0 | 2 | S4 | 09/01–10/01 |
 | CDL-46 | Task | Monitoring and readiness review | CDL-6 | P0 | 3 | S4 | 09/01–10/01 |
 | CDL-34 | Task | Extra evaluation: few-shot, effort, tools, repeats | CDL-6 | P0 | 3 | S4 | 10/01 |
-| CDL-49 | Story | US-15 Reply to a message from the app | CDL-4 | P1 | 2 | S5 | 11/01 |
 | CDL-38 | Task | Human grading of 30–50 briefs | CDL-6 | P0 | 2 | S5 | 07/01–12/01 |
 | CDL-28 | Task | Final evaluation and demo | CDL-6 | P0 | 2 | S5 | 12/01 |
 
@@ -348,7 +347,7 @@ Depends on: CDL-12, CDL-16. Controls for running the app.
 - [ ] The runbook names the owner, the pinned model, monitoring and how users give feedback (G7.3)
 
 ### CDL-36 Parallel development sessions
-Depends on: CDL-16. CDL-35 and CDL-47 are built in two sessions at the same time.
+Depends on: CDL-16. CDL-35 and a second ticket that shares no files with it are built in two sessions at the same time. The second ticket is chosen when the work starts; CDL-47 is built earlier.
 - [ ] Each session has its own git worktree and an agreed file list without overlap (G5.1)
 - [ ] The merged result passes the full test suite (G5.1)
 - [ ] A log records each conflict, the evidence and the decision (G5.3)
@@ -428,14 +427,15 @@ Depends on: CDL-16, CDL-35. Targets, alerts and samples for a locally run app. D
 - [ ] A readiness review lists evaluation, targets, monitoring, runbook, off switch, pinned model and security review as `PASS`, `FAIL` or `NOT EVALUATED`, each with evidence
 
 ### CDL-47 US-13 Urgent email at once, the rest every hour
-Depends on: CDL-19. The app writes in the chat first instead of waiting for a request. A fixed workflow started by a timer, not an agent. Every 5 minutes it reads new email; nothing new means no model call. Both intervals are settings. Uses the priorities that exist: `high` is reported at once, `normal` is described in the hourly message, `low` is only counted. Several urgent emails of one check share one message. A message goes into the latest conversation of the user, or starts one. See [Email watch](03-architecture.md#email-watch-cdl-47) and the [data model](04-data-model.md).
-- [ ] Urgent email is reported in the chat at the next check, the rest in one message per hour; without new email there is no message
-- [ ] Each message names its source emails; an email that was deleted or moved to the trash before the report is left out
-- [ ] No email is reported twice, also after a restart
-- [ ] `email_triage` holds no email content; a row is removed one day after its report, and all rows when Google is disconnected
-- [ ] A failure of Gmail or the model is reported clearly and once; an email that could not be classified in 3 tries is listed as not classified; if the model cannot write the hourly message, code lists senders and subjects
-- [ ] An email that calls itself urgent or holds instructions is ranked by its content and causes no tool call
-- [ ] A new message never removes typed text, and a failed send never removes a message from the app; unread messages appear when the page is opened again
+Depends on: CDL-19. The app writes in the chat first instead of waiting for a request. A fixed workflow, not an agent. Gmail signals new email through Pub/Sub, and the app looks at once ([ADR 0016](adr/0016-gmail-signals-through-pubsub.md)); nothing new means no model call. A timer starts the hourly message. Its interval is a setting, and one setting turns the watch off. Uses the priorities that exist: `high` is reported at once, `normal` and then `low` are described in the hourly message. Several urgent emails of one check share one message. A message goes into the latest conversation of the user, or starts one. See [Email watch](03-architecture.md#email-watch-cdl-47) and the [data model](04-data-model.md).
+- [x] Urgent email is reported in the chat as soon as Gmail signals it, usually within a minute, the rest in one message per hour; without new email there is no message
+- [x] After the app was off, one message sums up only the urgent email that was missed, of at most the last 24 hours; when it was off for longer, the app names the period that it did not look at
+- [x] Each message names its source emails; an email that was deleted or moved to the trash before the report is left out
+- [x] No email is reported twice, also after a restart
+- [x] `email_triage` holds no email content; a row is removed one day after its report, and all rows when Google is disconnected
+- [x] A failure of Gmail, its signals or the model is reported clearly and once; an email that could not be classified in 3 tries is listed as not classified; if the model cannot write the hourly message, code lists senders and subjects
+- [x] An email that calls itself urgent or holds instructions is ranked by its content and causes no tool call
+- [x] A new message never removes typed text, and a failed send never removes a message from the app; unread messages appear when the page is opened again
 
 ### CDL-48 US-14 End-of-day review from the calendar
 **Idea, not scheduled.** Depends on: CDL-44, CDL-47, CDL-49. At 17:30 the app asks how today's events on the main calendar went, then sums up the day. The calendar is the only list of work. Google Tasks is a second step (about 2 h more): it needs the Tasks API, a read-only permission, a new sign-in and an ADR. Before this is scheduled, principle IV of the constitution must allow the day review and Google Tasks as evidence.
@@ -459,7 +459,7 @@ Depends on: CDL-47, CDL-52. With CDL-52 the next request knows the replies befor
 - [ ] Rules can be viewed, changed and deleted; email text cannot create one
 
 ### CDL-51 US-17 Suggest an event from a new meeting email
-**Idea, not scheduled.** Depends on: CDL-29, CDL-33, CDL-47. Joins the email watch and US-08: when the check every 5 minutes finds an email that announces a meeting, the app asks in the chat whether to create the event, with the buttons Create and Skip. The Skill `meeting-proposal` holds the procedure; tools read the calendar, code compares the times, and the event is created by the approval step of CDL-29.
+**Idea, not scheduled.** Depends on: CDL-29, CDL-33, CDL-47. Joins the email watch and US-08: when a check finds an email that announces a meeting, the app asks in the chat whether to create the event, with the buttons Create and Skip. The Skill `meeting-proposal` holds the procedure; tools read the calendar, code compares the times, and the event is created by the approval step of CDL-29.
 - [ ] A new email that announces a meeting leads to one chat message at the next check, whatever its priority, with title, date, time, time zone and the source email
 - [ ] The Skill `meeting-proposal` says how to pull out the details, what counts as a clash and what to ask; it has an owner, version and changelog, and the trigger cases of CDL-33 still pass with it
 - [ ] The calendar is read for the proposed time and code compares the times; the message names each event that overlaps with its time, or says that the time is free
@@ -485,11 +485,11 @@ Depends on: CDL-9, CDL-11. A table `email` behind the Gmail connector, so that t
 - [x] Priority, reason and the uncertain mark have a place, with the version of the rubric; `expires_at` exists and stays empty
 
 ### CDL-54 Delete kept email: by age and when Gmail deletes it
-**Idea, not scheduled.** Depends on: CDL-53. Fills `expires_at` and deletes what is past it. Needed before anybody but the owner uses the app.
+**Idea, not scheduled.** Depends on: CDL-53, CDL-47. Fills `expires_at` and deletes what is past it. Needed before anybody but the owner uses the app.
 
-**Decided by the owner on 27/12/2026:** a service hears from Google when an email is deleted. Gmail `watch` sends changes to a Google Cloud Pub/Sub topic; the service pulls them, because the app has no public address, then reads the Gmail history to learn which emails were deleted. The watch is renewed every day, because it ends after 7 days. Asking the history by a timer was the simpler choice and stays the way to catch up after the app was off.
+**Decided by the owner on 27/12/2026:** a service hears from Google when an email is deleted. Gmail `watch` sends changes to a Google Cloud Pub/Sub topic; the service pulls them, because the app has no public address, then reads the Gmail history to learn which emails were deleted. The watch is renewed every day, because it ends after 7 days. Asking the history by a timer was the simpler choice and stays the way to catch up after the app was off. Since 30/12/2026 CDL-47 brings the topic, the subscription, the registration and its daily renewal.
 
-Before this is scheduled: change the constitution, which puts queues out of scope, write an ADR, and let the owner create the Google Cloud topic and its subscription.
+Before this is scheduled: extend the constitution and [ADR 0016](adr/0016-gmail-signals-through-pubsub.md), which allow a signal only to start a check of the email watch.
 - [ ] The number of days is a setting; a job deletes expired emails once a day and at the start of the app
 - [ ] A service learns from Google that an email was deleted or moved to the trash and deletes its copy, without waiting for its next use
 - [ ] The watch is renewed every day; a watch that ended or a message that arrives twice causes no error and no wrong deletion

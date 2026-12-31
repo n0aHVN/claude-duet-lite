@@ -34,6 +34,8 @@ public class ToolPolicy {
 		APP("", Set.of(ToolDefinitions.GMAIL_SEARCH, ToolDefinitions.GMAIL_GET, ToolDefinitions.CALENDAR_LIST)),
 		EMAIL_WORKER("email", Set.of(ToolDefinitions.GMAIL_SEARCH, ToolDefinitions.GMAIL_GET)),
 		CALENDAR_WORKER("calendar", Set.of(ToolDefinitions.CALENDAR_LIST)),
+		/** The email watch, which runs without a request. Its code calls the tools; no model sees them. */
+		WATCH("watch", Set.of(ToolDefinitions.GMAIL_SEARCH, ToolDefinitions.GMAIL_GET)),
 		/** Everything about a card: its checks, and the step after the user has pressed a button. No model speaks for it or sees its tools. */
 		APPROVAL("approval", Set.of(ToolDefinitions.GMAIL_SEND_REPLY, ToolDefinitions.GMAIL_SEND_NEW, ToolDefinitions.GMAIL_FIND_SENT,
 				ToolDefinitions.CALENDAR_CREATE, ToolDefinitions.CALENDAR_MOVE, ToolDefinitions.CALENDAR_FIND,

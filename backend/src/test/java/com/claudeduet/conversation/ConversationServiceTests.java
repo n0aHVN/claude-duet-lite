@@ -35,6 +35,9 @@ class ConversationServiceTests extends IntegrationTest {
 	private ConversationService service;
 
 	@Autowired
+	private ResumeService resume;
+
+	@Autowired
 	private AppUserRepository users;
 
 	@Autowired
@@ -122,6 +125,31 @@ class ConversationServiceTests extends IntegrationTest {
 
 		answered("email again");
 		assertThat(service.load(conversation, Instant.MAX).context().lastReply()).isEqualTo(LastReply.ANSWER);
+	}
+
+	@Test
+	void anAppMessageIsNoPartOfWhatTheUserTalksAbout() {
+		UUID question = asked("question");
+		Run urgent = Run.ofWatch(anna, "email-check:1");
+		urgent.intoConversation(conversation);
+		urgent.end(Status.COMPLETED, "URGENT_EMAIL", "Urgent: 1 new email needs you.");
+		UUID app = runs.save(urgent).getId();
+
+		Loaded loaded = service.load(conversation, Instant.MAX);
+		assertThat(requests()).containsExactly("question");
+		assertThat(loaded.context().lastReply()).isEqualTo(LastReply.QUESTION);
+		assertThat(loaded.previousRunId()).isEqualTo(question);
+		assertThat(runs.findTop50ByConversationIdAndRequestIsNotNullOrderByStartedAtDesc(conversation)).as("typed addresses").hasSize(1);
+		assertThat(service.latest(anna).orElseThrow().messages()).extracting(result -> result.run().getId())
+			.containsExactly(question, app);
+	}
+
+	@Test
+	void aRunOfTheWatchCannotBeContinued() {
+		Run check = runs.save(Run.ofWatch(anna, "email-check:1"));
+
+		assertThat(resume.resume(anna, check.getId())).isEmpty();
+		assertThat(resume.continuable(List.of(check))).isEmpty();
 	}
 
 	@Test

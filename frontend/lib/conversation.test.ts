@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Card, CardState } from "./card.ts";
 import {
+  type ArrivedMessage,
   charactersOver,
   type Conversation,
   isAsked,
   isSendable,
   isWaiting,
   newConversation,
+  newMessages,
   openConversation,
   pathText,
   type ProblemCode,
@@ -17,6 +19,7 @@ import {
   replyLabel,
   type RunReply,
   type SavedMessage,
+  sentText,
   type Worker,
   workerText,
 } from "./conversation.ts";
@@ -138,7 +141,7 @@ describe("conversation", () => {
 
   test("can be started anew, which keeps only the text in the box", () => {
     const state = reduce(write(asked, "Something else"), { type: "new" });
-    assert.deepEqual(state, { ...newConversation, draft: "Something else" });
+    assert.deepEqual(state, { ...newConversation, draft: "Something else", left: true });
   });
 
   test("cannot be started anew while a reply is on its way", () => {
@@ -162,7 +165,7 @@ describe("conversation", () => {
 });
 
 describe("loading the page", () => {
-  const saved = { runId: "r1", sources: [{ position: 1, type: "GMAIL", line: "Email from Lan" }], workers: [], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+  const saved = { runId: "r1", sources: [{ position: 1, type: "GMAIL", line: "Email from Lan" }], workers: [], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false, sentAt: null, unread: false };
 
   test("without a conversation shows an empty one", () => {
     assert.equal(openConversation(null), newConversation);
@@ -180,7 +183,7 @@ describe("loading the page", () => {
   });
 
   test("shows a message without a reply", () => {
-    const open = { runId: "r2", sources: [], workers: [], card: null, request: "two", reply: null, status: null, stopReason: null, route: null, canContinue: false };
+    const open = { runId: "r2", sources: [], workers: [], card: null, request: "two", reply: null, status: null, stopReason: null, route: null, canContinue: false, sentAt: null, unread: false };
     const state = openConversation({ id: "c1", messages: [open, saved, { ...open, runId: "r3" }] });
     assert.deepEqual(
       state.messages.map((message) => (message.kind === "reply" ? message.label : message.kind)),
@@ -192,7 +195,7 @@ describe("loading the page", () => {
 });
 
 describe("an interruption", () => {
-  const done: SavedMessage = { runId: "r1", sources: [], workers: [], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+  const done: SavedMessage = { runId: "r1", sources: [], workers: [], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false, sentAt: null, unread: false };
   const cut: SavedMessage = { ...done, runId: "r2", request: "two", reply: null, status: null, canContinue: true };
   const load = (state: Conversation, ...messages: SavedMessage[]) => reduce(state, { type: "loaded", saved: { id: "c1", messages } });
   const first = receive(send(newConversation, "one"), run({ reply: "first" }));
@@ -250,6 +253,99 @@ describe("an interruption", () => {
     assert.equal(reduce(unsure, { type: "loaded", saved: { id: "c2", messages: [{ ...cut, runId: "r9" }] } }), unsure);
     const anew = reduce(unsure, { type: "new" });
     assert.equal(load(anew, done, cut), anew);
+  });
+});
+
+describe("messages of the app", () => {
+  const answered: SavedMessage = { runId: "r1", sources: [], workers: [], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false, sentAt: null, unread: false };
+  const urgent: SavedMessage = { ...answered, runId: "a1", request: null, reply: "Urgent: …", stopReason: "URGENT_EMAIL", sentAt: "2026-12-30T09:05:20Z", unread: true };
+  const arrive = (state: Conversation, ...messages: ArrivedMessage[]) => reduce(state, { type: "arrived", messages });
+  const own: ArrivedMessage = { conversationId: "c1", message: urgent };
+  const first = receive(send(newConversation, "one"), run({ reply: "first" }));
+  const texts = (state: Conversation) => state.messages.map((message) => message.text);
+
+  test("are added at the end once, and leave the text box alone", () => {
+    const state = arrive(write(first, "half a sen"), own);
+    assert.deepEqual(texts(state), ["one", "first", "Urgent: …"]);
+    assert.equal(state.draft, "half a sen");
+    assert.deepEqual(newMessages(state), ["a1"]);
+    assert.equal(arrive(state, own), state);
+    assert.equal(arrive(state), state);
+  });
+
+  test("stand before a message that is on its way", () => {
+    const state = arrive(send(first, "two"), own);
+    assert.deepEqual(texts(state), ["one", "first", "Urgent: …", "two"]);
+    assert.deepEqual(texts(receive(state, run({ id: "r2", reply: "second" }))), ["one", "first", "Urgent: …", "two", "second"]);
+  });
+
+  test("stay when that message was not delivered", () => {
+    const state = fail(arrive(send(first, "two"), own), "UNREACHABLE");
+    assert.deepEqual(texts(state), ["one", "first", "Urgent: …"]);
+    assert.equal(state.draft, "two");
+  });
+
+  test("do not hide that the page still waits for a reply", () => {
+    const open: SavedMessage = { ...answered, runId: "r2", request: "two", reply: null, status: null };
+    const loaded = openConversation({ id: "c1", messages: [answered, open, urgent] });
+    assert.deepEqual(loaded.messages.map((message) => message.kind), ["user", "reply", "user", "waiting", "reply"]);
+    assert.equal(isWaiting(loaded), true);
+  });
+
+  test("do not count as the message that may not have arrived", () => {
+    const unsure = fail(send(first, "two"), "NO_REPLY");
+    const state = reduce(unsure, { type: "loaded", saved: { id: "c1", messages: [answered, urgent] } });
+    assert.equal(state.draft, "two");
+    assert.equal(state.problem, "NO_REPLY");
+  });
+
+  test("stay marked as new until the page is loaded again", () => {
+    const unsure = arrive(fail(send(first, "two"), "NO_REPLY"), own);
+    const second = { ...answered, runId: "r2", request: "two", reply: "second" };
+    const saved = { id: "c1", messages: [answered, second, { ...urgent, unread: false }] };
+    assert.deepEqual(newMessages(reduce(unsure, { type: "loaded", saved })), ["a1"]);
+    assert.deepEqual(newMessages(openConversation(saved)), []);
+  });
+
+  test("do not close a question", () => {
+    const asked = receive(send(newConversation, "Check the meeting"), question("c1"));
+    assert.equal(isAsked(arrive(asked, own)), true);
+  });
+
+  test("do not disturb a new conversation, but can be opened from it", () => {
+    const anew = write(reduce(first, { type: "new" }), "Something else");
+    const told = arrive(anew, own);
+    assert.deepEqual(told, { ...anew, elsewhere: true });
+    assert.equal(arrive(told, own), told);
+    const opened = reduce(told, { type: "open", saved: { id: "c1", messages: [answered, urgent] } });
+    assert.deepEqual(texts(opened), ["one", "first", "Urgent: …"]);
+    assert.equal(opened.draft, "Something else");
+    assert.equal(opened.elsewhere, false);
+    assert.equal(receive(send(told, "two"), run({ conversationId: "c2" })).elsewhere, false);
+  });
+
+  test("start the conversation when there is none yet", () => {
+    const state = arrive(newConversation, own);
+    assert.equal(state.conversationId, "c1");
+    assert.deepEqual(texts(state), ["Urgent: …"]);
+  });
+
+  test("wait until the page knows the conversation of its first message", () => {
+    const sending = send(newConversation, "one");
+    assert.equal(arrive(sending, own), sending);
+    assert.deepEqual(texts(arrive(receive(sending, run({ reply: "first" })), own)), ["one", "first", "Urgent: …"]);
+  });
+
+  test("of another conversation are left out", () => {
+    assert.equal(arrive(first, { ...own, conversationId: "c2" }), first);
+  });
+
+  test("have a label and a time", () => {
+    assert.deepEqual(replyLabel("COMPLETED", "URGENT_EMAIL"), { label: "Urgent", tone: "notice" });
+    assert.deepEqual(replyLabel("PARTIAL", "HOURLY_UPDATE"), { label: "Hourly update", tone: "normal" });
+    assert.deepEqual(replyLabel("COMPLETED", "WATCH_NOTICE"), { label: "Notice", tone: "notice" });
+    assert.match(sentText("2026-12-30T09:05:20Z"), /^(29|30|31) Dec, \d\d:\d\d$/);
+    assert.equal(sentText(null), "");
   });
 });
 
@@ -385,7 +481,7 @@ describe("helpers of a review", () => {
     const helpers = (state: Conversation) => state.messages.flatMap((message) => (message.kind === "reply" ? message.helpers : []));
     assert.equal(helpers(receive(send(newConversation, "one"), run({ workers: [email, calendar] }))).length, 2);
     assert.deepEqual(helpers(receive(send(newConversation, "one"), run())), []);
-    const saved = { runId: "r1", sources: [], workers: [email], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false };
+    const saved = { runId: "r1", sources: [], workers: [email], card: null, request: "one", reply: "first", status: "COMPLETED", stopReason: null, route: null, canContinue: false, sentAt: null, unread: false };
     assert.deepEqual(helpers(openConversation({ id: "c1", messages: [saved] })), [workerText(email)]);
   });
 });

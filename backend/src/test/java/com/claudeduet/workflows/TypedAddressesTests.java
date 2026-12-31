@@ -37,7 +37,7 @@ class TypedAddressesTests {
 			run.end(Status.COMPLETED, stopReason, reply);
 		}
 		history.addFirst(run);
-		when(runs.findTop50ByConversationIdOrderByStartedAtDesc(CONVERSATION)).thenReturn(history);
+		when(runs.findTop50ByConversationIdAndRequestIsNotNullOrderByStartedAtDesc(CONVERSATION)).thenReturn(history);
 		return run;
 	}
 

@@ -14,13 +14,14 @@
 1. Lưu một lần đăng nhập, với refresh token đã mã hóa.
 2. Giữ luật chỉ một tài khoản.
 3. Quyết định có cần hỏi lại sự đồng ý không.
-4. Ngắt kết nối: xóa khóa, xóa mọi email đã lưu, hủy thẻ đang chờ và xóa nội dung thư đã viết, kết thúc mọi session, rồi báo Google.
+4. Ngắt kết nối: xóa khóa, xóa mọi email đã lưu cùng danh sách của phần theo dõi email, hủy thẻ đang chờ và xóa nội dung thư đã viết, kết thúc mọi session, rồi báo Google.
 
 ## 3. Key Methods (Các phương thức quan trọng)
 
 | Method | Chức năng |
 |---|---|
 | `connect()` | Lưu hoặc gia hạn kết nối |
+| `current()` | Kết nối duy nhất của app, cho các việc chạy không có người dùng hỏi |
 | `find()` | Lấy kết nối của một người dùng |
 | `findUsable()` | Như `find()`, nhưng chỉ khi kết nối còn dùng được và Google đã cấp quyền cần thiết |
 | `needsConsent()` | Đúng khi khóa đã lưu không dùng được hoặc thiếu quyền |
@@ -43,8 +44,8 @@ Kết quả của `connect()`:
 
 ## 4. Dependencies (Phụ thuộc)
 
-- Uses: `AppUserRepository`, `OAuthCredentialRepository`, `KeptEmailRepository`, `ApprovalService`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
-- Called by: `ConnectionController`, `GoogleSignInHandler`, `SecurityConfig`, `GoogleAccessTokens`, `GoogleCalls`, `ToolExecutor`.
+- Uses: `AppUserRepository`, `OAuthCredentialRepository`, `KeptEmailRepository`, `EmailWatchStateRepository`, `FoundEmailRepository`, `ApprovalService`, `TokenCipher`, `GoogleTokenClient`, kho session của Spring.
+- Called by: `ConnectionController`, `GoogleSignInHandler`, `SecurityConfig`, `GoogleAccessTokens`, `GoogleCalls`, `ToolExecutor`, `SignalListener`, `UpdateTimer`.
 - Collaborates with: `AccountMismatchException`; các connector dùng hằng `GMAIL_SCOPE`, `CALENDAR_SCOPE` và `CALENDAR_WRITE_SCOPE`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)
@@ -57,7 +58,7 @@ Kết quả của `connect()`:
 
 - Business rules: một kết nối duy nhất; quyền chỉ đọc cho Gmail và lịch, thêm quyền `gmail.send` để gửi thư đã duyệt và `calendar.events` để tạo sự kiện đã duyệt; không có refresh token mới thì giữ cái cũ, nếu cái cũ còn dùng được.
 - Design patterns: domain service.
-- Things to be careful about: `disconnect` xóa dữ liệu ở máy trước, nên vẫn thành công khi không gọi được Google; giá trị trả về chỉ nói Google có xác nhận không. `requireReauth` không làm gì nếu người dùng đã đăng nhập lại sau thời điểm `asOf`.
+- Things to be careful about: `disconnect` xóa `email_watch` trước `email_triage`, để một lần kiểm tra đang chạy không ghi thêm gì. `disconnect` xóa dữ liệu ở máy trước, nên vẫn thành công khi không gọi được Google; giá trị trả về chỉ nói Google có xác nhận không. `requireReauth` không làm gì nếu người dùng đã đăng nhập lại sau thời điểm `asOf`.
 
 ## 7. My Understanding
 

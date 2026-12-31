@@ -57,8 +57,8 @@
     {
       "id": "schedule",
       "type": "backend",
-      "label": "Schedule",
-      "sublabel": "PLANNED CDL-27",
+      "label": "Signals, timer",
+      "sublabel": "BUILT CDL-47",
       "icon": "clock",
       "row": 4,
       "col": 2,
@@ -66,7 +66,7 @@
         156,
         80
       ],
-      "detail": "Daily at 08:00."
+      "detail": "Email watch: a signal of Gmail starts a check that reports urgent email at once, and a timer writes one message an hour about the rest. Planned: the daily brief at 08:00 (CDL-27)."
     },
     {
       "id": "lookup",
@@ -164,7 +164,7 @@
       "sublabel": "BUILT CDL-55",
       "row": 3,
       "col": 4,
-      "detail": "Built for replies, new emails and calendar events: bound to user, run, exact content and expiry; done once. Planned: moving an event (CDL-57).",
+      "detail": "Built for replies, new emails, and creating or moving calendar events: bound to user, run, exact content and expiry; done once.",
       "size": [
         156,
         80
@@ -177,7 +177,7 @@
       "sublabel": "PARTLY BUILT",
       "row": 1,
       "col": 5,
-      "detail": "Built: Gmail and Calendar read tools, sending an approved reply or new email, creating an approved event. Planned: moving an event, memory. No delete, change or invite.",
+      "detail": "Built: Gmail and Calendar read tools, sending an approved reply or new email, creating or moving an approved event. Planned: memory. No delete or invite.",
       "size": [
         156,
         80
@@ -227,7 +227,7 @@
       "sublabel": "Conversations, runs",
       "row": 2,
       "col": 0,
-      "detail": "Built: users, sessions, encrypted tokens, conversations, runs, route decisions, spans, evidence, encrypted copies of emails that were read, and saved steps. Planned: approvals, memory.",
+      "detail": "Built: users, sessions, encrypted tokens, conversations, runs, route decisions, spans, evidence, encrypted copies of emails that were read, approvals, saved steps, and the list of the email watch. Planned: memory.",
       "size": [
         156,
         80
@@ -399,8 +399,7 @@
       "id": "timer",
       "from": "schedule",
       "to": "workflow",
-      "label": "Start",
-      "variant": "dashed"
+      "label": "Start"
     },
     {
       "id": "h0",
@@ -492,7 +491,7 @@
       "title": "Built and planned",
       "items": [
         "Dashed arrows and PLANNED boxes are not built yet; CDL numbers are tickets.",
-        "Next: moving an event after approval (CDL-57)."
+        "Next: replies to messages of the app (CDL-49)."
       ]
     },
     {

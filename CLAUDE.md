@@ -27,6 +27,14 @@ Chat.tsx -> app/actions.ts -> lib/api.ts -> RunController -> ConversationService
   -> CompletionCheck -> reply with its sources
 ```
 
+Path of a message that the app starts itself (email watch, only reads email):
+
+```text
+SignalListener (signal of Gmail) -> EmailWatch | UpdateTimer (every hour) -> HourlyUpdate
+  -> ToolExecutor -> … -> GmailConnector; EmailPriorities | UpdateWriter -> AppMessages (into the latest conversation)
+Chat.tsx (every 5 s) -> app/chat/messages/route.ts -> lib/api.ts -> MessageController
+```
+
 Path of the buttons **Approve and send** and **Approve and create**, without a model:
 
 ```text
@@ -41,21 +49,22 @@ EventsCard.tsx -> … -> ApprovalController -> EventMaker (reads the calendar ag
 
 | Package | What it does | Open first |
 |---|---|---|
-| `api` | REST endpoints, no business rules | `RunController` (send, resume), `ConversationController`, `SourceController`, `ConnectionController`, `ApprovalController` (buttons of a card) |
+| `api` | REST endpoints, no business rules | `RunController` (send, resume), `ConversationController`, `SourceController`, `ConnectionController`, `ApprovalController` (buttons of a card), `MessageController` (messages of the app) |
 | `conversation` | Receives a message, keeps the chat and the emails and events it named, continues interrupted runs | `ConversationService`, `ConversationContext`, `ResumeService` |
 | `routing` | Describes a request, selects its path, starts and ends the run | `RunService`, `RequestAnalyzer`, `PolicyEngine`, `WorkflowRegistry` |
 | `harness` | Paths of one read (`DirectLookup`) and of several reads (`AgentLoop`), with plan, compaction, repeat check and saved steps | `AgentLoop`, `DirectLookup`, `Planner`, `History`, `StepLog` |
 | `approval` | Cards that wait for the user, sending an approved email once, creating or moving approved events once | `ApprovalService`, `EmailSender`, `EventMaker`, `EventToMove`, `EventRules`, `SameMeeting`, `Fingerprint` |
-| `workflows` | Daily brief and urgent emails, in five fixed stages; a reply to one email, a new email to a typed address, an event from an email and events that the user describes, up to the card | `EventWorkflow`, `OwnEventWorkflow`, `OwnEventReader`, `MeetingReader`, `MeetingProposals`, `EmailTarget`, `ReplyWorkflow`, `ReplyWriter`, `NewEmailWorkflow`, `TypedAddresses`, `BriefWorkflow`, `EmailRanker`, `BriefWriter`, `BriefText` |
+| `workflows` | Daily brief and urgent emails, in five fixed stages; a reply to one email, a new email to a typed address, an event from an email and events that the user describes, up to the card | `EventWorkflow`, `OwnEventWorkflow`, `OwnEventReader`, `MeetingReader`, `MeetingProposals`, `EmailTarget`, `ReplyWorkflow`, `ReplyWriter`, `NewEmailWorkflow`, `TypedAddresses`, `BriefWorkflow`, `EmailPriorities`, `EmailRanker`, `BriefWriter`, `BriefText` |
+| `watch` | Email watch: waits for signals of Gmail, reports urgent email at once and the rest once an hour, saves its messages | `EmailWatch`, `SignalListener`, `HourlyUpdate`, `AppMessages`, `WatchText` |
 | `agent` | Workers of a multi-agent review: brief, reads, checked findings | `Worker`, `WorkerBrief`, `FindingCheck` |
 | `orchestrator` | Review of emails and calendar: reads topic and days, runs both workers at the same time, compares their findings, writes the report | `ReviewOrchestrator`, `ReviewScope`, `FindingPairs`, `ReviewText` |
 | `skills` | Finds, chooses and loads the app's own Skills | `SkillService`, `SkillSelector`, `SkillLibrary` |
 | `grounding` | Labels what was read, finds quotes, decides whether an answer has evidence | `CompletionCheck`, `ReadItems`, `Passages`, `ContextAnswer` |
 | `mcp` | The tools, and the only checked way to call them | `ToolExecutor`, `ToolPolicy`, `ToolDefinitions`, `McpServerConfig` |
-| `connectors` | Reads Gmail and Calendar, sends an approved email, creates or moves an approved event: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `calendar/CalendarConnector` |
+| `connectors` | Reads Gmail and Calendar, sends an approved email, creates or moves an approved event, waits for signals of Gmail: limits, retries, errors, kept emails | `GoogleCalls`, `gmail/GmailConnector`, `gmail/KeptEmails`, `gmail/GmailSignals`, `calendar/CalendarConnector` |
 | `llm` | Model calls, model for each prompt, output checks, budget of a run | `OpenRouterClient`, `CheckedCall`, `RunBudget`, `PromptTemplate` |
 | `security` | Google sign-in, sessions, token encryption | `SecurityConfig`, `GoogleConnectionService`, `TokenCipher` |
-| `persistence` | JPA entities and repositories | `Run`, `Span`, `Evidence`, `KeptEmail`, `RunStep`, `Approval`, `OutgoingEmail`, `CalendarChange` |
+| `persistence` | JPA entities and repositories | `Run`, `Span`, `Evidence`, `KeptEmail`, `RunStep`, `Approval`, `OutgoingEmail`, `CalendarChange`, `FoundEmail`, `EmailWatchState` |
 | `observability` | Records tool calls and model calls without content | `AuditTrail`, `ModelCallRecorder` |
 | `evaluation` | Command-line programs that measure the model | `Evaluation`, `AttackEvaluation`, `SkillTriggers` |
 | `common` | Retry delay, the user's clock, words of a title | `Backoff`, `UserClock`, `TitleWords` |
@@ -71,7 +80,7 @@ Tests mirror the packages in `backend/src/test/java/com/claudeduet/`. `support/`
 
 | Place | What it does |
 |---|---|
-| `app/` | Pages: `page.tsx` (home, connection), `chat/page.tsx`; server actions in `actions.ts` |
+| `app/` | Pages: `page.tsx` (home, connection), `chat/page.tsx`; server actions in `actions.ts`; new messages of the app in `chat/messages/route.ts` |
 | `components/` | `Chat.tsx`, `Sources.tsx` (sources below a reply), `EmailCard.tsx` (email to approve), `EventsCard.tsx` (events to approve), `ConnectionCard.tsx`, `BackendStatus.tsx` |
 | `lib/api.ts` | The only calls to the backend, on the server side |
 | `lib/conversation.ts`, `lib/source.ts`, `lib/card.ts`, `lib/events.ts` | Rules and texts of the page, with tests next to them |

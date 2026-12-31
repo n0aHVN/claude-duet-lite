@@ -126,7 +126,7 @@ public class NewEmailWorkflow {
 		if (!continues || run.getConversationId() == null) {
 			return messages;
 		}
-		List<Run> before = runs.findTop50ByConversationIdAndStatusIsNotNullOrderByStartedAtDesc(run.getConversationId())
+		List<Run> before = runs.findTop50ByConversationIdAndRequestIsNotNullAndStatusIsNotNullOrderByStartedAtDesc(run.getConversationId())
 			.stream()
 			.filter(earlier -> !earlier.getId().equals(run.getId()))
 			.toList();

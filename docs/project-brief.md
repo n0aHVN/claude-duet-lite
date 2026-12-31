@@ -169,6 +169,7 @@ As a user, I want a quick answer to a simple question about my email or calendar
 As a user, I want the app to message me in the chat at once about urgent email and every hour about the rest, so that I miss nothing important.
 
 - Acceptance: each email is reported once, with its source; without new email there is no message.
+- Acceptance: after the app was off, one message sums up only the urgent email of at most the last 24 hours.
 - Acceptance: email is ranked by its content, not by its own claim to be urgent. Deleted email is left out.
 
 **US-14: Review my day** (CDL-48, idea)  
@@ -217,7 +218,7 @@ As a user, I want the app to write a new email to an address that I typed and se
 - Natural-language workflow generation or a visual workflow editor.
 - Multi-tenant or enterprise OAuth, mobile applications, high availability or production deployment.
 - Vector databases, embeddings, rerankers, and documents other than `.md` and `.txt`.
-- Observability dashboards, distributed queues or enterprise alerting.
+- Observability dashboards, distributed queues (except the one subscription for Gmail's signals, ADR 0016) or enterprise alerting.
 
 ---
 
@@ -542,19 +543,19 @@ claude-duet-lite/
 | **4** | 27/12 | Router and evaluation set | CDL-14, 20 | Labelled routes pass; ≥20 cases with a baseline |
 | **5** | 28/12 | Prompt injection evaluation; Gmail connector; Calendar and chat page started | CDL-43, 9, 10, 42 | Utility and Security scores; mocked tests and one live Gmail read |
 | **6** | 29/12 | Calendar connector, MCP and chat page | CDL-10, 11, 42, 52 | Requests can be sent from a page; follow-up questions about the last answer; one live Calendar read; protocol trace; invalid arguments rejected |
-| **7** | 30/12 | Harness and Single Agent | CDL-15 | Investigation trace; tests for every loop exit |
-| **8** | 31/12 | Daily Brief and guardrails | CDL-16, 17 | Brief from both sources; blocked call audited |
+| **7** | 30/12 | Harness and Single Agent; email watch started | CDL-15, 47 | Investigation trace; tests for every loop exit |
+| **8** | 31/12 | Daily Brief and guardrails; email watch and replies to its messages | CDL-16, 17, 47, 49 | Brief from both sources; blocked call audited; urgent and hourly messages in the chat |
 | **9** | 01/01 | Grounding, triage, second Skill | CDL-18, 19, 33 | Invalid citations rejected; trigger precision and recall |
 | **10** | 02/01 | Checkpoints and resume (finished early, on 27/12) | CDL-31 | Steps saved; typed plan |
 | **11** | 03/01 | Two workers | CDL-21, 22 | Workers run concurrently with separate limits |
 | **12** | 04/01 | Orchestrator; approved replies started | CDL-23, 55 | Reconciled review |
 | **13** | 05/01 | Approved replies and new emails; event from email | CDL-55, 56, 29 | A restart sends no second email; denial and expiry tests; email to approved event |
 | **14** | 06/01 | New emails finished; memory; brief scoring | CDL-56, 37, 32 | Senders can be viewed, edited and deleted; one bounded revision |
-| **15** | 07/01 | Email watch started; hand grading started | CDL-47, 38 | New email ranked once; first briefs graded |
-| **16** | 08/01 | Email watch finished; off switch, rollback, cost | CDL-47, 35, 36 | Urgent and hourly messages in the chat; rollback log; parallel-session log |
+| **15** | 07/01 | Hand grading started | CDL-38 | First briefs graded |
+| **16** | 08/01 | Off switch, rollback, cost | CDL-35, 36 | Rollback log; parallel-session log |
 | **17** | 09/01 | UI and local deployment | CDL-26, 27, 25 | Usable brief, approval and history screens; Compose startup |
 | **18** | 10/01 | Hardening and extra evaluation | CDL-25, 34 | Failure tests, one RCA; few-shot, effort, tool and repeat results |
-| **19** | 11/01 | Replies to app messages | CDL-49 | A reply uses the message as context |
+| **19** | 11/01 | Hand grading | CDL-38 | More briefs graded |
 | **20** | 12/01 | Final evaluation | CDL-38, 28 | 30–50 graded briefs; gateway matrix; demo script and video |
 
 13/01 and 14/01 stay free for fixes and rehearsal. **The demo and interview are on 15/01.**
@@ -563,10 +564,8 @@ claude-duet-lite/
 
 If the schedule slips, drop in this order. No DoD item needs these:
 
-1. Reply to a message from the app (CDL-49).
-2. Email watch (CDL-47).
-3. The 08:00 schedule in CDL-27; manual start must still work.
-4. Calendar event from an email (CDL-29).
+1. The 08:00 schedule in CDL-27; manual start must still work.
+2. Calendar event from an email (CDL-29).
 
 **Keep small:** two fixed workers, a static Orchestrator. No dynamic planning, extra agents or vector search.
 

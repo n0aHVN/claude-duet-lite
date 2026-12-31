@@ -32,9 +32,9 @@
 
 ## 4. Dependencies
 
-- Uses: `ConversationService`, `ApprovalService`, `CardResponse`, `WorkerResponse`.
+- Uses: `ConversationService`, `ApprovalService`, `MessageResponse`, `WorkerResponse`.
 - Called by: the chat page, on the server side of Next.js.
-- Collaborates with: `RunController`, which takes new messages.
+- Collaborates with: `RunController`, which takes new messages, and `MessageController`, which gives those of the app.
 
 ## 5. Position in Workflow
 

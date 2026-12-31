@@ -48,7 +48,7 @@ Run of another user                                  → 404 RUN_NOT_FOUND
 
 ## 6. Important Notes
 
-- Business rules: nothing continues by itself. The conversation is given as it was when the message was sent. The limits for steps, tokens and cost go on; only the time starts again.
+- Business rules: a run of the email watch cannot be continued; its next check goes on. Nothing continues by itself. The conversation is given as it was when the message was sent. The limits for steps, tokens and cost go on; only the time starts again.
 - Design patterns: application service.
 - Things to be careful about: it lives in `conversation` and not in `harness`, because it needs the conversation and the run service, and `harness` must not depend on them.
 

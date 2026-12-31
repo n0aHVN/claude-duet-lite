@@ -17,4 +17,4 @@ Corrections to the original brief:
 | `database/migrations` | `backend/src/main/resources/db/migration` (Flyway default) |
 
 ## Consequences
-Simple to run and review. Some libraries and examples still assume Boot 3. No Redis, queues, `pgvector` or observability stack.
+Simple to run and review. Some libraries and examples still assume Boot 3. No Redis, queues, `pgvector` or observability stack. Since 30/12/2026 there is one exception, [ADR 0016](0016-gmail-signals-through-pubsub.md).

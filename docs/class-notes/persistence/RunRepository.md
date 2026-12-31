@@ -19,6 +19,9 @@
 | Method | Chức năng |
 |---|---|
 | `findByIdAndUserId()` | Chỉ trả run của đúng người dùng |
+| `findTop50By…RequestIsNotNull…` | Chỉ tin nhắn của người dùng, không có tin nhắn của app |
+| `findTop50By…ReadAtIsNull…()` / `markRead()` | Tin nhắn của app chưa hiện; đánh dấu đã hiện |
+| `lockOpen()` | Giữ một run chưa kết thúc đến hết transaction |
 | `addModelCall()` | Cộng token và chi phí của một lần gọi |
 
 ### Example (Ví dụ)
@@ -35,7 +38,7 @@ Ba lần gọi model của cùng một run:
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: Spring Data JPA, SQL của PostgreSQL.
-- Called by: `RunService`, `ModelCallRecorder`.
+- Called by: `RunService`, `ModelCallRecorder`, `ConversationService`, `AppMessages`, `MessageController`.
 - Collaborates with: bảng `run`.
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

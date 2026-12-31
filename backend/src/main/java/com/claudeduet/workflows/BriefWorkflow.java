@@ -10,14 +10,11 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -26,10 +23,7 @@ import java.util.stream.IntStream;
 
 import com.claudeduet.approval.EventsDraft;
 import com.claudeduet.common.UserClock;
-import com.claudeduet.connectors.ConnectorException.Code;
 import com.claudeduet.connectors.SourceType;
-import com.claudeduet.connectors.gmail.KeptEmails;
-import com.claudeduet.connectors.gmail.KeptEmails.Ranking;
 import com.claudeduet.grounding.CompletionCheck;
 import com.claudeduet.grounding.CompletionCheck.Claim;
 import com.claudeduet.grounding.CompletionCheck.Found;
@@ -47,7 +41,6 @@ import com.claudeduet.observability.AuditTrail;
 import com.claudeduet.observability.ModelCallRecorder;
 import com.claudeduet.persistence.Evidence;
 import com.claudeduet.persistence.EvidencePassage;
-import com.claudeduet.persistence.KeptEmail.Priority;
 import com.claudeduet.persistence.Run;
 import com.claudeduet.persistence.Run.Status;
 import com.claudeduet.security.GoogleConnectionService;
@@ -58,6 +51,7 @@ import com.claudeduet.workflows.BriefFacts.Meeting;
 import com.claudeduet.workflows.BriefFacts.Period;
 import com.claudeduet.workflows.BriefText.Content;
 import com.claudeduet.workflows.BriefWriter.Written;
+import com.claudeduet.workflows.EmailPriorities.Rules;
 import com.claudeduet.workflows.MeetingProposals.Kind;
 import com.claudeduet.workflows.MeetingProposals.Note;
 import com.claudeduet.workflows.MeetingProposals.Proposals;
@@ -79,8 +73,6 @@ public class BriefWorkflow {
 	/** What a registered workflow needs. {@code withCalendar} is false when only emails are wanted. */
 	public record Task(String name, String skill, boolean withCalendar) {
 	}
-
-	private static final String RUBRIC = "references/priority-rubric.md";
 
 	private static final String FORMAT = "references/output-format.md";
 
@@ -120,15 +112,13 @@ public class BriefWorkflow {
 
 	}
 
-	private final EmailRanker ranker;
+	private final EmailPriorities priorities;
 
 	private final BriefWriter writer;
 
 	private final ToolExecutor tools;
 
 	private final SkillService skills;
-
-	private final KeptEmails kept;
 
 	private final MeetingReader meetingReader;
 
@@ -146,14 +136,13 @@ public class BriefWorkflow {
 	private final Clock clock;
 
 	@Autowired
-	BriefWorkflow(EmailRanker ranker, BriefWriter writer, ToolExecutor tools, SkillService skills, KeptEmails kept,
+	BriefWorkflow(EmailPriorities priorities, BriefWriter writer, ToolExecutor tools, SkillService skills,
 			MeetingReader meetingReader, MeetingProposals proposals, GoogleConnectionService connections, ModelCallRecorder recorder, AuditTrail audit, @Value("${app.mcp.timeout}") Duration longestRead,
 			@Value("${app.time-zone}") String zone) {
-		this.ranker = ranker;
+		this.priorities = priorities;
 		this.writer = writer;
 		this.tools = tools;
 		this.skills = skills;
-		this.kept = kept;
 		this.meetingReader = meetingReader;
 		this.proposals = proposals;
 		this.connections = connections;
@@ -226,15 +215,12 @@ public class BriefWorkflow {
 			SkillSession skill = skills.start(runId, listener);
 			skill.selectForWorkflow(task.name(), task.skill());
 			String procedure = skill.load().content();
-			String rubric = skill.read(RUBRIC).orElseThrow().content();
+			Rules rules = priorities.rules(skill, now.atZone(zone).toLocalDate());
 			String format = skill.read(FORMAT).orElseThrow().content();
-			// What is due today is not due today tomorrow, so a ranking counts for one day
-			String version = ranker.version(rubric + now.atZone(zone).toLocalDate());
-
-			Facts facts = stage(Stage.FACTS, () -> facts(sources, version), found -> Map.of("meetings",
+			Facts facts = stage(Stage.FACTS, () -> facts(sources, rules), found -> Map.of("meetings",
 					found.meetings().size(), "emails", found.emails().size(), "ranked_before", found.emails().size()
-							- unranked(found.emails()).size()));
-			List<Mail> emails = rank(facts, rubric, version);
+							- EmailPriorities.unranked(found.emails()).size()));
+			List<Mail> emails = rank(facts, rules);
 			Written written = stage(Stage.WRITE, () -> write(facts, emails, procedure + "\n" + format, sources.missing()),
 					text -> Map.of("emails", text.emails().size(), "actions", text.nextActions().size()));
 			Outcome brief = stage(Stage.CHECK, () -> check(sources, facts, emails, written),
@@ -367,7 +353,7 @@ public class BriefWorkflow {
 		}
 
 		private static JsonNode content(CompletableFuture<ToolResult> call, SourceType source, Set<SourceType> missing) {
-			ToolResult result = await(call);
+			ToolResult result = EmailPriorities.await(call);
 			if (result.error()) {
 				missing.add(source);
 				return null;
@@ -380,7 +366,7 @@ public class BriefWorkflow {
 		}
 
 		/** Opens every email whose text a later stage needs: those without a ranking and those that are shown. */
-		private Facts facts(Sources sources, String version) {
+		private Facts facts(Sources sources, Rules rules) {
 			List<Meeting> meetings = (sources.eventContent() != null) ? BriefFacts.meetings(sources.eventContent(), now, zone)
 					: List.of();
 			if (sources.emailContent() == null) {
@@ -392,51 +378,21 @@ public class BriefWorkflow {
 				found.add(new Mail("E" + (found.size() + 1), record.path("source_id").asString(), text(details, "sender"),
 						text(details, "subject"), text(details, "date"), record.path("excerpt").asString(""), false, null));
 			}
-			Map<String, Ranking> rankings = kept.rankings(userId, found.stream().map(Mail::messageId).toList(), version);
-			List<Mail> known = found.stream().map(mail -> mail.with(rankings.get(mail.messageId()))).toList();
-			Map<String, CompletableFuture<ToolResult>> opened = new HashMap<>();
-			for (Mail mail : known) {
-				if (mail.ranking() == null || mail.ranking().priority() != Priority.LOW) {
-					opened.put(mail.id(), call(ToolDefinitions.GMAIL_GET, Map.of("message_id", mail.messageId())));
-				}
-			}
-			return new Facts(meetings, known.stream()
-				.map(mail -> opened.containsKey(mail.id()) ? open(mail, await(opened.get(mail.id()))) : mail)
-				.filter(Objects::nonNull)
-				.toList());
+			return new Facts(meetings, priorities.open(userId, found, rules,
+					messageId -> call(ToolDefinitions.GMAIL_GET, Map.of("message_id", messageId))));
 		}
 
-		/** Null when the email was deleted meanwhile. With another error its preview has to be enough. */
-		private static Mail open(Mail mail, ToolResult result) {
-			if (result.error()) {
-				return result.errorCode().equals(Code.NOT_FOUND.name()) ? null : mail;
-			}
-			return new Mail(mail.label(), mail.id(), mail.sender(), mail.subject(), mail.date(),
-					result.content().path("records").path(0).path("excerpt").asString(""), true, mail.ranking());
-		}
-
-		private List<Mail> rank(Facts facts, String rubric, String version) {
-			List<Mail> unranked = unranked(facts.emails());
-			if (unranked.isEmpty()) {
+		private List<Mail> rank(Facts facts, Rules rules) {
+			int unranked = EmailPriorities.unranked(facts.emails()).size();
+			if (unranked == 0) {
 				record(Stage.RANK, "SKIPPED", null, Map.of(), System.nanoTime());
 				return facts.emails();
 			}
-			Map<String, Ranking> rankings = stage(Stage.RANK, () -> {
-				Map<String, String> context = Map.of("rubric", rubric, "now", UserClock.describe(now, zone), "meetings",
-						task.withCalendar() ? BriefFacts.forModel(facts.meetings(), now.atZone(zone).toLocalDate()) : "not read",
-						"request", request);
-				Map<String, Ranking> given = ranker.rank(context, unranked, BriefFacts.forModel(unranked, zone), listener, budget)
-					.orElseThrow(() -> new StageFailed(Stage.RANK));
-				// A ranking of a preview is not kept, because the whole text can change it
-				unranked.stream()
-					.filter(Mail::opened)
-					.forEach(mail -> kept.rank(userId, mail.messageId(), given.get(mail.label()), version));
-				return given;
-			}, given -> Map.of("emails", given.size()));
-			return facts.emails()
-				.stream()
-				.map(mail -> (mail.ranking() != null) ? mail : mail.with(rankings.get(mail.label())))
-				.toList();
+			Map<String, String> context = Map.of("now", UserClock.describe(now, zone), "meetings",
+					task.withCalendar() ? BriefFacts.forModel(facts.meetings(), now.atZone(zone).toLocalDate()) : "not read",
+					"request", request);
+			return stage(Stage.RANK, () -> priorities.rank(userId, facts.emails(), rules, context, zone, listener, budget)
+				.orElseThrow(() -> new StageFailed(Stage.RANK)), ranked -> Map.of("emails", unranked));
 		}
 
 		private Written write(Facts facts, List<Mail> emails, String procedure, Set<SourceType> missing) {
@@ -482,10 +438,6 @@ public class BriefWorkflow {
 		return id.startsWith("gmail:") ? sources.emails() : sources.events();
 	}
 
-	private static List<Mail> unranked(List<Mail> emails) {
-		return emails.stream().filter(mail -> mail.ranking() == null).toList();
-	}
-
 	private static int size(FoundEntries entries) {
 		return (entries != null) ? entries.size() : 0;
 	}
@@ -505,18 +457,6 @@ public class BriefWorkflow {
 
 	private static String iso(OffsetDateTime time) {
 		return DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(time);
-	}
-
-	private static ToolResult await(CompletableFuture<ToolResult> result) {
-		try {
-			return result.join();
-		}
-		catch (CompletionException ex) {
-			if (ex.getCause() instanceof Error error) {
-				throw error;
-			}
-			throw (ex.getCause() instanceof RuntimeException cause) ? cause : ex;
-		}
 	}
 
 }

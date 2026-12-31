@@ -48,7 +48,7 @@
 
 ## 6. Important Notes
 
-- Business rules: the newest message with an address counts. A name counts only when the user wrote it. An address in an email, an event or an answer of the app never counts.
+- Business rules: messages of the app are skipped. The newest message with an address counts. A name counts only when the user wrote it. An address in an email, an event or an answer of the app never counts.
 - Design patterns: pure rules on text, without a model.
 - Things to be careful about: a name with one or two letters must be a whole part of the address, or "An" would fit "lan". Accents and `đ` do not count.
 

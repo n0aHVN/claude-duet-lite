@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "The email watch: urgent email at once, the rest once an hour",
+    "locale": "en",
+    "output": "duetmini-sequence-watch.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google",
+      "sublabel": "Pub/Sub signals"
+    },
+    {
+      "id": "listen",
+      "type": "backend",
+      "label": "Listener, timer",
+      "sublabel": "Start the work"
+    },
+    {
+      "id": "watch",
+      "type": "backend",
+      "label": "EmailWatch",
+      "sublabel": "Or HourlyUpdate"
+    },
+    {
+      "id": "tools",
+      "type": "security",
+      "label": "ToolExecutor",
+      "sublabel": "Reads Gmail only"
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model",
+      "sublabel": "OpenRouter"
+    },
+    {
+      "id": "save",
+      "type": "database",
+      "label": "AppMessages",
+      "sublabel": "One transaction"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Chat page",
+      "sublabel": "Open and visible"
+    }
+  ],
+  "segments": [
+    {
+      "from": 168,
+      "to": 430,
+      "label": "1. New email"
+    },
+    {
+      "from": 448,
+      "to": 650,
+      "label": "2. Every hour"
+    },
+    {
+      "from": 668,
+      "to": 790,
+      "label": "3. In the chat"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sig",
+      "from": "google",
+      "to": "listen",
+      "y": 198,
+      "label": "Signal: something changed",
+      "variant": "emphasis"
+    },
+    {
+      "id": "chk",
+      "from": "listen",
+      "to": "watch",
+      "y": 228,
+      "label": "One check"
+    },
+    {
+      "id": "find",
+      "from": "watch",
+      "to": "tools",
+      "y": 258,
+      "label": "Search, open new email"
+    },
+    {
+      "id": "mail",
+      "from": "tools",
+      "to": "watch",
+      "y": 288,
+      "label": "Emails",
+      "variant": "return"
+    },
+    {
+      "id": "rank",
+      "from": "watch",
+      "to": "model",
+      "y": 318,
+      "label": "Rank by the rubric"
+    },
+    {
+      "id": "prio",
+      "from": "model",
+      "to": "watch",
+      "y": 348,
+      "label": "Priority, reason, quote",
+      "variant": "return"
+    },
+    {
+      "id": "say",
+      "from": "watch",
+      "to": "save",
+      "y": 378,
+      "label": "Urgent: message, sources",
+      "variant": "emphasis"
+    },
+    {
+      "id": "due",
+      "from": "listen",
+      "to": "watch",
+      "y": 478,
+      "label": "Full hour"
+    },
+    {
+      "id": "still",
+      "from": "watch",
+      "to": "tools",
+      "y": 508,
+      "label": "Does each still exist?"
+    },
+    {
+      "id": "write",
+      "from": "watch",
+      "to": "model",
+      "y": 538,
+      "label": "Texts for up to 20 emails"
+    },
+    {
+      "id": "text",
+      "from": "model",
+      "to": "watch",
+      "y": 568,
+      "label": "One text each",
+      "variant": "return"
+    },
+    {
+      "id": "hour",
+      "from": "watch",
+      "to": "save",
+      "y": 598,
+      "label": "One message about the rest",
+      "variant": "emphasis"
+    },
+    {
+      "id": "poll",
+      "from": "web",
+      "to": "save",
+      "y": 698,
+      "label": "New messages? Every 5 s"
+    },
+    {
+      "id": "news",
+      "from": "save",
+      "to": "web",
+      "y": 728,
+      "label": "Message, marked as new",
+      "variant": "return"
+    },
+    {
+      "id": "read",
+      "from": "web",
+      "to": "save",
+      "y": 758,
+      "label": "Shown"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "watch",
+      "from": 228,
+      "to": 378
+    },
+    {
+      "participant": "watch",
+      "from": 478,
+      "to": 598
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Who decides what",
+      "items": [
+        "The model ranks each email and writes short texts. Code decides what is reported and when. The watch can only read email and write into the chat."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "When something goes wrong",
+      "items": [
+        "Every found email is saved with its state, so a stopped check goes on later and each email is reported once. A lasting failure is said once. After a stop only urgent email of the last 24 hours is reported."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Simplified",
+      "items": [
+        "EmailPriorities uses kept priorities before it asks the model. An urgent email is also asked for in Gmail again before the message. MessageController answers the page. The contents of a signal are never read."
+      ]
+    }
+  ]
+}

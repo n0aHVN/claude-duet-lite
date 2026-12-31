@@ -109,7 +109,7 @@ public class OpenRouterClient implements ModelClient {
 			case "request_analysis", "skill_selection", "lookup_arguments", "lookup_answer", "review_scope",
 					"reply_writing", "email_writing", "meeting_reading", "own_event_reading" -> routingModel;
 			case "email_analysis" -> emailModel;
-			case "agent_plan", "agent_step", "agent_summary", "agent_answer", "email_ranking", "brief_writing", "worker_step",
+			case "agent_plan", "agent_step", "agent_summary", "agent_answer", "email_ranking", "brief_writing", "hourly_update", "worker_step",
 					"worker_findings", "review_pairs" -> agentModel;
 			default -> "";
 		};

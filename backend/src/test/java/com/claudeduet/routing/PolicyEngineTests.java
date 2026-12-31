@@ -488,6 +488,17 @@ class PolicyEngineTests {
 	}
 
 	@Test
+	void theWorkOfTheEmailWatchIsNoRequest() {
+		for (WorkflowRegistry.Workflow workflow : new WorkflowRegistry().withoutRequest()) {
+			Description named = dailyBrief();
+			named.workflow = workflow.name();
+
+			assertThat(new WorkflowRegistry().all()).as("offered to the model").doesNotContain(workflow);
+			assertThat(select(named, ALL_WORKERS).workflow()).isNotEqualTo(workflow.name());
+		}
+	}
+
+	@Test
 	void theLastResortNamesBothSources() {
 		Description unclear = new Description();
 		unclear.intent = Intent.UNCLEAR;

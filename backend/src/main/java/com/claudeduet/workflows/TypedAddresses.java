@@ -82,7 +82,7 @@ public class TypedAddresses {
 	/** Newest first, with this run. */
 	private List<Run> history(Run run) {
 		return (run.getConversationId() == null) ? List.of(run)
-				: runs.findTop50ByConversationIdOrderByStartedAtDesc(run.getConversationId());
+				: runs.findTop50ByConversationIdAndRequestIsNotNullOrderByStartedAtDesc(run.getConversationId());
 	}
 
 	/** The typed addresses that belong to this name: by their first part, or because the message with them names the person. */

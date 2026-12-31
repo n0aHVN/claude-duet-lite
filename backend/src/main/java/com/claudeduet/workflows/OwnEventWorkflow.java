@@ -257,7 +257,7 @@ public class OwnEventWorkflow {
 	/** Newest first, without this message. */
 	private List<Run> before(Run run) {
 		return (run.getConversationId() == null) ? List.of()
-				: runs.findTop50ByConversationIdAndStatusIsNotNullOrderByStartedAtDesc(run.getConversationId())
+				: runs.findTop50ByConversationIdAndRequestIsNotNullAndStatusIsNotNullOrderByStartedAtDesc(run.getConversationId())
 					.stream()
 					.filter(earlier -> !earlier.getId().equals(run.getId()))
 					.toList();

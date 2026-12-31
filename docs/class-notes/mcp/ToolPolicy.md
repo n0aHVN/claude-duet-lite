@@ -21,7 +21,7 @@
 |---|---|
 | `find()` | The rule of a tool, also for one caller; empty means forbidden |
 | `allowed()` | Names of the tools that run without approval, also for one caller |
-| `Caller` | Who asks: `APP` (reads only), `EMAIL_WORKER`, `CALENDAR_WORKER` or `APPROVAL` (everything about a card, after a button was pressed), each with its tools |
+| `Caller` | Who asks: `APP` (reads only), `EMAIL_WORKER`, `CALENDAR_WORKER`, `WATCH` (the email watch: search and open emails only) or `APPROVAL` (everything about a card, after a button was pressed), each with its tools |
 | `Rule` | Tool, permission (`ALLOW`, `ASK`), reason and risk |
 
 ### Example
@@ -35,7 +35,7 @@ find(EMAIL_WORKER, "calendar_list_events") → empty: this tool belongs to the o
 ## 4. Dependencies
 
 - Uses: nothing.
-- Called by: `ToolExecutor`, `AgentTools`, `Worker`.
+- Called by: `ToolExecutor`, `AgentTools`, `Worker`, `EmailWatch` (names its caller).
 - Collaborates with: `ToolDefinitions`, which describes the same tools.
 
 ## 5. Position in Workflow

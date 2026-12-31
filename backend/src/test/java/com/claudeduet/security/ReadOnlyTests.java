@@ -29,6 +29,8 @@ class ReadOnlyTests {
 	private static final Set<String> ALLOWED = Set.of("com/google/api/services/gmail/Gmail$Users$Messages$List",
 			"com/google/api/services/gmail/Gmail$Users$Messages$Get",
 			"com/google/api/services/gmail/Gmail$Users$Messages$Send",
+			// Asks for signals about new email (ADR 0016); changes no email
+			"com/google/api/services/gmail/Gmail$Users$Watch",
 			"com/google/api/services/calendar/Calendar$Events$List",
 			"com/google/api/services/calendar/Calendar$Events$Get",
 			"com/google/api/services/calendar/Calendar$Events$Insert",
@@ -61,6 +63,7 @@ class ReadOnlyTests {
 	@Test
 	void eachChangeHasOnePlace() throws IOException {
 		assertThat(classesWith("Gmail$Users$Messages$Send")).containsExactly("GmailConnector.class");
+		assertThat(classesWith("Gmail$Users$Watch")).containsExactly("GmailSignals.class");
 		assertThat(classesWith("Calendar$Events$Insert")).containsExactly("CalendarConnector.class");
 		assertThat(classesWith("Calendar$Events$Patch")).containsExactly("CalendarConnector.class");
 	}

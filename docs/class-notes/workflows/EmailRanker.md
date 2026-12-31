@@ -34,8 +34,8 @@ code:  not in the text → the answer goes back once
 ## 4. Dependencies
 
 - Uses: `CheckedCall`, `Passages`, the prompt `email-ranking`.
-- Called by: `BriefWorkflow`, `PriorityCases`.
-- Collaborates with: `KeptEmails`, which keeps the rankings.
+- Called by: `EmailPriorities`, `PriorityCases`.
+- Collaborates with: `KeptEmails`, through `EmailPriorities`, which keeps the rankings.
 
 ## 5. Position in Workflow
 

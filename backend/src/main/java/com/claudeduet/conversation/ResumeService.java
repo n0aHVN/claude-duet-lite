@@ -58,7 +58,8 @@ public class ResumeService {
 	 * @throws com.claudeduet.routing.RunActiveException when it is being handled right now
 	 */
 	public Optional<Result> resume(UUID userId, UUID runId) {
-		return runs.findByIdAndUserId(runId, userId).map(run -> {
+		// A run of the email watch is never continued: the next check does its work
+		return runs.findByIdAndUserId(runId, userId).filter(run -> run.getRequest() != null).map(run -> {
 			if (run.getStatus() != null) {
 				return runService.ended(run);
 			}
@@ -73,7 +74,7 @@ public class ResumeService {
 	public Optional<UUID> continuable(List<Run> oldestFirst) {
 		return oldestFirst.reversed()
 			.stream()
-			.filter(run -> run.getStatus() == null && !active.isActive(run.getId()))
+			.filter(run -> run.getStatus() == null && run.getRequest() != null && !active.isActive(run.getId()))
 			.findFirst()
 			.filter(run -> !isTooOld(run))
 			.map(Run::getId);

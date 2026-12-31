@@ -74,7 +74,10 @@ These MUST NOT be cut, whatever the schedule:
 - Java 21, Spring Boot 4, Next.js, PostgreSQL with JPA and Flyway; see `docs/adr/`.
 - Modular monolith with a custom agent harness; external access goes through MCP tools.
 - Retrieval is limited to a small set of project documents with keyword search (ADR 0008). Vector
-  databases, queues, observability stacks and production deployment are out of scope.
+  databases, queues, observability stacks and production deployment are out of scope. The only
+  exception is one Google Cloud Pub/Sub subscription that receives Gmail's change signals. A signal
+  holds no email content, MUST be treated as untrusted and MUST only start a check of the email
+  watch. Registering for these signals changes no email.
 - The timebox and schedule are in `docs/backlog.md`.
 - The repository is public: no real email or calendar data in tests, fixtures or traces.
 
@@ -96,4 +99,4 @@ This constitution governs specs, plans and tasks and prevails over them when the
 - **Compliance**: every plan is checked against these principles before implementation; any
   exception is recorded with its reason in the plan or an ADR.
 
-**Version**: 5.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-30
+**Version**: 5.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-30

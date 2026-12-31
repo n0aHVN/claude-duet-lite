@@ -47,7 +47,7 @@
 
 ## 6. Important Notes
 
-- Business rules: it cannot send and has no tool to read. A waiting card of a reply is ignored, because its text can hold words of an email.
+- Business rules: messages of the app are never among the collected ones. It cannot send and has no tool to read. A waiting card of a reply is ignored, because its text can hold words of an email.
 - Design patterns: fixed pipeline.
 - Things to be careful about: do not give it `ConversationContext`; that holds answers and details of emails.
 

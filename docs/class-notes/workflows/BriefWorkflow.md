@@ -38,7 +38,7 @@ If rank fails: FAILED, STAGE_FAILED, "one step failed: ranking the emails". Noth
 
 ## 4. Dependencies
 
-- Uses: `MeetingReader`, `MeetingProposals`, `EventText`, `EmailRanker`, `BriefWriter`, `BriefFacts`, `BriefText`, `ToolExecutor`, `SkillService`, `KeptEmails`, `AuditTrail`.
+- Uses: `MeetingReader`, `MeetingProposals`, `EventText`, `EmailPriorities`, `BriefWriter`, `BriefFacts`, `BriefText`, `ToolExecutor`, `SkillService`, `AuditTrail`.
 - Called by: `RunService` for the pattern `WORKFLOW`.
 - Collaborates with: `WorkflowRegistry`, which says which Skill belongs to it.
 

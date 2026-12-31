@@ -105,8 +105,8 @@ class LiveBriefTests {
 		Run run = mock(Run.class);
 		when(run.getRequest()).thenReturn(request);
 
-		Outcome outcome = new BriefWorkflow(new EmailRanker(model), new BriefWriter(model), tools,
-				new SkillService(new SkillLibrary(), mock(SkillSelector.class), mock(SpanRepository.class)), mock(KeptEmails.class),
+		Outcome outcome = new BriefWorkflow(new EmailPriorities(new EmailRanker(model), mock(KeptEmails.class)), new BriefWriter(model), tools,
+				new SkillService(new SkillLibrary(), mock(SkillSelector.class), mock(SpanRepository.class)),
 				mock(MeetingReader.class), mock(MeetingProposals.class), mock(GoogleConnectionService.class),
 				recorder, mock(AuditTrail.class), Duration.ofSeconds(35), ZONE.getId())
 			.run(run, new Task("daily-brief", "morning-brief", true), budget);

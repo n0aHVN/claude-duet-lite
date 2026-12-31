@@ -50,7 +50,7 @@ Status: Draft. Acceptance criteria are on the linked tickets in the [backlog](ba
 | FR-17 | Stop all model calls with one setting and return to an earlier prompt version | CDL-35 |
 | FR-18 | Upload, list and delete `.md` and `.txt` documents | CDL-39 (idea) |
 | FR-19 | Answer a question that needs one read of one source with one tool call | CDL-44 |
-| FR-20 | Check new email on a timer, report urgent email at once and the rest every hour, each email once | CDL-47 |
+| FR-20 | Check new email when Gmail signals it, report urgent email at once and the rest every hour, each email once | CDL-47 |
 | FR-21 | Accept a message that the app started as the context of the next request | CDL-49 |
 | FR-22 | Ask for the result of today's calendar items, sum up the day and answer questions about past days | CDL-48 (idea) |
 | FR-23 | Apply confirmed rules that keep a sender out of urgent messages or all reports | CDL-50 (idea) |

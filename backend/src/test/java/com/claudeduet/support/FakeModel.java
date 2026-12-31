@@ -12,6 +12,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.sun.net.httpserver.HttpServer;
@@ -48,6 +50,15 @@ public final class FakeModel {
 	/** Answer to every search for meetings of a brief or an email. These calls are not in {@link #requests}. Null: like any other call. */
 	public volatile String meetings;
 
+	/**
+	 * Gives the entry of one email in every ranking, from the email as the prompt shows it. Unlike the three above, these
+	 * calls are in {@link #requests}. Null: like any other call.
+	 */
+	public volatile Function<JsonNode, String> ranking;
+
+	/** The same for the texts of an hourly message. */
+	public volatile Function<JsonNode, String> writing;
+
 	public volatile int status;
 
 	public FakeModel() {
@@ -71,7 +82,9 @@ public final class FakeModel {
 			Integer failure = automatic ? null : failures.poll();
 			Prepared answer = automatic
 					? new Prepared("stop", plans ? plan : readsMeetings ? meetings : "{\"skill\":\"" + skill + "\"}", List.of())
-					: (failure == null) ? next(request) : null;
+					: (failure != null) ? null
+							: (forEach(request) != null) ? answerAll(request.at("/messages/1/content").asString(), forEach(request))
+									: next(request);
 			// Without a prepared answer the call fails, so a test cannot pass by accident.
 			int code = (failure != null) ? failure : (status == 200 && answer == null) ? 500 : status;
 			byte[] body = JsonMapper.shared()
@@ -86,6 +99,26 @@ public final class FakeModel {
 			exchange.close();
 		});
 		server.start();
+	}
+
+	private Function<JsonNode, String> forEach(JsonNode request) {
+		return switch (request.at("/response_format/json_schema/name").asString("")) {
+			case "email_ranking" -> ranking;
+			case "hourly_update" -> writing;
+			default -> null;
+		};
+	}
+
+	private static Prepared answerAll(String prompt, Function<JsonNode, String> answer) {
+		String emails = prompt.substring(prompt.lastIndexOf("<emails>") + 8, prompt.lastIndexOf("</emails>"))
+			.replace("&lt;", "<")
+			.replace("&gt;", ">")
+			.replace("&amp;", "&");
+		return new Prepared("stop", JsonMapper.shared()
+			.readTree(emails)
+			.valueStream()
+			.map(answer)
+			.collect(Collectors.joining(",", "{\"emails\":[", "]}")), List.of());
 	}
 
 	private Prepared next(JsonNode request) {
@@ -125,6 +158,8 @@ public final class FakeModel {
 		requests.clear();
 		status = 200;
 		skill = "none";
+		ranking = null;
+		writing = null;
 		meetings = "{\"meetings\":[]}";
 		plan = "{\"steps\":[{\"action\":\"SEARCH_EMAIL\",\"done_when\":\"READ_SUCCEEDED\"}]}";
 	}

@@ -18,7 +18,7 @@ Jira holds ticket status, dates and assignees. [backlog.md](backlog.md) holds ti
 | 11 | Simple chat page | CDL-42 | 28/12–29/12 |
 | 12 | Reliable model calls | CDL-45 | 28/12 |
 | 13 | Simple lookup with one tool call | CDL-44 | 29/12 |
-| 14 | Email watch and replies to app messages | CDL-47, 49 | 07/01–08/01, 11/01 |
+| 14 | Email watch and replies to app messages | CDL-47, 49 | 30/12–31/12 |
 
 Spec numbers are identifiers, not the build order. Jira has the current order.
 

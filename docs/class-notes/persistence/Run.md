@@ -26,6 +26,9 @@
 | `getStatus()` | Trạng thái cuối; `null` khi đang chạy |
 | `getStopReason()` | Mã lý do, ví dụ `CLARIFICATION_ASKED` |
 | `getConversationId()` | Hội thoại chứa tin nhắn này |
+| `ofWatch()` | Run do app tự bắt đầu: không có yêu cầu, có khóa `schedule_key` |
+| `intoConversation()` | Biến run của app thành tin nhắn trong hội thoại; chỉ một lần |
+| `isUnread()` / `getSentAt()` | Tin nhắn của app chưa được trang nào hiện; thời điểm hiện trong chat |
 | `getPreviousRunId()` | Tin nhắn ngay trước đó đã có câu trả lời |
 
 ### Example (Ví dụ)
@@ -43,7 +46,7 @@ Gọi `end()` lần thứ hai thì lỗi `The run has already ended`.
 ## 4. Dependencies (Phụ thuộc)
 
 - Uses: JPA.
-- Called by: `ConversationService` (tạo), `RunService` (kết thúc), `RunController` và `ConversationController` (đọc).
+- Called by: `ConversationService` và `AppMessages` (tạo), `RunService` (kết thúc), `RunController` và `ConversationController` (đọc).
 - Collaborates with: `Conversation`, `Evidence`, `RunRepository`, `RouteDecision`, `Span` (cùng mã run).
 
 ## 5. Position in Workflow (Vị trí trong luồng xử lý)

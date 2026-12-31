@@ -9,6 +9,7 @@ import {
   denyCard,
   disconnectGoogle,
   getLatestConversation,
+  markRead,
   openSource,
   resumeRun,
   SESSION_COOKIE,
@@ -93,6 +94,11 @@ export async function denyCardAction(id: unknown): Promise<CardResult> {
 
 export async function latestConversationAction(): Promise<SavedConversation | null | "FAILED"> {
   return getLatestConversation();
+}
+
+/** Can be called without the page, so it checks its input again. The backend checks that the message belongs to the user. */
+export async function markReadAction(runId: unknown): Promise<boolean> {
+  return typeof runId === "string" && UUID.test(runId) && markRead(runId);
 }
 
 /** Can be called without the page, so it checks its input again. */

@@ -34,7 +34,7 @@ Claude Duet Lite is a personal-work assistant for Gmail and Google Calendar. The
 | Gmail connector: search and open emails, send an approved reply or new email | Built. Lookups search, the agent also opens emails |
 | Calendar connector: list events, create an approved event | Built |
 | MCP tools for these reads, checked and recorded ([how it works](mcp.md)) | Built. Used by lookups and the agent |
-| Workflows | Daily brief (CDL-16), urgent emails (CDL-19), reply to an email (CDL-55), new email (CDL-56), event from an email, also moving one (CDL-29, CDL-57), event from the user's own message (CDL-58) |
+| Workflows | Daily brief (CDL-16), urgent emails (CDL-19), reply to an email (CDL-55), new email (CDL-56), event from an email, also moving one (CDL-29, CDL-57), event from the user's own message (CDL-58), email watch that the app starts itself (CDL-47) |
 | Review: emails and calendar read separately by two workers, then compared | Built |
 | Reply to an email: a card with the text, sent once after approval | Built |
 | New email to an address that the user typed: same card, no mailbox content | Built |
@@ -138,6 +138,7 @@ Two kinds of skills exist. `.claude/skills/` helps agents that develop this proj
 | `mcp` | Offer the reads as tools; check and record every call | Built |
 | `harness` | Simple lookups, the agent loop with its limits and plan, saved steps for continuing | Built |
 | `workflows` | The daily brief and the urgent emails, in five fixed stages | Built |
+| `watch` | Looks for new email by itself: urgent email in the chat at once, the rest once an hour | Built |
 | `conversation` | Receive messages, keep conversations, continue interrupted runs | Built |
 | `agent` | Email and Calendar Worker of a review; no request reaches them yet | Built |
 | `orchestrator` | Runs both workers at the same time; the report is missing | Partly built |

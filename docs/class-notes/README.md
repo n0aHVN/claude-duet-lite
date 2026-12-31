@@ -1,6 +1,6 @@
 # Ghi chú từng class (backend)
 
-Ghi chú cho 185 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 30/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
+Ghi chú cho 201 class trong `backend/src/main/java/com/claudeduet`, theo cùng một mẫu 7 mục. Viết theo code ngày 30/12/2026. Ghi chú mới viết bằng tiếng Anh. Khi ghi chú và code khác nhau thì code đúng.
 
 Không gồm: class test, các file `package-info.java`, và frontend (viết bằng hàm TypeScript, không phải class).
 
@@ -112,6 +112,20 @@ flowchart TD
   G & C --> RR[ReadResult chứa EvidenceRecord]
 ```
 
+## The email watch
+
+```mermaid
+flowchart TD
+  GS[GmailSignals] --> SL[SignalListener] --> EW[EmailWatch]
+  UT[UpdateTimer] --> HU[HourlyUpdate] --> UW[UpdateWriter]
+  EW --> TE[ToolExecutor]
+  EW --> EP[EmailPriorities] --> ER[EmailRanker]
+  EW & HU --> RP[Report] --> TE
+  EW & HU --> DB[(FoundEmail, EmailWatchState)]
+  EW & HU --> AM[AppMessages] --> RUN[(Run, Evidence)]
+  MC[MessageController] --> RUN
+```
+
 ## Luồng đo chất lượng
 
 ```mermaid
@@ -176,7 +190,7 @@ Mỗi class một file, thư mục giống package trong code.
 |---|---|
 | [BackendApplication](BackendApplication.md) | Khởi động ứng dụng Spring Boot |
 
-### `api` (8)
+### `api` (10)
 
 | Class | Tồn tại để |
 |---|---|
@@ -187,6 +201,8 @@ Mỗi class một file, thư mục giống package trong code.
 | [WorkerResponse](api/WorkerResponse.md) | Tell the chat page what each helper of a review did |
 | [SourceController](api/SourceController.md) | Open a source and show exactly the words behind the answer |
 | [ApprovalController](api/ApprovalController.md) | Take the two buttons of a card |
+| [MessageController](api/MessageController.md) | Give an open page the messages that the app wrote itself |
+| [MessageResponse](api/MessageResponse.md) | Describe one message of the chat for the page |
 | [CardResponse](api/CardResponse.md) | Describe a card for the page |
 
 ### `conversation` (5)
@@ -272,12 +288,13 @@ Các tool MCP gọi chúng. `DirectLookup` và `AgentLoop` dùng chúng.
 | [ConnectorException](connectors/ConnectorException.md) | Báo một lần đọc thất bại, với mã lỗi ổn định |
 | [HtmlText](connectors/HtmlText.md) | Đổi HTML thành chữ thường |
 
-### `connectors.gmail` (5)
+### `connectors.gmail` (6)
 
 | Class | Tồn tại để |
 |---|---|
 | [GmailConnector](connectors/gmail/GmailConnector.md) | Tìm và mở email của người dùng, chỉ đọc |
 | [KeptEmails](connectors/gmail/KeptEmails.md) | Keep emails that were read, encrypted, with their ranking |
+| [GmailSignals](connectors/gmail/GmailSignals.md) | Learn from Google that something changed in the mailbox |
 | [GmailQuery](connectors/gmail/GmailQuery.md) | Mô tả điều kiện tìm email và tạo chuỗi tìm kiếm an toàn |
 | [MessageText](connectors/gmail/MessageText.md) | Tìm phần chữ đọc được trong một email |
 | [OutgoingMessage](connectors/gmail/OutgoingMessage.md) | Build the email that is sent, for exactly one recipient |
@@ -321,7 +338,7 @@ How a call runs, step by step: [MCP in this project](../mcp.md). `DirectLookup` 
 | [History](harness/History.md) | Keeps the messages of an agent within a fixed space |
 | [SearchValues](harness/SearchValues.md) | Turn a request into the checked values of one search |
 
-### `workflows` (15)
+### `workflows` (18)
 
 The daily brief. The stages as a picture: [daily brief workflow](../diagrams/daily-brief-workflow.md)
 
@@ -329,6 +346,7 @@ The daily brief. The stages as a picture: [daily brief workflow](../diagrams/dai
 |---|---|
 | [BriefWorkflow](workflows/BriefWorkflow.md) | Runs the five stages of the daily brief in a fixed order |
 | [BriefFacts](workflows/BriefFacts.md) | Periods, order of meetings, clashes: everything that needs no model |
+| [EmailPriorities](workflows/EmailPriorities.md) | Find the priority of emails: the kept one, or a new one |
 | [EmailRanker](workflows/EmailRanker.md) | Lets the model rank emails and checks its quotes |
 | [BriefWriter](workflows/BriefWriter.md) | Lets the model write the sentences and checks them |
 | [BriefText](workflows/BriefText.md) | Puts the text together and numbers the sources |
@@ -369,7 +387,22 @@ The daily brief. The stages as a picture: [daily brief workflow](../diagrams/dai
 | [Skill](skills/Skill.md) | Chứa phần tóm tắt của một Skill mà không có nội dung |
 | [InvalidSkillChoiceException](skills/InvalidSkillChoiceException.md) | Báo rằng model đã hai lần nêu một Skill không hợp lệ |
 
-### `persistence` (28)
+### `watch` (8)
+
+The email watch (CDL-47): the app itself looks for new email and writes into the chat.
+
+| Class | Purpose |
+|---|---|
+| [SignalListener](watch/SignalListener.md) | Wait for the signals of Gmail, and start the checks |
+| [EmailWatch](watch/EmailWatch.md) | One check for new email, from the search to the message |
+| [HourlyUpdate](watch/HourlyUpdate.md) | One message an hour about email that is not urgent |
+| [UpdateTimer](watch/UpdateTimer.md) | Start the hourly message |
+| [UpdateWriter](watch/UpdateWriter.md) | Let the model write one short text for each email |
+| [Report](watch/Report.md) | Collect the emails of one message with their sources |
+| [WatchText](watch/WatchText.md) | Write the messages in English or Vietnamese |
+| [AppMessages](watch/AppMessages.md) | Create the runs of the watch, and turn them into messages |
+
+### `persistence` (32)
 
 Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm hoặc đổi một trường thì phải viết migration mới. Bảng dữ liệu: [data model](../04-data-model.md).
 
@@ -389,6 +422,10 @@ Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm ho�
 | [EvidencePassageRepository](persistence/EvidencePassageRepository.md) | Read and save `EvidencePassage` |
 | [KeptEmail](persistence/KeptEmail.md) | Hold one email that was read, encrypted |
 | [KeptEmailRepository](persistence/KeptEmailRepository.md) | Read, change and delete kept emails |
+| [EmailWatchState](persistence/EmailWatchState.md) | How far the email watch has come |
+| [EmailWatchStateRepository](persistence/EmailWatchStateRepository.md) | Change that state with single statements |
+| [FoundEmail](persistence/FoundEmail.md) | One found email and what became of it, without content |
+| [FoundEmailRepository](persistence/FoundEmailRepository.md) | Change the list of found emails with single statements |
 | [RouteDecision](persistence/RouteDecision.md) | Lưu pattern mà một run nhận được và lý do |
 | [RouteDecisionRepository](persistence/RouteDecisionRepository.md) | Lưu và đọc `RouteDecision` |
 | [RoutePattern](persistence/RoutePattern.md) | Liệt kê các cách xử lý một yêu cầu |
@@ -404,7 +441,7 @@ Flyway tạo bảng, Hibernate chỉ kiểm tra (`ddl-auto=validate`). Thêm ho�
 | [CalendarChange](persistence/CalendarChange.md) | One event of a card, encrypted, with its result |
 | [CalendarChangeRepository](persistence/CalendarChangeRepository.md) | Read events of cards and change their state safely |
 
-### `approval` (16)
+### `approval` (18)
 
 The card on which the user approves an email or calendar events, and what happens after the button. Decisions: [ADR 0013](../adr/0013-send-a-reply-after-approval.md) and [ADR 0014](../adr/0014-send-a-new-email-to-a-typed-address.md); events: [ADR 0006](../adr/0006-calendar-event-creation.md).
 

@@ -51,7 +51,7 @@ App:  I corrected the card. …                                            -> WA
 
 ## 6. Important Notes
 
-- Business rules: at most 5 events on a card; repeated and all-day events are left out with a reason. It cannot create, move or delete anything.
+- Business rules: messages of the app are skipped when it looks for earlier ones. At most 5 events on a card; repeated and all-day events are left out with a reason. It cannot create, move or delete anything.
 - Design patterns: fixed workflow with one model call for reading.
 - Things to be careful about: never give an answer of the app to the model, because it can hold words of an email.
 

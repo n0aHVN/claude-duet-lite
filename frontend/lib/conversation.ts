@@ -40,7 +40,8 @@ export type RunReply = {
 /** A message of a loaded conversation. Without a reply, {@code reply} and {@code status} are null. */
 export type SavedMessage = {
   runId: string;
-  request: string;
+  /** Null for a message that the app wrote itself. */
+  request: string | null;
   reply: string | null;
   status: string | null;
   stopReason: string | null;
@@ -50,10 +51,16 @@ export type SavedMessage = {
   card: Card | null;
   /** The app was stopped while it worked on this message, and the user can let it go on. */
   canContinue: boolean;
+  sentAt: string | null;
+  /** An app message that no page has shown yet. */
+  unread: boolean;
 };
 
 /** The latest conversation of the user, oldest message first. */
 export type SavedConversation = { id: string; messages: SavedMessage[] };
+
+/** An app message that came while the page was open. */
+export type ArrivedMessage = { conversationId: string; message: SavedMessage };
 
 /** Why there is no reply. */
 export const PROBLEMS = {
@@ -85,6 +92,8 @@ export type Message =
       /** One line for each helper of a review. */
       helpers: string[];
       card: Card | null;
+      /** Null for an answer to the user. {@code isNew} stays until the page is loaded again. */
+      app: { sentAt: string | null; isNew: boolean } | null;
     }
   /** The app may still be working on the message above. {@code runId} is null until the app says that it has the message. */
   | { kind: "waiting"; text: string; runId: string | null }
@@ -100,6 +109,10 @@ export type Conversation = {
   /** The interrupted run that goes on right now. */
   resuming: string | null;
   problem: ProblemCode | null;
+  /** The user pressed "New conversation", so nothing is shown here before they send something. */
+  left: boolean;
+  /** An app message came to the last conversation, which this page does not show. */
+  elsewhere: boolean;
 };
 
 export type ConversationEvent =
@@ -111,6 +124,9 @@ export type ConversationEvent =
   /** The user decided about a card, or its time is over. */
   | { type: "card"; card: Card }
   | { type: "loaded"; saved: SavedConversation | null }
+  | { type: "arrived"; messages: ArrivedMessage[] }
+  /** The user wants to see the last conversation. */
+  | { type: "open"; saved: SavedConversation | null }
   | { type: "new" };
 
 export const newConversation: Conversation = {
@@ -120,18 +136,22 @@ export const newConversation: Conversation = {
   sending: false,
   resuming: null,
   problem: null,
+  left: false,
+  elsewhere: false,
 };
 
 /** The page after it was loaded. Null when the user has no conversation yet. */
 export function openConversation(saved: SavedConversation | null): Conversation {
   if (saved === null) return newConversation;
+  const lastRequest = saved.messages.findLastIndex((message) => message.request !== null);
   return {
     ...newConversation,
     conversationId: saved.id,
-    messages: saved.messages.flatMap((message, index) => [
-      { kind: "user", text: message.request },
-      savedReply(message, index === saved.messages.length - 1),
-    ]),
+    messages: saved.messages.flatMap((message, index): Message[] =>
+      message.request === null
+        ? [appMessage(message)]
+        : [{ kind: "user", text: message.request }, savedReply(message, index === lastRequest)],
+    ),
   };
 }
 
@@ -145,10 +165,15 @@ export function isWaiting(state: Conversation): boolean {
   );
 }
 
-/** Whether the app waits for an answer. The next message may still ask something else. */
+/** Whether the app waits for an answer. The next message may still ask something else. An app message closes no question. */
 export function isAsked(state: Conversation): boolean {
-  const last = state.messages.at(-1);
+  const last = state.messages.findLast((message) => message.kind !== "reply" || message.app === null);
   return !state.sending && last?.kind === "reply" && last.tone === "question";
+}
+
+/** The app messages that are marked as new. */
+export function newMessages(state: Conversation): string[] {
+  return state.messages.flatMap((message) => (message.kind === "reply" && message.app?.isNew ? [message.runId] : []));
 }
 
 export function charactersOver(text: string): number {
@@ -188,6 +213,8 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
         conversationId: event.run.conversationId,
         sending: false,
         resuming: null,
+        left: false,
+        elsewhere: false,
       };
     case "resume":
       if (state.sending || !state.messages.some((message) => isInterrupted(message, event.runId))) return state;
@@ -196,6 +223,10 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
       return { ...state, messages: withCard(state.messages, event.card) };
     case "loaded":
       return isWaiting(state) ? afterLoading(state, event.saved) : state;
+    case "arrived":
+      return afterArrival(state, event.messages);
+    case "open":
+      return state.sending || event.saved === null ? state : { ...openConversation(event.saved), draft: state.draft };
     case "problem": {
       if (state.resuming !== null) {
         const waiting: Message = { kind: "waiting", text: WAITING, runId: state.resuming };
@@ -223,11 +254,28 @@ export function reduce(state: Conversation, event: ConversationEvent): Conversat
       };
     }
     case "new":
-      return state.sending ? state : { ...newConversation, draft: state.draft };
+      return state.sending ? state : { ...newConversation, draft: state.draft, left: true };
   }
 }
 
 const WAITING = "No reply yet. The app may still be working on it, so this page keeps checking.";
+
+function afterArrival(state: Conversation, arrived: ArrivedMessage[]): Conversation {
+  if (state.conversationId === null) {
+    // The page learns with the reply where its message went, and asks again after that
+    if (arrived.length === 0 || state.sending) return state;
+    if (state.left || state.messages.length > 0) return state.elsewhere ? state : { ...state, elsewhere: true };
+  }
+  const conversationId = state.conversationId ?? arrived[0].conversationId;
+  const known = new Set(state.messages.flatMap((message) => ("runId" in message ? [message.runId] : [])));
+  const added = arrived
+    .filter((entry) => entry.conversationId === conversationId && !known.has(entry.message.runId))
+    .map((entry) => appMessage(entry.message));
+  if (added.length === 0) return state;
+  // The message that is on its way stays the last one, so that its reply stands below it
+  const end = state.sending && state.resuming === null ? state.messages.length - 1 : state.messages.length;
+  return { ...state, conversationId, messages: state.messages.toSpliced(end, 0, ...added) };
+}
 
 /** The message above a card says the same as the card. A brief stays, and the result stands below it, as the backend saves it. */
 function withCard(messages: Message[], card: Card): Message[] {
@@ -273,7 +321,8 @@ function replaceInterrupted(state: Conversation, other: Message): Message[] {
 function afterLoading(state: Conversation, saved: SavedConversation | null): Conversation {
   const known = new Set(state.messages.flatMap((message) => ("runId" in message && message.runId ? [message.runId] : [])));
   const unsure = state.messages.findIndex((message) => message.kind === "waiting" && message.runId === null);
-  if (unsure >= 0 && (saved?.messages ?? []).every((message) => known.has(message.runId))) {
+  const requests = (saved?.messages ?? []).filter((message) => message.request !== null);
+  if (unsure >= 0 && requests.every((message) => known.has(message.runId))) {
     // The app never got it
     const text = state.messages[unsure - 1].text;
     return {
@@ -285,7 +334,14 @@ function afterLoading(state: Conversation, saved: SavedConversation | null): Con
   }
   // Another tab can have started another conversation
   if (saved === null || (state.conversationId !== null && state.conversationId !== saved.id)) return state;
-  return { ...openConversation(saved), draft: state.draft, problem: state.problem };
+  const opened = openConversation(saved);
+  const marked = new Set(newMessages(state));
+  const messages = opened.messages.map((message) =>
+    message.kind === "reply" && message.app && marked.has(message.runId)
+      ? { ...message, app: { ...message.app, isNew: true } }
+      : message,
+  );
+  return { ...opened, messages, draft: state.draft, problem: state.problem };
 }
 
 function savedReply(
@@ -308,12 +364,29 @@ function savedReply(
       sources: [],
       helpers: [],
       card: null,
+      app: null,
     };
   }
   return replyMessage({ id: runId, status, stopReason, reply: reply ?? "", route, sources, workers, card });
 }
 
-function replyMessage(run: Omit<RunReply, "conversationId">): Message {
+/** A message that the app wrote itself. It is saved with its text, so it always has one. */
+function appMessage({ runId, reply, status, stopReason, route, sources, workers, card, sentAt, unread }: SavedMessage): Message {
+  return {
+    ...replyMessage({ id: runId, status: status ?? "", stopReason, reply: reply ?? "", route, sources, workers, card }),
+    app: { sentAt, isNew: unread },
+  };
+}
+
+const SENT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** Such as "30 Dec, 09:05". Empty when it is no time. */
+export function sentText(sentAt: string | null): string {
+  const time = new Date(sentAt ?? NaN);
+  return Number.isNaN(time.getTime()) ? "" : SENT.format(time);
+}
+
+function replyMessage(run: Omit<RunReply, "conversationId">): Extract<Message, { kind: "reply" }> {
   return {
     kind: "reply",
     text: run.reply,
@@ -324,6 +397,7 @@ function replyMessage(run: Omit<RunReply, "conversationId">): Message {
     sources: run.sources,
     helpers: run.workers.map(workerText),
     card: run.card,
+    app: null,
   };
 }
 
@@ -422,6 +496,12 @@ export function replyLabel(status: string, stopReason: string | null): { label: 
     case "CREATING_NOT_ALLOWED":
     case "SENDING_NOT_ALLOWED":
       return { label: "Permission missing", tone: "notice" };
+    case "URGENT_EMAIL":
+      return { label: "Urgent", tone: "notice" };
+    case "HOURLY_UPDATE":
+      return { label: "Hourly update", tone: "normal" };
+    case "WATCH_NOTICE":
+      return { label: "Notice", tone: "notice" };
     case "PATTERN_NOT_AVAILABLE":
       return { label: "Not available yet", tone: "notice" };
   }

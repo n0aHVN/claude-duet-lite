@@ -42,8 +42,8 @@ erDiagram
 | `run_step` (CDL-31) | run_id, step_key, kind (`MODEL`, `READ` or `CHANGE`), status, prompt_hash, result, created_at; unique on run_id + step_key, used as the idempotency key. A read holds only the IDs that it found or an error code. An answer of the model is kept as it is and can hold a few words of an email, such as a quote. Both are deleted when the run ends, 23 hours after the last step, or at the next start. A `CHANGE` row stays with the ID of what was made |
 | `user_memory` (CDL-37) | user_id, sender, note, source, updated_at; unique on user_id + sender |
 | `run`, new fields (CDL-47) | schedule_key (unique per user, empty for a request of the user), read_at; `request` may be empty only with a schedule_key |
-| `email_watch` (CDL-47) | user_id, enabled, checked_until, last_error_code |
-| `email_triage` (CDL-47) | id, user_id, gmail_message_id, first_seen_at, status (`PENDING`, `DONE`, `FAILED`), attempts, reported_run_id, reported_at; unique on user_id + gmail_message_id. The priority is in `email` |
+| `email_watch` (CDL-47) | user_id, started_at, checked_until, last_error_code. A setting turns the watch off, not a field |
+| `email_triage` (CDL-47) | id, user_id, gmail_message_id, received_at, found_at, urgent_only, status (`NEW`, `WAITING`, `FAILED`, `DONE`), attempts, reported_run_id, done_at; unique on user_id + gmail_message_id. The priority is in `email`. Deleted one day after it is done |
 | `day_review_item` (idea, CDL-48) | id, question_run_id, position, source_type (`CALENDAR`, `TASKS`, `USER`), provider_id, status (`UNANSWERED`, `DONE`, `IN_PROGRESS`, `BLOCKED`, `MOVED`), note, answered_at |
 | `user_memory`, new field (idea, CDL-50) | rule: none, `NO_URGENT` or `MUTE` |
 | `outgoing_email` | approval_id, reply_to_message_id and thread_id (both empty for a new email), recipient, recipient_name, subject, encrypted_text, gmail_message_id and sent_at after sending. Deleted on disconnect; the approval stays |

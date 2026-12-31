@@ -1,23 +1,26 @@
 "use client";
 
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useReducer, useRef } from "react";
-import { latestConversationAction, resumeAction, sendRequestAction } from "@/app/actions";
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useReducer, useRef, useSyncExternalStore } from "react";
+import { latestConversationAction, markReadAction, resumeAction, sendRequestAction } from "@/app/actions";
 import { EmailCard } from "@/components/EmailCard";
 import { EventsCard } from "@/components/EventsCard";
 import { Sources } from "@/components/Sources";
 import type { Card } from "@/lib/card";
 import {
+  type ArrivedMessage,
   charactersOver,
   isAsked,
   isSendable,
   isWaiting,
   MAX_REQUEST_LENGTH,
   type Message,
+  newMessages,
   openConversation,
   PROBLEMS,
   reduce,
   type SavedConversation,
   type SendResult,
+  sentText,
   type Tone,
 } from "@/lib/conversation";
 
@@ -31,19 +34,79 @@ const LABEL_COLORS: Record<Tone, string> = {
 /** How long the page waits before it asks again what became of a message. */
 const CHECK_MS = 3000;
 
+/** How long the page waits before it asks again for messages that the app wrote itself. */
+const NEWS_MS = 5000;
+
+/** So close to the end, the page scrolls on to a new message. */
+const AT_END_PX = 60;
+
+function onVisibilityChange(changed: () => void) {
+  document.addEventListener("visibilitychange", changed);
+  return () => document.removeEventListener("visibilitychange", changed);
+}
+
+/** Null when the app did not answer. */
+async function askForNews(): Promise<ArrivedMessage[] | null> {
+  try {
+    const res = await fetch("/chat/messages", { cache: "no-store" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Starts with the latest conversation. The backend keeps it; this page only shows it. */
 export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedConversation | null }) {
   const [state, dispatch] = useReducer(reduce, latest, openConversation);
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  /** False while the user has scrolled up to read something. */
+  const follows = useRef(true);
+  const marked = useRef(new Set<string>());
+  const visible = useSyncExternalStore(
+    onVisibilityChange,
+    () => document.visibilityState === "visible",
+    () => false,
+  );
   const over = charactersOver(state.draft);
   const asked = isAsked(state);
   const waiting = isWaiting(state);
   const changeCard = useCallback((card: Card) => dispatch({ type: "card", card }), []);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    if (follows.current) end.current?.scrollIntoView({ block: "end" });
   }, [state.messages, state.sending]);
+
+  useEffect(() => {
+    if (!visible) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let left = false;
+    async function ask() {
+      const messages = await askForNews();
+      if (left) return;
+      if (messages) dispatch({ type: "arrived", messages });
+      timer = setTimeout(ask, NEWS_MS);
+    }
+    void ask();
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    for (const runId of newMessages(state)) {
+      if (marked.current.has(runId)) continue;
+      marked.current.add(runId);
+      markReadAction(runId)
+        .catch(() => false)
+        .then((done) => {
+          // The next change of the page tries again
+          if (!done) marked.current.delete(runId);
+        });
+    }
+  }, [visible, state]);
 
   useEffect(() => {
     if (!waiting) return;
@@ -65,6 +128,7 @@ export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedCo
 
   async function send() {
     if (!isSendable(state)) return;
+    follows.current = true;
     dispatch({ type: "send" });
     box.current?.focus();
     await receive(sendRequestAction(state.draft, state.conversationId));
@@ -83,7 +147,15 @@ export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedCo
     } catch {
       result = { problem: "NO_REPLY" };
     }
+    follows.current = true;
     dispatch("run" in result ? { type: "reply", run: result.run } : { type: "problem", code: result.problem });
+  }
+
+  async function openLast() {
+    const saved = await latestConversationAction().catch(() => "FAILED" as const);
+    if (saved === "FAILED") return;
+    follows.current = true;
+    dispatch({ type: "open", saved });
   }
 
   function onSubmit(event: FormEvent) {
@@ -114,7 +186,25 @@ export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedCo
           New conversation
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto py-6">
+      {state.elsewhere && (
+        <p role="status" className="pt-3 text-sm">
+          There is a new message in your last conversation.{" "}
+          <button
+            type="button"
+            disabled={state.sending}
+            onClick={() => void openLast()}
+            className="underline underline-offset-4 disabled:opacity-40"
+          >
+            Open it
+          </button>
+        </p>
+      )}
+      <div
+        onScroll={({ currentTarget: list }) => {
+          follows.current = list.scrollHeight - list.scrollTop - list.clientHeight < AT_END_PX;
+        }}
+        className="flex-1 overflow-y-auto py-6"
+      >
         {state.messages.length === 0 && !state.sending && (
           <p className="text-sm opacity-70">
             Ask about your meetings and emails, for example “What is my latest email?”. Then you can ask on, for example
@@ -123,7 +213,7 @@ export function Chat({ signInUrl, latest }: { signInUrl: string; latest: SavedCo
         )}
         <ol role="log" aria-label="Conversation" className="flex flex-col gap-5">
           {state.messages.map((message, index) => (
-            <li key={index} className={message.kind === "user" ? "self-end" : "self-start"}>
+            <li key={message.kind === "reply" ? message.runId : index} className={message.kind === "user" ? "self-end" : "self-start"}>
               {message.kind === "interrupted" ? (
                 <Interrupted
                   text={message.text}
@@ -256,9 +346,11 @@ function MessageView({ message }: { message: Message }) {
   if (message.kind !== "reply") return <p className="max-w-xl text-sm opacity-70">{message.text}</p>;
   return (
     <div className="flex max-w-xl flex-col items-start gap-1.5">
-      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${LABEL_COLORS[message.tone]}`}>
-        {message.label}
-      </span>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className={`rounded-full px-2.5 py-0.5 font-medium ${LABEL_COLORS[message.tone]}`}>{message.label}</span>
+        {message.app && <span className="opacity-70">{sentText(message.app.sentAt)}</span>}
+        {message.app?.isNew && <span className="font-semibold">New</span>}
+      </div>
       <p className="whitespace-pre-wrap wrap-anywhere">{message.text}</p>
       <Sources runId={message.runId} sources={message.sources} />
       {message.path && (

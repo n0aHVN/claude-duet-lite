@@ -103,7 +103,7 @@ public class ConversationService {
 	 */
 	Loaded load(UUID conversationId, Instant limit) {
 		List<Run> newestFirst = (conversationId == null) ? List.of()
-				: runs.findTop50ByConversationIdAndStatusIsNotNullOrderByStartedAtDesc(conversationId)
+				: runs.findTop50ByConversationIdAndRequestIsNotNullAndStatusIsNotNullOrderByStartedAtDesc(conversationId)
 					.stream()
 					.filter(run -> run.getStartedAt().isBefore(limit))
 					.toList();
@@ -150,19 +150,27 @@ public class ConversationService {
 		return conversations.findFirstByUserIdOrderByLastMessageAtDesc(userId).map(conversation -> {
 			sender.settle(conversation.getId());
 			maker.settle(conversation.getId());
-			List<Run> messages = runs.findTop50ByConversationIdOrderByStartedAtDesc(conversation.getId()).reversed();
-			Map<UUID, RouteDecision> decisions = routes.findAllById(messages.stream().map(Run::getId).toList())
-				.stream()
-				.collect(Collectors.toMap(RouteDecision::getRunId, Function.identity()));
-			Map<UUID, List<Evidence>> sources = evidence
-				.findByKeyRunIdInOrderByKeyPosition(messages.stream().map(Run::getId).toList())
-				.stream()
-				.collect(Collectors.groupingBy(source -> source.getKey().runId()));
-			return new Latest(conversation.getId(),
-					messages.stream()
-						.map(run -> new Result(run, decisions.get(run.getId()), sources.getOrDefault(run.getId(), List.of())))
-						.toList());
+			List<Run> messages = runs.findTop100ByConversationIdOrderByStartedAtDesc(conversation.getId()).reversed();
+			return new Latest(conversation.getId(), results(messages));
 		});
+	}
+
+	/** Messages of the app that no page has shown yet, oldest first. */
+	public List<Result> unread(UUID userId) {
+		return results(runs.findTop50ByUserIdAndScheduleKeyIsNotNullAndConversationIdIsNotNullAndReadAtIsNullOrderByStartedAt(userId));
+	}
+
+	private List<Result> results(List<Run> messages) {
+		List<UUID> ids = messages.stream().map(Run::getId).toList();
+		Map<UUID, RouteDecision> decisions = routes.findAllById(ids)
+			.stream()
+			.collect(Collectors.toMap(RouteDecision::getRunId, Function.identity()));
+		Map<UUID, List<Evidence>> sources = evidence.findByKeyRunIdInOrderByKeyPosition(ids)
+			.stream()
+			.collect(Collectors.groupingBy(source -> source.getKey().runId()));
+		return messages.stream()
+			.map(run -> new Result(run, decisions.get(run.getId()), sources.getOrDefault(run.getId(), List.of())))
+			.toList();
 	}
 
 }

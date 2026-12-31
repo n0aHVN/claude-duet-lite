@@ -28,6 +28,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 
 import com.nimbusds.jose.JOSEException;
@@ -176,6 +179,25 @@ public final class FakeGoogle {
 	/** Google may return fewer events than requested, or none, although there are more. */
 	public volatile int eventPageSize;
 
+	/** Signals that wait at the subscription. */
+	public final AtomicInteger signals = new AtomicInteger();
+
+	/** How often the app asked for signals. */
+	public final AtomicInteger pulls = new AtomicInteger();
+
+	/** The confirmed signals of each request. */
+	public final List<Integer> acknowledged = new CopyOnWriteArrayList<>();
+
+	/** What the app sent to register for signals. */
+	public final List<JsonNode> registrations = new CopyOnWriteArrayList<>();
+
+	/** 200, or the error for every request about signals and for registering. */
+	public volatile int signalStatus;
+
+	public volatile int registerStatus;
+
+	private final Path keyFile;
+
 	/** Runs while a Gmail or Calendar request is being answered. */
 	public volatile Runnable duringRead;
 
@@ -190,6 +212,7 @@ public final class FakeGoogle {
 		catch (IOException ex) {
 			throw new UncheckedIOException(ex);
 		}
+		keyFile = serviceAccount();
 		reset();
 		server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
 		server.createContext("/certs",
@@ -199,6 +222,8 @@ public final class FakeGoogle {
 		server.createContext("/revoke", this::revoke);
 		server.createContext("/userinfo", this::userInfo);
 		server.createContext("/gmail/v1/users/me/messages", this::gmail);
+		server.createContext("/gmail/v1/users/me/watch", this::register);
+		server.createContext("/v1/projects/test/subscriptions/signals", this::signals);
 		server.createContext("/calendar/v3/calendars/primary/events", this::calendar);
 		server.start();
 	}
@@ -239,6 +264,12 @@ public final class FakeGoogle {
 		};
 		eventTimes = false;
 		eventPageSize = Integer.MAX_VALUE;
+		signals.set(0);
+		pulls.set(0);
+		acknowledged.clear();
+		registrations.clear();
+		signalStatus = 200;
+		registerStatus = 200;
 		duringRead = () -> {
 		};
 	}
@@ -259,6 +290,10 @@ public final class FakeGoogle {
 		properties.put("app.google.gmail-url", url("/"));
 		properties.put("app.google.calendar-url", url("/"));
 		properties.put("app.google.retry-delay", "1ms");
+		properties.put("app.google.pubsub-url", url("/"));
+		properties.put("app.watch.topic", "projects/test/topics/signals");
+		properties.put("app.watch.subscription", "projects/test/subscriptions/signals");
+		properties.put("app.watch.key-file", keyFile.toString());
 		return properties;
 	}
 
@@ -299,6 +334,10 @@ public final class FakeGoogle {
 			}
 			reply(exchange, 200, Map.of("access_token", newToken("access-"), "token_type", "Bearer", "expires_in",
 					accessTokenSeconds));
+			return;
+		}
+		if (String.valueOf(form.get("grant_type")).endsWith("jwt-bearer")) {
+			reply(exchange, 200, Map.of("access_token", newToken("service-"), "token_type", "Bearer", "expires_in", 3600));
 			return;
 		}
 		Grant grant = grantsByCode.remove(form.getOrDefault("code", ""));
@@ -475,6 +514,55 @@ public final class FakeGoogle {
 			return;
 		}
 		reply(exchange, 200, body);
+	}
+
+	/** The key of a made-up service account that gets its tokens here. */
+	private Path serviceAccount() {
+		try {
+			String pem = "-----BEGIN PRIVATE KEY-----\n" + Base64.getMimeEncoder().encodeToString(key.toRSAPrivateKey().getEncoded())
+					+ "\n-----END PRIVATE KEY-----\n";
+			Path file = Files.createTempFile("fake-service-account", ".json");
+			file.toFile().deleteOnExit();
+			json.writeValue(file.toFile(), Map.of("type", "service_account", "project_id", "test", "private_key_id", "1", "private_key",
+					pem, "client_email", "watch@example.com", "client_id", "1", "token_uri", url("/token")));
+			return file;
+		}
+		catch (IOException ex) {
+			throw new UncheckedIOException(ex);
+		}
+		catch (JOSEException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	private void register(HttpExchange exchange) throws IOException {
+		registrations.add(json.readTree(new GZIPInputStream(exchange.getRequestBody()).readAllBytes()));
+		if (registerStatus == 200) {
+			signals.incrementAndGet();
+		}
+		reply(exchange, registerStatus, (registerStatus == 200) ? Map.of("historyId", "1", "expiration", "1") : Map.of());
+	}
+
+	private void signals(HttpExchange exchange) throws IOException {
+		JsonNode body = json.readTree(exchange.getRequestBody().readAllBytes());
+		String token = String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")).replace("Bearer ", "");
+		// The app keeps this token for an hour, so it can be from an earlier test
+		if (signalStatus != 200 || !token.startsWith("service-")) {
+			reply(exchange, (signalStatus != 200) ? signalStatus : 401, Map.of());
+			return;
+		}
+		if (exchange.getRequestURI().getPath().endsWith(":acknowledge")) {
+			acknowledged.add(body.path("ackIds").size());
+			reply(exchange, 200, Map.of());
+			return;
+		}
+		pulls.incrementAndGet();
+		int waiting = signals.getAndSet(0);
+		// Not what Gmail sends, because the app must not look at it
+		reply(exchange, 200, (waiting == 0) ? Map.of() : Map.of("receivedMessages", Stream.iterate(1, i -> i + 1)
+			.limit(waiting)
+			.map(i -> Map.of("ackId", "ack" + i, "message", Map.of("data", "secretsignal", "messageId", "" + i)))
+			.toList()));
 	}
 
 	private void send(HttpExchange exchange) throws IOException {

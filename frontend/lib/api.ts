@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import {
+  type ArrivedMessage,
   problemFrom,
   type Route,
   type RunReply,
   type SavedConversation,
+  type SavedMessage,
   type SendResult,
   type Source,
   type Worker,
@@ -124,24 +126,51 @@ export async function getLatestConversation(): Promise<SavedConversation | null 
     if (!res.ok) return "FAILED";
     const { id, messages }: SavedConversation = await res.json();
     // Only what the page shows goes to the browser
-    return {
-      id,
-      messages: messages.map(({ runId, request, reply, status, stopReason, route, sources, workers, card, canContinue }) => ({
-        runId,
-        request,
-        reply,
-        status,
-        stopReason,
-        route: routeOf(route),
-        sources: sourcesOf(sources),
-        workers: workersOf(workers),
-        card: cardOf(card),
-        canContinue: canContinue ?? false,
-      })),
-    };
+    return { id, messages: messages.map(messageOf) };
   } catch {
     return "FAILED";
   }
+}
+
+/** App messages that no page has shown yet, oldest first. Null when the backend did not give them. */
+export async function getNewMessages(): Promise<ArrivedMessage[] | null> {
+  await cookies(); // outside the try block, as in getConnection
+  try {
+    const res = await callWithSession("/api/messages");
+    if (!res.ok) return null;
+    const arrived: ArrivedMessage[] = await res.json();
+    return arrived.map(({ conversationId, message }) => ({ conversationId, message: messageOf(message) }));
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers that a page has shown an app message. False when that did not work, so the page can try again. */
+export async function markRead(runId: string): Promise<boolean> {
+  try {
+    return (await change("POST", `/api/messages/${runId}/read`)).ok;
+  } catch {
+    return false;
+  }
+}
+
+/** A backend from before CDL-47 sends neither time nor mark. */
+function messageOf(message: SavedMessage): SavedMessage {
+  const { runId, request, reply, status, stopReason, route, sources, workers, card, canContinue, sentAt, unread } = message;
+  return {
+    runId,
+    request,
+    reply,
+    status,
+    stopReason,
+    route: routeOf(route),
+    sources: sourcesOf(sources),
+    workers: workersOf(workers),
+    card: cardOf(card),
+    canContinue: canContinue ?? false,
+    sentAt: sentAt ?? null,
+    unread: unread ?? false,
+  };
 }
 
 function routeOf(route: Route | null): Route | null {

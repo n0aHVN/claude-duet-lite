@@ -22,8 +22,8 @@ Details: [REST contract](../specs/001-connectors-mcp/contracts/rest-api.md).
 | `POST /api/runs/{id}/feedback` | Rate a result | Planned (CDL-35) |
 | `GET /api/costs` | Cost per run and per day | Planned (CDL-35) |
 | `GET /api/memory`, `PUT` or `DELETE /api/memory/{id}` | View, edit, delete remembered senders | Planned (CDL-37) |
-| `GET /api/messages` | Messages that the app started, for the chat page | Planned (CDL-47) |
-| `POST /api/messages/{runId}/read` | Mark a message as read | Planned (CDL-47) |
+| `GET /api/messages` | Messages that the app started and no page has shown yet, oldest first, at most 50 | Built (CDL-47) |
+| `POST /api/messages/{runId}/read` | Mark a message as read; 404 when the user has no such message | Built (CDL-47) |
 | `GET` or `POST /api/documents`, `DELETE /api/documents/{id}` | List, upload, delete documents | Idea (CDL-39) |
 
 ## MCP tools

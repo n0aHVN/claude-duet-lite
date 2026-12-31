@@ -111,11 +111,29 @@ public class KeptEmails {
 		}
 		for (KeptEmail row : emails.findByUserIdAndGmailMessageIdIn(userId, List.copyOf(messageIds))) {
 			if (rubricVersion.equals(row.getRubricVersion())) {
-				found.put(row.getGmailMessageId(), new Ranking(row.getPriority(), row.getPriorityReason(), row.getUncertain(),
-						row.getSuspicious(), row.getQuoteStart(), row.getQuoteLength()));
+				found.put(row.getGmailMessageId(), ranking(row));
 			}
 		}
 		return found;
+	}
+
+	/** By Gmail ID, whatever the rubric was. For an email that was ranked once and is only reported later. */
+	public Map<String, Ranking> rankings(UUID userId, Collection<String> messageIds) {
+		Map<String, Ranking> found = new HashMap<>();
+		if (messageIds.isEmpty()) {
+			return found;
+		}
+		for (KeptEmail row : emails.findByUserIdAndGmailMessageIdIn(userId, List.copyOf(messageIds))) {
+			if (row.getPriority() != null) {
+				found.put(row.getGmailMessageId(), ranking(row));
+			}
+		}
+		return found;
+	}
+
+	private static Ranking ranking(KeptEmail row) {
+		return new Ranking(row.getPriority(), row.getPriorityReason(), row.getUncertain(), row.getSuspicious(),
+				row.getQuoteStart(), row.getQuoteLength());
 	}
 
 	/** Does nothing when the email is not kept any more. */

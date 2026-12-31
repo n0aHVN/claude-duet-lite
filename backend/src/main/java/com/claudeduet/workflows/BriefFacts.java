@@ -65,7 +65,8 @@ public final class BriefFacts {
 	public record Mail(String label, String id, String sender, String subject, String date, String text, boolean opened,
 			Ranking ranking) {
 
-		String messageId() {
+		/** The Gmail ID. */
+		public String messageId() {
 			return id.substring(id.indexOf(':') + 1);
 		}
 

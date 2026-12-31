@@ -161,6 +161,15 @@ class ToolExecutorTests extends IntegrationTest {
 			.containsExactly("calendar", "calendar", "email", "email");
 	}
 
+	@Test
+	void theEmailWatchOnlyReadsEmail() {
+		addMail();
+
+		assertThat(executor.call(run, Caller.WATCH, SEARCH, Map.of(), 1).error()).isFalse();
+		assertThat(executor.call(run, Caller.WATCH, OPEN, Map.of("message_id", "a1"), 1).error()).isFalse();
+		assertThat(executor.call(run, Caller.WATCH, EVENTS, Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
+	}
+
 	/** An agent, a worker, a lookup or a workflow: whoever names the tool, nothing is sent. */
 	@Test
 	void onlyTheApprovalStepReachesTheToolsThatChangeSomething() {
@@ -171,7 +180,7 @@ class ToolExecutorTests extends IntegrationTest {
 				UUID.randomUUID().toString());
 		Map<String, Object> event = Map.of("approval_id", UUID.randomUUID().toString(), "position", 1, "title", "secretvalue", "start",
 				"2026-12-31T10:00", "end", "2026-12-31T11:00", "time_zone", "Asia/Ho_Chi_Minh", "location", "", "description", "");
-		for (Caller caller : List.of(Caller.APP, Caller.EMAIL_WORKER, Caller.CALENDAR_WORKER)) {
+		for (Caller caller : List.of(Caller.APP, Caller.EMAIL_WORKER, Caller.CALENDAR_WORKER, Caller.WATCH)) {
 			assertThat(executor.call(run, caller, "gmail_send_reply", reply, 1).errorCode()).isEqualTo("PERMISSION_DENIED");
 			assertThat(executor.call(run, caller, "gmail_send_new", fresh, 1).errorCode()).isEqualTo("PERMISSION_DENIED");
 			assertThat(executor.call(run, caller, "gmail_find_sent", Map.of(), 1).errorCode()).isEqualTo("PERMISSION_DENIED");
@@ -192,7 +201,7 @@ class ToolExecutorTests extends IntegrationTest {
 		assertThat(google.sendRequests.get()).isZero();
 		assertThat(google.createRequests).isEmpty();
 		assertThat(google.reads).isEmpty();
-		assertThat(spans.findByRunIdOrderByCreatedAt(run)).hasSize(28)
+		assertThat(spans.findByRunIdOrderByCreatedAt(run)).hasSize(35)
 			.allSatisfy(span -> assertThat(span.getDecision()).isNotEqualTo(Decision.ALLOW));
 		assertThat(jdbc.queryForList("SELECT sanitized_args::text FROM span", String.class).toString())
 			.doesNotContain("secretvalue", "lan@");

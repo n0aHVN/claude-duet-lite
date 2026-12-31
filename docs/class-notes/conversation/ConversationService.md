@@ -23,7 +23,8 @@
 |---|---|
 | `send()` | One message: check, load, save, then run it |
 | `load()` | The context of a conversation |
-| `latest()` | The newest conversation with up to 50 messages |
+| `latest()` | The newest conversation with up to 100 messages, also those of the app |
+| `unread()` | Messages of the app that no page has shown yet |
 
 ### Example
 
@@ -41,7 +42,7 @@ send(user, "Who sent it?", c-of-ben)  → InvalidConversationException, nothing 
 ## 4. Dependencies
 
 - Uses: `EmailSender` and `EventMaker` (what became of a card, before the chat is read), `ConversationRepository`, `RunRepository`, `EvidenceRepository`, `RouteDecisionRepository`.
-- Called by: `RunController`, `ConversationController`.
+- Called by: `RunController`, `ConversationController`, `MessageController`.
 - Collaborates with: `RunService`, which gets the message and its context.
 
 ## 5. Position in Workflow
@@ -52,7 +53,7 @@ send(user, "Who sent it?", c-of-ben)  → InvalidConversationException, nothing 
 
 ## 6. Important Notes
 
-- Business rules: a message without a reply is left out of the context. While the app keeps asking back, the first question always stays, because it says what the task is. A reply such as "Gmail did not answer" does not close an open question, so the user can send the answer again.
+- Business rules: messages of the app never enter the context, so text of an email cannot reach the model as an earlier question. A message without a reply is left out of the context. While the app keeps asking back, the first question always stays, because it says what the task is. A reply such as "Gmail did not answer" does not close an open question, so the user can send the answer again.
 - Design patterns: application service.
 - Things to be careful about: a continued run gets the conversation as it was when its message was sent. No transaction may stay open while the model works, so only saving the message is in one.
 

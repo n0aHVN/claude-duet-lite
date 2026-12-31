@@ -12,9 +12,6 @@ import java.util.UUID;
 import com.claudeduet.conversation.ConversationService;
 import com.claudeduet.conversation.ConversationService.Latest;
 import com.claudeduet.conversation.ResumeService;
-import com.claudeduet.persistence.RouteDecision;
-import com.claudeduet.persistence.RoutePattern;
-import com.claudeduet.persistence.Run;
 import com.claudeduet.persistence.SpanRepository;
 import com.claudeduet.routing.RunService.Result;
 import com.claudeduet.security.SessionUser;
@@ -28,18 +25,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/conversations")
 class ConversationController {
-
-	record RouteResponse(RoutePattern selectedPattern, String workflow, String reason) {
-	}
-
-	/**
-	 * {@code reply}, {@code status} and {@code stopReason} are null while there is no reply. {@code canContinue} is true for
-	 * the newest interrupted message, as long as {@link RunController} can continue it. {@code workers} is empty except for a
-	 * review. {@code card} is null unless the message led to an email.
-	 */
-	record MessageResponse(UUID runId, String request, String reply, Run.Status status, String stopReason,
-			RouteResponse route, List<SourceResponse> sources, List<WorkerResponse> workers, CardResponse card, boolean canContinue) {
-	}
 
 	record ConversationResponse(UUID id, List<MessageResponse> messages) {
 	}
@@ -55,7 +40,7 @@ class ConversationController {
 	private final ZoneId zone;
 
 	ConversationController(ConversationService conversations, ResumeService resume, ApprovalService approvals,
-			SpanRepository spans, 			@Value("${app.time-zone}") String zone) {
+			SpanRepository spans, @Value("${app.time-zone}") String zone) {
 		this.conversations = conversations;
 		this.resume = resume;
 		this.approvals = approvals;
@@ -80,20 +65,10 @@ class ConversationController {
 		return new ConversationResponse(latest.id(),
 				latest.messages()
 					.stream()
-					.map(result -> message(result, workers.getOrDefault(result.run().getId(), List.of()),
+					.map(result -> MessageResponse.of(result, workers.getOrDefault(result.run().getId(), List.of()),
 							cards.get(result.run().getId()),
-							result.run().getId().equals(continuable)))
+							result.run().getId().equals(continuable), zone))
 					.toList());
-	}
-
-	private MessageResponse message(Result result, List<WorkerResponse> workers, Card card, boolean canContinue) {
-		Run run = result.run();
-		RouteDecision route = result.route();
-		return new MessageResponse(run.getId(), run.getRequest(), run.getReply(), run.getStatus(), run.getStopReason(),
-				(route == null) ? null
-						: new RouteResponse(route.getSelectedPattern(), route.getWorkflow(), route.getReason()),
-				SourceResponse.of(run, result.sources(), zone), workers,
-				CardResponse.of(card, run, result.sources(), zone), canContinue);
 	}
 
 }

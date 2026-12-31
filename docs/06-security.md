@@ -18,6 +18,7 @@ Status: Draft. Controls are planned unless marked as in place.
 | Hidden instructions in a project document (ideas CDL-30, CDL-39) | Chunks are data in the user turn; type and size limits on upload | A wrong fact in a document is quoted |
 | Injection that stays in memory (CDL-37) | Email text alone cannot write memory; source and date kept; user can delete | A wrong entry until the user removes it |
 | An email makes the app send a false urgent message (CDL-47) | Ranked by content, not by its own claims; a message is the only result and it names the source; no tool call follows | A convincing fake is reported as urgent |
+| A false or repeated signal through Pub/Sub (CDL-47) | Its content is ignored; it only starts one search in Gmail. The key of the service account may only read this subscription, and its key file is not in git | Extra searches |
 | Email text in an earlier reply reaches the step that describes the message (CDL-52) | Data in the user turn; code checks every item and selects the path; only providers that keep no data | A misleading reply influences the next answer |
 | Email text returns as context when the user replies (CDL-49) | The message is untrusted data in the user turn; permissions and approval stay the same | A misleading summary influences the answer |
 | A rule hides an important email (idea CDL-50) | Saved only after confirmation with a warning; the address is compared, not the name; can be deleted | Security alerts of a muted sender are not seen |

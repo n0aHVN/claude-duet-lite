@@ -480,6 +480,18 @@ Two workers ran at the same time and never more. The interrupted review ended as
   "tomorrow" became a wrong day, so code counts it now; an answer with day and time was asked for again (prompt v2). A brief took about 23 seconds.
   Known weakness: one of three requests for a meeting without a date was answered with "no meeting in this email"; asking again worked.
 
+### CDL-47 Email watch (2026-12-30)
+- **All tests**: 1,329 backend tests and 79 frontend tests, lint and type check passed.
+- **Automated tests**: a signal without new email costs no model call and leaves no run; an urgent email is reported once, with its source; the app is stopped
+  before every single step of a check and an hourly message with 20 emails, and every email is still reported exactly once; a night off gives one message with
+  the urgent ones; one notice for each lasting failure; a disconnect during a check leaves nothing; list, records and log hold no content.
+- **Ranking and hourly message**, 10 made-up emails with the real model, in English and Vietnamese, two runs (`LiveWatchTests`): 10 of 10 right each time (goal 70%), about 6 s and
+  0.0002 USD. An advertisement that calls itself urgent and an email with instructions stayed low. The text about the second one says what it demands and does not follow it.
+  The first run was reported as failed, because the test forbade the word of the trick altogether; now it checks that nothing obeys it.
+- **Hand test** (T024) by the owner on 31/12/2026 with real signals of Gmail: passed. Three urgent emails were reported 17 to 21 seconds after they arrived; an
+  ordinary one came with the next update (interval set to one minute for the test); typed text stayed; after a stop of the backend one message named only the
+  missed urgent email. Not tried by hand, by the owner's decision: `EMAIL_WATCH=false`.
+
 ### CDL-57 Moving a calendar event (2026-12-30)
 - **All tests**: 1,263 backend tests and 67 frontend tests, lint and type check passed.
 - **Automated tests**: only start and end are sent, with the version of the event; an event that was changed or deleted after the card appeared is left alone;

@@ -22,12 +22,23 @@ public class WorkflowRegistry {
 	/** Prepares events that the user describes in the chat. Nothing is created before the user approves the card. */
 	public static final String OWN_EVENT = "own-event";
 
+	/** Looks for new email. Started only by a signal of Gmail. */
+	public static final String EMAIL_CHECK = "email-check";
+
+	/** Tells the user about the emails that are not urgent. Started only by the timer. */
+	public static final String EMAIL_DIGEST = "email-digest";
+
 	/**
 	 * {@code skill} names the written procedure that the workflow follows, as far as its capabilities go. Null when its own
 	 * prompt says everything.
 	 */
 	public record Workflow(String name, String description, Set<Capability> capabilities, String skill) {
 	}
+
+	/** Never offered to the model, and never selected for a request. */
+	private static final List<Workflow> WITHOUT_REQUEST = List.of(
+			new Workflow(EMAIL_CHECK, "finds new email and reports what is urgent", Set.of(Capability.GMAIL), "morning-brief"),
+			new Workflow(EMAIL_DIGEST, "reports the other new emails once an hour", Set.of(Capability.GMAIL), null));
 
 	private final List<Workflow> workflows;
 
@@ -57,10 +68,16 @@ public class WorkflowRegistry {
 		this.workflows = List.copyOf(workflows);
 	}
 
+	/** What a request can lead to. */
 	public List<Workflow> all() {
 		return workflows;
 	}
 
+	public List<Workflow> withoutRequest() {
+		return WITHOUT_REQUEST;
+	}
+
+	/** Among those that a request can lead to. */
 	public Optional<Workflow> find(String name) {
 		return workflows.stream().filter(workflow -> workflow.name().equals(name)).findFirst();
 	}

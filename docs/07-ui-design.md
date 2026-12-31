@@ -29,7 +29,7 @@ A calm three-column chat layout in the style of Claude Duet, with this project's
 | Conversation (CDL-42, CDL-52) | One request, one result. Every message knows the last 5 exchanges. The latest conversation is shown again after a reload; a message without a reply gets the label "No reply" |
 | New conversation (CDL-52) | A button above the messages; the next message knows nothing of the old conversation. Typed text stays |
 | Interrupted question (CDL-31, built) | Stays in the conversation with a restart icon (↻) below it, also after a reload. The icon continues the run from its last finished step |
-| Message from the app (CDL-47) | Appears in the conversation with the label Urgent or Hourly update, its time and its sources. Never changes typed text. Unread ones are shown when the page is opened |
+| Message from the app (CDL-47) | Appears in the conversation with the label Urgent, Hourly update or Notice, its time and its sources. New ones are marked "New" until the next load. Never changes typed text or the place to which the user scrolled. After "New conversation" only a line with a button says that there is one |
 | Reply to a message (CDL-49) | The user picks a message; the next request answers it |
 | End-of-day review (idea, CDL-48) | A numbered list of today's calendar items; the user answers in plain words |
 | Proposed event (idea, CDL-51) | A message with the exact event, the events that overlap and the source email; buttons Create and Skip |

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Built up to CDL-56. Calendar events, memory and the email watch are planned. Decisions: [adr/](adr/).
+Status: Built up to CDL-58, and the email watch (CDL-47). Memory and replies to app messages (CDL-49) are planned. Decisions: [adr/](adr/).
 
 ## Context
 ```mermaid
@@ -46,6 +46,7 @@ Open the HTML files in a browser. In the module, class and sequence diagrams, a 
 | How do two workers review emails and calendar? | [Sequence: review](diagrams/duetmini-sequence-review.html) |
 | How is a reply approved and sent once? | [Sequence: approval](diagrams/duetmini-sequence-approval.html) |
 | How does a meeting in an email become an event? | [Sequence: event](diagrams/duetmini-sequence-event.html) |
+| How does the app report new email by itself? | [Sequence: email watch](diagrams/duetmini-sequence-watch.html) |
 | Which stages has the daily brief? | [Daily brief workflow](diagrams/daily-brief-workflow.md) |
 
 The Harness wraps every runtime: permissions, hooks, budgets, retries, state and traces.
@@ -87,7 +88,7 @@ checks and exits: [daily brief workflow](diagrams/daily-brief-workflow.md).
 ## Email watch (CDL-47)
 ```mermaid
 flowchart LR
-  T[Timer, 5 min] --> R[Read new email]
+  T[Gmail signal through Pub/Sub] --> R[Read new email]
   R -->|nothing new| N[Stop, no model call]
   R --> C[Rank each email once]
   C -->|high| L[Read again from Gmail] --> M[Chat message now]
@@ -95,14 +96,18 @@ flowchart LR
   H[Timer, 1 hour] --> D[Read waiting email again] --> S[One chat message]
   W -.-> H
 ```
-A fixed workflow: the model ranks and writes, code decides what is reported and when. Reads go through `ToolExecutor`.
+A fixed workflow: the model ranks and writes the hourly message, code decides what is reported and when. Reads go through `ToolExecutor`.
 
-- Every check that calls the model, and every message, is a `run` with a `schedule_key`, so its cost and trace are recorded. A check that found nothing urgent has an empty reply and is not shown in the chat.
-- The key, such as `email-digest:2027-01-07T11`, is unique per user, so a period never runs twice. A failed period is not repeated; its email goes into the next hourly message.
-- The timer starts these workflows. They are not in the list that the router can choose from.
+- Gmail signals a change in the inbox, and the app looks at once ([ADR 0016](adr/0016-gmail-signals-through-pubsub.md)). Nothing in the signal is used. There is no regular check as a fallback.
+- Every check that calls the model, and every message, is a `run` with a `schedule_key`, so its cost and trace are recorded. A check that found nothing urgent is not shown in the chat, and one without new email leaves no run.
+- The key, such as `email-digest:2027-01-07T12:00`, is unique per user, so a period never runs twice. A failed period is not repeated; its email goes into the next hourly message.
+- After the app was off, the first check looks at most 24 hours back and reports only the urgent email, in one message.
+- A signal or the timer starts these workflows. They are not in the list that the router can choose from.
 - Text and priority come from the kept emails ([ADR 0011](adr/0011-keep-email-text.md), CDL-53). Gmail is asked whether an email still exists before a message is written, so deleted email is left out.
 - A message belongs to the latest conversation of the user, or starts one. The user can then ask on about it (CDL-49).
-- The chat page asks for new messages about every 10 seconds.
+- The chat page asks for new messages every 5 seconds while it is visible, through a route handler of Next.js. Server functions wait for each other, so a long reply would hold the question back.
+- Code: package `watch`. `SignalListener` waits for signals, `EmailWatch` does one check, `UpdateTimer` and `HourlyUpdate` write the hourly message, `AppMessages` saves message, sources and state of the emails in one transaction. A lock lets only one of them work at a time.
+- A message names at most 20 urgent emails; more of them come in the next one at once.
 
 **Meeting email (idea, CDL-51).** One more branch of the same check, with fixed steps:
 
@@ -123,7 +128,7 @@ Packages under `com.claudeduet`:
 | `api` | REST | contain business rules |
 | `conversation` | receive messages, keep conversations and their known items | select the path, call tools or Google |
 | `routing` | analyze and select mode | execute tools |
-| `workflows`, `agent`, `orchestrator` | runtime patterns | call Google APIs directly |
+| `workflows`, `agent`, `orchestrator`, `watch` | runtime patterns; `watch` starts itself and only reads email | call Google APIs directly |
 | `harness` | decide `ALLOW`, `ASK` or `DENY`, run tools through `mcp`, enforce limits | be bypassed |
 | `mcp` | the tools and the one checked way to call them (`ToolExecutor`) | be bypassed, or let a model choose the user |
 | `approval` | keep the cards that wait for the user, send an approved email or create approved events once | choose a recipient, call a model, send or create again |

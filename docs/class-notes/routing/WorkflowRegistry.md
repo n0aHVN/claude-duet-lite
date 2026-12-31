@@ -19,6 +19,7 @@
 | Method | Chức năng |
 |---|---|
 | `all()` | Mọi workflow, dùng để điền prompt |
+| `withoutRequest()` | `email-check` và `email-digest`: app tự chạy, người dùng và model không chọn được |
 | `find()` | Tìm theo tên, trả `Optional` |
 
 ### Example (Ví dụ)

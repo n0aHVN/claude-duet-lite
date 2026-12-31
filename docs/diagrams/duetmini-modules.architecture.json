@@ -48,7 +48,7 @@
         160,
         80
       ],
-      "detail": "RunController, ConversationController, ApprovalController, SourceController, ConnectionController.",
+      "detail": "RunController, ConversationController, MessageController, ApprovalController, SourceController, ConnectionController.",
       "sources": [
         {
           "path": "backend/src/main/java/com/claudeduet/api/package-info.java"
@@ -115,7 +115,7 @@
         160,
         80
       ],
-      "detail": "BriefWorkflow, EmailRanker, BriefWriter. ReplyWorkflow, NewEmailWorkflow, EventWorkflow and OwnEventWorkflow prepare a reply, a new email or events, up to the card.",
+      "detail": "BriefWorkflow, EmailPriorities, EmailRanker, BriefWriter. ReplyWorkflow, NewEmailWorkflow, EventWorkflow and OwnEventWorkflow prepare a reply, a new email or events, up to the card.",
       "sources": [
         {
           "path": "backend/src/main/java/com/claudeduet/workflows/package-info.java"
@@ -223,7 +223,7 @@
         160,
         80
       ],
-      "detail": "GmailConnector, CalendarConnector, KeptEmails, GoogleCalls.",
+      "detail": "GmailConnector, GmailSignals, CalendarConnector, KeptEmails, GoogleCalls.",
       "sources": [
         {
           "path": "backend/src/main/java/com/claudeduet/connectors/package-info.java"
@@ -296,6 +296,19 @@
         80
       ],
       "detail": "ApprovalService keeps the cards and allows one decision. EmailSender sends and EventMaker creates or moves events, both through mcp."
+    },
+    {
+      "id": "watch",
+      "type": "backend",
+      "label": "watch",
+      "sublabel": "New email, by itself",
+      "row": 3,
+      "col": 1,
+      "size": [
+        160,
+        80
+      ],
+      "detail": "SignalListener, EmailWatch, HourlyUpdate, AppMessages. Runs without a request. Reads through mcp, ranks with workflows and only writes chat messages."
     }
   ],
   "connections": [
@@ -388,6 +401,12 @@
       "from": "conversation",
       "to": "approval",
       "label": "Cards"
+    },
+    {
+      "id": "c14",
+      "from": "watch",
+      "to": "persistence",
+      "label": "Message"
     }
   ],
   "cards": [
@@ -405,7 +424,8 @@
         "Also used by several packages: persistence, llm and observability.",
         "Not drawn: common (clock, waiting times) and evaluation (measurements, not part of a request).",
         "orchestrator runs two workers of package agent, which use mcp, llm and grounding like the agent loop does.",
-        "approval: api calls it for the buttons, routing saves a card in it, and it sends or creates through mcp."
+        "approval: api calls it for the buttons, routing saves a card in it, and it sends or creates through mcp.",
+        "watch reads through mcp, waits for signals with connectors and ranks with workflows."
       ]
     },
     {

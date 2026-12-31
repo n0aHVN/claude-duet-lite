@@ -8,6 +8,8 @@ import java.util.UUID;
 import com.claudeduet.approval.ApprovalService;
 import com.claudeduet.persistence.AppUser;
 import com.claudeduet.persistence.AppUserRepository;
+import com.claudeduet.persistence.EmailWatchStateRepository;
+import com.claudeduet.persistence.FoundEmailRepository;
 import com.claudeduet.persistence.KeptEmailRepository;
 import com.claudeduet.persistence.OAuthCredential;
 import com.claudeduet.persistence.OAuthCredential.Status;
@@ -46,6 +48,10 @@ public class GoogleConnectionService {
 
 	private final KeptEmailRepository emails;
 
+	private final EmailWatchStateRepository watchStates;
+
+	private final FoundEmailRepository foundEmails;
+
 	private final ApprovalService approvals;
 
 	private final RunRepository runs;
@@ -61,11 +67,13 @@ public class GoogleConnectionService {
 	private final FindByIndexNameSessionRepository<? extends Session> sessions;
 
 	public GoogleConnectionService(AppUserRepository users, OAuthCredentialRepository credentials,
-			KeptEmailRepository emails, ApprovalService approvals, RunRepository runs, RunStepRepository steps, ProgressFile progress,
+			KeptEmailRepository emails, EmailWatchStateRepository watchStates, FoundEmailRepository foundEmails, ApprovalService approvals, RunRepository runs, RunStepRepository steps, ProgressFile progress,
 			TokenCipher cipher, GoogleTokenClient tokenClient, FindByIndexNameSessionRepository<? extends Session> sessions) {
 		this.users = users;
 		this.credentials = credentials;
 		this.emails = emails;
+		this.watchStates = watchStates;
+		this.foundEmails = foundEmails;
 		this.approvals = approvals;
 		this.runs = runs;
 		this.steps = steps;
@@ -153,6 +161,9 @@ public class GoogleConnectionService {
 		credential.ifPresent((stored) -> credentials.deleteById(stored.getUserId()));
 		// After the keys, so that no later read can keep an email again
 		emails.deleteAllOf(userId);
+		// The state first: without it a running check finds and says nothing more
+		watchStates.deleteAllOf(userId);
+		foundEmails.deleteAllOf(userId);
 		approvals.forget(userId);
 		runs.endOpenOf(userId, Run.INTERRUPTED, Run.INTERRUPTED_REPLY, Instant.now());
 		steps.deleteProgressOfUser(userId);
@@ -168,7 +179,8 @@ public class GoogleConnectionService {
 		}
 	}
 
-	private Optional<OAuthCredential> current() {
+	/** The single connection of the app, also one that needs a new sign-in. */
+	public Optional<OAuthCredential> current() {
 		return credentials.findAll().stream().findFirst();
 	}
 

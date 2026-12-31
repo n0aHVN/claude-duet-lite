@@ -22,7 +22,7 @@
 |---|---|
 | `find()` | Kept emails by ID; a row that cannot be decrypted is deleted and counts as unknown |
 | `keep()` | Inserts, or adds the text; never removes a text |
-| `rankings()` | Only rankings made with the given rubric |
+| `rankings()` | Rankings made with the given rubric, or without a rubric: the latest ones |
 | `rank()` | Saves a ranking |
 | `delete()` | Deletes one email |
 
@@ -39,7 +39,7 @@ rankings(anna, ["18f2a"], "77c0…") → nothing, because the rubric changed
 ## 4. Dependencies
 
 - Uses: `KeptEmailRepository`, `TokenCipher`.
-- Called by: `GmailConnector`; the brief uses the rankings.
+- Called by: `GmailConnector`; `EmailPriorities`, `EmailWatch` and `HourlyUpdate` use the rankings.
 - Collaborates with: `KeptEmail`.
 
 ## 5. Position in Workflow
